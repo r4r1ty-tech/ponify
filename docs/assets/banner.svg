@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Spotik — self-hosted синхронизация музыки</title>
+  <desc id="banner-desc">Spotik: твоя музыка на твоих устройствах, в облаке только манифест и журнал операций. Go, SQLite, протокол v2.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07100c"/>
+      <stop offset="0.55" stop-color="#0a1611"/>
+      <stop offset="1" stop-color="#0c1f17"/>
+    </linearGradient>
+    <radialGradient id="glow-a" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2fe08a" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#2fe08a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-b" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#9be564" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#9be564" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2fe08a"/>
+      <stop offset="1" stop-color="#9be564" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#9be564" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <style>
+      .brand { font-family: 'Unbounded', 'Manrope', 'Montserrat', 'DejaVu Sans', 'Segoe UI', sans-serif; font-weight: 800; }
+      .body { font-family: 'Manrope', 'Inter', 'DejaVu Sans', 'Segoe UI', sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'Consolas', monospace; }
+    </style>
+  </defs>
+
+  <!-- Фон -->
+  <rect width="1280" height="420" rx="28" fill="url(#bg)"/>
+  <rect width="1280" height="420" rx="28" fill="url(#grid)"/>
+  <circle cx="1120" cy="80" r="300" fill="url(#glow-a)"/>
+  <circle cx="180" cy="420" r="320" fill="url(#glow-b)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="418.5" rx="27.25" fill="none" stroke="#1d3a2c" stroke-width="1.5"/>
+
+  <!-- Эквалайзер на фоне -->
+  <g opacity="0.5">
+    <rect x="72" y="382" width="8" height="26" rx="4" fill="#2fe08a" opacity="0.35"/>
+    <rect x="90" y="372" width="8" height="36" rx="4" fill="#2fe08a" opacity="0.3"/>
+    <rect x="108" y="388" width="8" height="20" rx="4" fill="#2fe08a" opacity="0.25"/>
+    <rect x="126" y="366" width="8" height="42" rx="4" fill="#2fe08a" opacity="0.32"/>
+    <rect x="144" y="378" width="8" height="30" rx="4" fill="#2fe08a" opacity="0.24"/>
+    <rect x="162" y="360" width="8" height="48" rx="4" fill="#9be564" opacity="0.3"/>
+    <rect x="180" y="386" width="8" height="22" rx="4" fill="#2fe08a" opacity="0.22"/>
+    <rect x="198" y="374" width="8" height="34" rx="4" fill="#2fe08a" opacity="0.26"/>
+  </g>
+
+  <!-- Верхняя метка -->
+  <g transform="translate(72 58)">
+    <rect x="0" y="0" width="34" height="34" rx="10" fill="#2fe08a"/>
+    <rect x="7" y="13" width="4" height="10" rx="2" fill="#06110c"/>
+    <rect x="14" y="8" width="4" height="20" rx="2" fill="#06110c"/>
+    <rect x="21" y="11" width="4" height="14" rx="2" fill="#06110c"/>
+    <text x="48" y="22" class="mono" font-size="14" font-weight="600" fill="#9be564" letter-spacing="2.4">SELF-HOSTED MUSIC SYNC</text>
+  </g>
+
+  <!-- Заголовок и слоган -->
+  <text x="68" y="222" class="brand" font-size="142" fill="#f2fff8" letter-spacing="-5">Spotik</text>
+  <rect x="74" y="242" width="430" height="4" rx="2" fill="url(#accent-line)"/>
+  <text x="74" y="288" class="body" font-size="25" font-weight="600" fill="#d7efe2">Твоя музыка. Твои устройства.</text>
+  <text x="74" y="322" class="body" font-size="25" font-weight="500" fill="#93b3a4">В облаке — только манифест и журнал операций.</text>
+
+  <!-- Чипы стека -->
+  <g class="mono" font-size="13" font-weight="500">
+    <rect x="74" y="352" width="112" height="34" rx="17" fill="#0f2018" stroke="#24503b"/>
+    <text x="130" y="374" text-anchor="middle" fill="#bfe9d2">Go 1.27</text>
+    <rect x="196" y="352" width="92" height="34" rx="17" fill="#0f2018" stroke="#24503b"/>
+    <text x="242" y="374" text-anchor="middle" fill="#bfe9d2">SQLite</text>
+    <rect x="298" y="352" width="150" height="34" rx="17" fill="#0f2018" stroke="#24503b"/>
+    <text x="373" y="374" text-anchor="middle" fill="#bfe9d2">op-log + HLC</text>
+    <rect x="458" y="352" width="136" height="34" rx="17" fill="#0f2018" stroke="#24503b"/>
+    <text x="526" y="374" text-anchor="middle" fill="#bfe9d2">protocol v2</text>
+    <rect x="604" y="352" width="138" height="34" rx="17" fill="#0f2018" stroke="#24503b"/>
+    <text x="673" y="374" text-anchor="middle" fill="#bfe9d2">HTTPS + Bearer</text>
+  </g>
+
+  <!-- Визуал: пластинка и узлы синхронизации -->
+  <g transform="translate(1062 208)">
+    <circle r="188" fill="url(#glow-a)" filter="url(#soft)"/>
+    <!-- орбиты -->
+    <circle r="164" fill="none" stroke="#2fe08a" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 10"/>
+    <circle r="132" fill="#0b1712" stroke="#2fe08a" stroke-opacity="0.5" stroke-width="2"/>
+    <circle r="116" fill="none" stroke="#2fe08a" stroke-opacity="0.18" stroke-width="1.5"/>
+    <circle r="98" fill="none" stroke="#2fe08a" stroke-opacity="0.14" stroke-width="1.5"/>
+    <circle r="80" fill="none" stroke="#2fe08a" stroke-opacity="0.12" stroke-width="1.5"/>
+    <circle r="52" fill="#2fe08a"/>
+    <circle r="52" fill="none" stroke="#06110c" stroke-opacity="0.25" stroke-width="8"/>
+    <circle r="14" fill="#06110c"/>
+    <!-- волна на центре -->
+    <g fill="#06110c">
+      <rect x="-36" y="-8" width="5" height="16" rx="2.5"/>
+      <rect x="-26" y="-17" width="5" height="34" rx="2.5"/>
+      <rect x="-16" y="-5" width="5" height="10" rx="2.5" fill="#06110c" opacity="0.55"/>
+      <rect x="4" y="-5" width="5" height="10" rx="2.5" fill="#06110c" opacity="0.55"/>
+      <rect x="14" y="-13" width="5" height="26" rx="2.5"/>
+      <rect x="24" y="-8" width="5" height="16" rx="2.5"/>
+    </g>
+    <!-- узлы на орбите -->
+    <g font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="11" font-weight="600">
+      <circle cx="0" cy="-164" r="26" fill="#0c1d15" stroke="#2fe08a" stroke-width="1.6"/>
+      <text x="0" y="-160" text-anchor="middle" fill="#dcf7e8" font-size="11">VDS</text>
+      <circle cx="-142" cy="82" r="32" fill="#0c1d15" stroke="#9be564" stroke-width="1.6"/>
+      <text x="-142" y="86" text-anchor="middle" fill="#dcf7e8">Linux</text>
+      <circle cx="142" cy="82" r="36" fill="#0c1d15" stroke="#9be564" stroke-width="1.6"/>
+      <text x="142" y="86" text-anchor="middle" fill="#dcf7e8">Android</text>
+    </g>
+    <path d="M-118 66 L-24 -140" fill="none" stroke="#2fe08a" stroke-opacity="0.42" stroke-width="1.5" stroke-dasharray="5 7"/>
+    <path d="M118 66 L24 -140" fill="none" stroke="#2fe08a" stroke-opacity="0.42" stroke-width="1.5" stroke-dasharray="5 7"/>
+  </g>
+</svg>
