@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spotik — твоя музыка. Твои устройства. В облаке — только манифест.</title>
+  <meta name="description" content="Spotik — self-hosted замена Spotify для Linux и Android: Go + SQLite сервер синхронизации манифеста, локальное аудио, докачка недостающих треков из источников.">
+  <meta name="theme-color" content="#060c0a">
+  <meta property="og:title" content="Spotik — self-hosted синхронизация музыки">
+  <meta property="og:description" content="Аудио локально на устройствах, на VDS только манифест и журнал операций. Сервер на Go + SQLite, клиенты для Android и Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://r4r1ty-tech.github.io/spotik/">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/landing.css">
+  <script src="assets/landing.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="#top" aria-label="Spotik — наверх">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="1" y="6" width="2.6" height="6" rx="1.3" fill="#04110b"/>
+            <rect x="5.2" y="3" width="2.6" height="12" rx="1.3" fill="#04110b"/>
+            <rect x="9.4" y="5" width="2.6" height="8" rx="1.3" fill="#04110b"/>
+            <rect x="13.6" y="2" width="2.6" height="14" rx="1.3" fill="#04110b"/>
+          </svg>
+        </span>
+        Spotik
+      </a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="#project">Проект</a>
+        <a href="#architecture">Архитектура</a>
+        <a href="#server">Сервер</a>
+        <a href="#start">Старт</a>
+        <a href="#status">Статус</a>
+      </nav>
+      <a class="header-cta" href="https://github.com/r4r1ty-tech/spotik" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="hero-orbit" aria-hidden="true">
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring r2"></div>
+        <div class="orbit-ring r3"></div>
+        <div class="orbit-ring r4"></div>
+        <div class="orbit-core">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="19" width="6" height="10" rx="3" fill="#04110b"/>
+            <rect x="14" y="11" width="6" height="26" rx="3" fill="#04110b"/>
+            <rect x="24" y="15" width="6" height="18" rx="3" fill="#04110b"/>
+            <rect x="34" y="8" width="6" height="32" rx="3" fill="#04110b"/>
+          </svg>
+        </div>
+        <span class="orbit-node n-vds">VDS · syncd</span>
+        <span class="orbit-node n-linux">Linux</span>
+        <span class="orbit-node n-android">Android</span>
+      </div>
+
+      <svg class="hero-eq" viewBox="0 0 1280 96" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="#2fe08a">
+          <rect x="4" y="70" width="10" height="26" rx="5" opacity=".35"/>
+          <rect x="28" y="54" width="10" height="42" rx="5" opacity=".4"/>
+          <rect x="52" y="78" width="10" height="18" rx="5" opacity=".3"/>
+          <rect x="76" y="44" width="10" height="52" rx="5" opacity=".45"/>
+          <rect x="100" y="66" width="10" height="30" rx="5" opacity=".32"/>
+          <rect x="124" y="36" width="10" height="60" rx="5" opacity=".5"/>
+          <rect x="148" y="72" width="10" height="24" rx="5" opacity=".3"/>
+          <rect x="172" y="50" width="10" height="46" rx="5" opacity=".4"/>
+          <rect x="196" y="62" width="10" height="34" rx="5" opacity=".35"/>
+          <rect x="220" y="28" width="10" height="68" rx="5" opacity=".55"/>
+          <rect x="244" y="58" width="10" height="38" rx="5" opacity=".38"/>
+          <rect x="268" y="74" width="10" height="22" rx="5" opacity=".28"/>
+          <rect x="292" y="48" width="10" height="48" rx="5" opacity=".42"/>
+          <rect x="316" y="40" width="10" height="56" rx="5" opacity=".48"/>
+          <rect x="340" y="66" width="10" height="30" rx="5" opacity=".32"/>
+          <rect x="364" y="24" width="10" height="72" rx="5" opacity=".55"/>
+          <rect x="388" y="60" width="10" height="36" rx="5" opacity=".36"/>
+          <rect x="412" y="76" width="10" height="20" rx="5" opacity=".28"/>
+          <rect x="436" y="52" width="10" height="44" rx="5" opacity=".4"/>
+          <rect x="460" y="42" width="10" height="54" rx="5" opacity=".46"/>
+          <rect x="484" y="68" width="10" height="28" rx="5" opacity=".3"/>
+          <rect x="508" y="30" width="10" height="66" rx="5" opacity=".52"/>
+          <rect x="532" y="56" width="10" height="40" rx="5" opacity=".38"/>
+          <rect x="556" y="72" width="10" height="24" rx="5" opacity=".3"/>
+          <rect x="580" y="46" width="10" height="50" rx="5" opacity=".44"/>
+          <rect x="604" y="38" width="10" height="58" rx="5" opacity=".48"/>
+          <rect x="628" y="64" width="10" height="32" rx="5" opacity=".34"/>
+          <rect x="652" y="22" width="10" height="74" rx="5" opacity=".55"/>
+          <rect x="676" y="58" width="10" height="38" rx="5" opacity=".38"/>
+          <rect x="700" y="74" width="10" height="22" rx="5" opacity=".28"/>
+          <rect x="724" y="50" width="10" height="46" rx="5" opacity=".42"/>
+          <rect x="748" y="40" width="10" height="56" rx="5" opacity=".48"/>
+          <rect x="772" y="66" width="10" height="30" rx="5" opacity=".32"/>
+          <rect x="796" y="28" width="10" height="68" rx="5" opacity=".55"/>
+          <rect x="820" y="56" width="10" height="40" rx="5" opacity=".38"/>
+          <rect x="844" y="78" width="10" height="18" rx="5" opacity=".28"/>
+          <rect x="868" y="46" width="10" height="50" rx="5" opacity=".44"/>
+          <rect x="892" y="36" width="10" height="60" rx="5" opacity=".5"/>
+          <rect x="916" y="64" width="10" height="32" rx="5" opacity=".34"/>
+          <rect x="940" y="26" width="10" height="70" rx="5" opacity=".55"/>
+          <rect x="964" y="58" width="10" height="38" rx="5" opacity=".38"/>
+          <rect x="988" y="72" width="10" height="24" rx="5" opacity=".3"/>
+          <rect x="1012" y="50" width="10" height="46" rx="5" opacity=".42"/>
+          <rect x="1036" y="42" width="10" height="54" rx="5" opacity=".46"/>
+          <rect x="1060" y="68" width="10" height="28" rx="5" opacity=".3"/>
+          <rect x="1084" y="30" width="10" height="66" rx="5" opacity=".52"/>
+          <rect x="1108" y="54" width="10" height="42" rx="5" opacity=".4"/>
+          <rect x="1132" y="74" width="10" height="22" rx="5" opacity=".28"/>
+          <rect x="1156" y="48" width="10" height="48" rx="5" opacity=".42"/>
+          <rect x="1180" y="38" width="10" height="58" rx="5" opacity=".48"/>
+          <rect x="1204" y="64" width="10" height="32" rx="5" opacity=".34"/>
+          <rect x="1228" y="26" width="10" height="70" rx="5" opacity=".52"/>
+          <rect x="1252" y="58" width="10" height="38" rx="5" opacity=".36"/>
+        </g>
+      </svg>
+
+      <div class="hero-inner">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> self-hosted music sync · protocol v2</p>
+        <h1 class="hero-title">Spotik</h1>
+        <p class="hero-tag">Твоя музыка. Твои устройства.<br><span>В облаке — только манифест.</span></p>
+        <p class="hero-lead">
+          Замена Spotify для связки <strong>Linux (Fedora/niri) + Android (Pixel)</strong>: аудио лежит локально,
+          на VDS — лишь журнал операций и снимок медиатеки. Устройства обмениваются изменениями через HTTPS,
+          разруливают конфликты через HLC и LWW, а недостающие треки <strong>докачивают сами</strong> из источников.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#start">Быстрый старт <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/spotik" target="_blank" rel="noopener">Открыть на GitHub <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/spotik/blob/main/docs/protocol.md" target="_blank" rel="noopener">Протокол</a>
+        </div>
+        <ul class="hero-facts">
+          <li><strong>Go 1.27</strong> + SQLite</li>
+          <li><strong>1745</strong> треков в каталоге</li>
+          <li><strong>op-log</strong> + HLC/LWW</li>
+          <li><strong>MIT</strong> · сервер и инструменты</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ПРОЕКТ -->
+    <section class="section" id="project">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> проект spotik</p>
+          <h2>Три репозитория — один продукт</h2>
+          <p>Сервер и инструменты — оригинальный код, клиенты — форки с сохранённой лицензией и атрибуцией апстримов. Один протокол и общие тест-векторы для всех платформ.</p>
+        </div>
+
+        <div class="repo-grid">
+          <a class="repo-card featured" href="https://github.com/r4r1ty-tech/spotik" target="_blank" rel="noopener">
+            <div class="repo-top">
+              <span>01 / server</span>
+              <span class="repo-badge">этот репозиторий</span>
+            </div>
+            <h3>spotik</h3>
+            <p class="repo-role">Сервер · фетчер · инструменты</p>
+            <p class="repo-desc">
+              <strong>spotik-syncd 0.2.0</strong> на Go + SQLite: op-log, HLC/LWW-редьюсер, снимок, rate limiting,
+              протокол v2 <code>album_completion</code>, бэкап. Рядом — <strong>spotik-fetcher</strong>, Python-инструменты,
+              каталог и E2E.
+            </p>
+            <ul class="tags">
+              <li>Go 1.27</li>
+              <li>SQLite</li>
+              <li>protocol v2</li>
+              <li>Python</li>
+            </ul>
+            <div class="repo-foot">
+              <span>MIT</span>
+              <span class="repo-link">Открыть <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+
+          <a class="repo-card" href="https://github.com/r4r1ty-tech/r4r1ty-player" target="_blank" rel="noopener">
+            <div class="repo-top">
+              <span>02 / android</span>
+              <span class="repo-badge">форк</span>
+            </div>
+            <h3>r4r1ty-player</h3>
+            <p class="repo-role">Android-клиент · PixelPlayer</p>
+            <p class="repo-desc">
+              <strong>r4r1ty.player</strong> — форк PixelPlayer: Material 3 Expressive и dynamic color, комната
+              <code>data/spotik</code> (Room + OkHttp), сканер ISRC/MediaStore и <strong>докачка в APK</strong> без Termux.
+            </p>
+            <ul class="tags">
+              <li>Kotlin</li>
+              <li>Jetpack Compose</li>
+              <li>M3E</li>
+              <li>Media3</li>
+            </ul>
+            <div class="repo-foot">
+              <span>GPL-3.0-or-later</span>
+              <span class="repo-link">Открыть <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+
+          <a class="repo-card" href="https://github.com/r4r1ty-tech/spotik-linux" target="_blank" rel="noopener">
+            <div class="repo-top">
+              <span>03 / linux</span>
+              <span class="repo-badge">форк</span>
+            </div>
+            <h3>spotik-linux</h3>
+            <p class="repo-role">Linux-клиент · Rustify</p>
+            <p class="repo-desc">
+              <strong>Spotik Linux</strong> — форк Rustify: Kotlin/CMP + Rust, M3E-тема, <code>spotik-core</code> (HLC,
+              outbox, sync), MPRIS, локальная библиотека и связка с <code>spotik-fetcher</code>.
+            </p>
+            <ul class="tags">
+              <li>Kotlin/CMP</li>
+              <li>Rust</li>
+              <li>M3E</li>
+              <li>MPRIS</li>
+            </ul>
+            <div class="repo-foot">
+              <span>GPL-3.0-only</span>
+              <span class="repo-link">Открыть <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        </div>
+
+        <p class="forks-note">
+          Атрибуция сохранена: r4r1ty-player — форк <a href="https://github.com/PixelPlayerHQ/PixelPlayer" target="_blank" rel="noopener">PixelPlayerHQ/PixelPlayer</a>,
+          spotik-linux — форк <a href="https://github.com/PabloSoage/Rustify" target="_blank" rel="noopener">PabloSoage/Rustify</a>.
+        </p>
+      </div>
+    </section>
+
+    <!-- АРХИТЕКТУРА -->
+    <section class="section" id="architecture">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> архитектура</p>
+          <h2>Метаданные в облаке, музыка — у тебя</h2>
+          <p>Сервер не хранит аудио и не раздаёт его: только манифест, журнал операций и токены устройств. Каждое устройство держит локальную медиатеку и само решает, чего ей не хватает.</p>
+        </div>
+
+        <figure class="arch-figure">
+          <img src="assets/architecture.svg" alt="Схема архитектуры Spotik: Linux-клиент Spotik Linux и Android-клиент r4r1ty.player синхронизируются по HTTPS с сервером spotik-syncd на VDS; аудио локально и докачивается из источников" width="1200" height="780" loading="lazy">
+          <figcaption>Spotik Linux ⇄ HTTPS + Bearer ⇄ spotik-syncd (VDS) ⇄ HTTPS + Bearer ⇄ r4r1ty.player</figcaption>
+        </figure>
+
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">01 / ЛОКАЛЬНО</span>
+            <h3>Меняем медиатеку</h3>
+            <p>Плеер сканирует файлы, считает ISRC/sha256 и пишет операции <code>add</code>, <code>update</code>, <code>delete</code>, <code>restore</code> в outbox с HLC-временем.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">02 / СИНХРОН</span>
+            <h3>Обмениваемся op-log</h3>
+            <p><code>POST /v1/ops</code> идемпотентен по <code>op_id</code>, <code>GET /v1/ops?since=</code> доставляет изменения по <code>seq</code>. Первый синк — <code>snapshot?include_deleted=1</code>.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">03 / ДОКАЧКА</span>
+            <h3>Качаем недостающее</h3>
+            <p>Устройство видит трек в манифесте, но не на диске — и запускает рецепт <code>source</code>/<code>alt_sources</code>: torrent, YouTube, Soulseek или HTTP с проверкой аудио.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕРВЕР -->
+    <section class="section" id="server">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> сервер spotik-syncd</p>
+          <h2>Маленький сервер с серьёзной дисциплиной</h2>
+          <p>Один бинарник Go 1.27 + SQLite без cgo и внешних сервисов. Версия 0.2.0, протокол v2 с полной обратной совместимостью с v1.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature">
+            <span class="feature-num">01</span>
+            <h3>Op-log + LWW HLC</h3>
+            <p>Победитель по каждому полю — тройка <code>(ts, device_id, op_id)</code>. Редьюсер детерминирован и не зависит от порядка операций; <code>MaxFutureSkew = 5m</code>.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">02</span>
+            <h3>seq и идемпотентность</h3>
+            <p>Доставка по монотонному <code>seq</code> с курсором <code>next_seq</code>. Повторный <code>op_id</code> попадает в <code>duplicates</code> и не меняет журнал; батч атомарен.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">03</span>
+            <h3>Tombstone и первый синк</h3>
+            <p><code>delete</code>/<code>restore</code> через <code>deleted</code>/<code>deleted_at</code>. <code>include_deleted=1</code> отдаёт tombstone'ы, чтобы сканер не воскресил удалённый трек.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">04</span>
+            <h3>Протокол v2: album_completion</h3>
+            <p>Nullable-поле из пяти ключей: <code>album</code>, <code>album_artist</code>, <code>complete</code>, <code>expected_total</code>, <code>expected_track_ids</code>. LWW-скаляр, <code>null</code> очищает.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">05</span>
+            <h3>429 + Retry-After</h3>
+            <p>Два token bucket: 60 req/min (burst 20) на IP и 300 req/min (burst 60) на устройство. <code>X-Forwarded-For</code> — только от доверенных прокси.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">06</span>
+            <h3>1 MiB / 500 ops · 413</h3>
+            <p>Лимиты тела и батча; при превышении — <code>413 payload_too_large</code> с ограниченным drain и/или <code>Connection: close</code>, без RST, в т.ч. chunked.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">07</span>
+            <h3>Токены без компромиссов</h3>
+            <p>32 случайных байта, в БД только <code>sha256</code>, сравнение constant-time; <code>device_id</code> берётся из токена, отзыв мгновенный, БД <code>0600</code>.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">08</span>
+            <h3>Бэкап и E2E</h3>
+            <p><code>backup</code> через <code>VACUUM INTO</code>, fsync и атомарный <code>os.Link</code>. Герметичный <code>scripts/e2e.sh</code>: сервер + 2 клиента, 51 проверка, PASS=51 / FAIL=0.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- БЫСТРЫЙ СТАРТ -->
+    <section class="section" id="start">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> быстрый старт</p>
+          <h2>Запустить за пять минут</h2>
+          <p>Нужны только Go 1.27+ и Python 3.11+ для инструментов. SQLite-драйвер pure Go — cgo не нужен.</p>
+        </div>
+
+        <div class="start-grid">
+          <div class="term">
+            <div class="term-bar">
+              <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="term-title">spotik-syncd · quickstart</span>
+              <button class="copy-btn" type="button" data-copy="#quickstart-code">Копировать</button>
+            </div>
+            <pre><code id="quickstart-code"><span class="c"># 1. собрать и проверить</span>
+cd server
+go test ./...
+go build -o /tmp/spotik-syncd ./cmd/spotik-syncd
+
+<span class="c"># 2. импортировать каталог и v2 album_completion</span>
+DB=/tmp/spotik-manifest.db
+/tmp/spotik-syncd import-catalog ../catalog.jsonl --db "$DB"
+/tmp/spotik-syncd import-album-completion ../album-completion.jsonl --db "$DB"
+
+<span class="c"># 3. выдать токен устройству (печатается один раз)</span>
+TOKEN=$(/tmp/spotik-syncd token add linux-laptop --db "$DB")
+
+<span class="c"># 4. запустить сервер и проверить</span>
+/tmp/spotik-syncd serve --addr 127.0.0.1:8787 --db "$DB"
+curl -s http://127.0.0.1:8787/healthz
+<span class="c"># {"status":"ok","version":"0.2.0","max_seq":1745,
+#  "protocol":2,"features":["album_completion"]}</span></code></pre>
+          </div>
+
+          <div>
+            <ol class="start-steps">
+              <li>
+                <h3>Соберите сервер</h3>
+                <p>Один бинарник <code>spotik-syncd</code>: API, op-log, редьюсер, токены, rate limiter и бэкап внутри.</p>
+              </li>
+              <li>
+                <h3>Загрузите каталог</h3>
+                <p>1745 треков + 42 альбома v2 (292 <code>update</code> + 124 <code>add</code>). Повторный импорт идемпотентен: <code>accepted: 0</code>.</p>
+              </li>
+              <li>
+                <h3>Выдайте токены устройствам</h3>
+                <p><code>token add &lt;device_id&gt;</code> печатает bearer один раз; в базе остаётся только SHA-256.</p>
+              </li>
+              <li>
+                <h3>Подключите клиентов и фетчер</h3>
+                <p>Android и Linux синхронизируются по HTTPS; на Linux <code>spotik-fetcher</code> докачивает недостающее по рецептам.</p>
+              </li>
+            </ol>
+            <div class="sync-note">
+              <strong>Первый синк клиента</strong>
+              <code>GET /v1/snapshot?include_deleted=1</code> → курсор <code>seq</code> → далее <code>GET /v1/ops?since=&lt;seq&gt;</code>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СТАТУС -->
+    <section class="section" id="status">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> статус · 2026-12-30</p>
+          <h2>Что уже работает</h2>
+          <p>Активная разработка: сервер и герметичный E2E приняты, клиенты в работе, деплой на VDS — следующий шаг.</p>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="label">Сервер</span>
+            <h3>spotik-syncd 0.2.0</h3>
+            <span class="pill done">принято</span>
+            <p>op-log + HLC/LWW, API, rate limit, 413 drain, v2 album_completion, backup, Docker/systemd.</p>
+          </div>
+          <div class="status-item">
+            <span class="label">E2E</span>
+            <h3>Герметичный контур</h3>
+            <span class="pill done">PASS 51 / FAIL 0</span>
+            <p>Сервер + 2 клиента, докачка, tombstone, 401/403/413/429, офлайн-outbox, ~40 секунд.</p>
+          </div>
+          <div class="status-item">
+            <span class="label">Клиенты</span>
+            <h3>Android · Linux</h3>
+            <span class="pill work">в работе</span>
+            <p>P0 принят на обеих платформах; Android P1–P6 и Linux L2/UI/fetcher bridge в работе.</p>
+          </div>
+          <div class="status-item">
+            <span class="label">Деплой</span>
+            <h3>VDS + Caddy</h3>
+            <span class="pill open">открыт</span>
+            <p>glebprod, rootless Docker, player.r4r1ty.fun; живой E2E на устройствах — после деплоя.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="6" width="2.6" height="6" rx="1.3" fill="#04110b"/>
+                <rect x="5.2" y="3" width="2.6" height="12" rx="1.3" fill="#04110b"/>
+                <rect x="9.4" y="5" width="2.6" height="8" rx="1.3" fill="#04110b"/>
+                <rect x="13.6" y="2" width="2.6" height="14" rx="1.3" fill="#04110b"/>
+              </svg>
+            </span>
+            Spotik
+          </a>
+          <p>Твоя музыка. Твои устройства. В облаке — только манифест и журнал операций.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Проект</h4>
+          <ul>
+            <li><a href="https://github.com/r4r1ty-tech/spotik" target="_blank" rel="noopener">spotik · сервер</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/r4r1ty-player" target="_blank" rel="noopener">r4r1ty-player · Android</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik-linux" target="_blank" rel="noopener">spotik-linux · Linux</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/LICENSE" target="_blank" rel="noopener">Лицензия MIT</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Документация</h4>
+          <ul>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/docs/protocol.md" target="_blank" rel="noopener">Протокол v1/v2</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/docs/protocol-test-vectors-v2.json" target="_blank" rel="noopener">Тест-векторы v2</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/docs/spec/README.md" target="_blank" rel="noopener">Сборник ТЗ</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Архитектура и план</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Ресурсы</h4>
+          <ul>
+            <li><a href="https://github.com/r4r1ty-tech/spotik#readme" target="_blank" rel="noopener">README сервера</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/server/README.md" target="_blank" rel="noopener">spotik-syncd README</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/fetcher/README.md" target="_blank" rel="noopener">spotik-fetcher README</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/spotik/blob/main/docs/spec/09-ROADMAP-AND-TASKS.md" target="_blank" rel="noopener">Дорожная карта</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Spotik · 2026 · r4r1ty-tech</span>
+        <span class="licenses">Сервер, фетчер и инструменты — MIT. r4r1ty-player — GPL-3.0-or-later (форк PixelPlayer), spotik-linux — GPL-3.0-only (форк Rustify); лицензии и атрибуция апстримов сохранены.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
