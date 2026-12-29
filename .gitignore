@@ -1,0 +1,39 @@
+# Артефакты тестов и сборки
+artifacts/
+dist/
+build/
+.idea/
+.gradle/
+
+# Вложенные репозитории форков ведутся отдельно
+/app/
+/app-linux/
+
+# Python
+.venv/
+tools/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Go-бинарники и базы
+fetcher/spotik-fetcher
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Локальные секреты и окружение
+.env
+.env.*
+secrets/
+qbt.cookies
+*.cookies
+*.jks
+*.keystore
+
+# Временные файлы
+*.tmp
+*.bak

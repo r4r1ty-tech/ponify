@@ -1,0 +1,71 @@
+# Пример для /home/deploy/apps/spotik/docker-compose.yml (rootless Docker deploy на glebprod).
+# Раскладка по плану T6 (artifacts/vds-audit.md §3-4):
+#   ~/apps/spotik/docker-compose.yml   — этот файл
+#   ~/apps/spotik/src/                 — копия каталога server/ (без секретов)
+#   ~/backups/spotik/                  — бэкапы БД (вне каталога проекта)
+# Секреты, БД и бэкапы в репозиторий не коммитить.
+name: spotik
+
+services:
+  spotik-syncd:
+    build:
+      context: ./src
+      dockerfile: Dockerfile
+    image: spotik-syncd:local
+    container_name: spotik-syncd
+    restart: unless-stopped
+    user: "10001:10001"
+    command:
+      - /opt/spotik/spotik-syncd
+      - serve
+      - --addr
+      - 0.0.0.0:8787
+      - --db
+      - /var/lib/spotik/manifest.db
+    environment:
+      SPOTIK_DB: /var/lib/spotik/manifest.db
+      SPOTIK_ADDR: 0.0.0.0:8787
+      # Bootstrap-токены обычно не нужны: выдавайте через `token add`
+      # (`docker compose run --rm --no-deps -T spotik-syncd /opt/spotik/spotik-syncd token add ...`, см. README).
+      # Если нужен файл /run/secrets/tokens — помните про права uid 10001.
+      # SPOTIK_TOKENS: "/run/secrets/tokens"
+      #
+      # Caddy на хосте ходит в контейнер через rootlesskit port-forward; source IP
+      # для контейнера — не 127.0.0.1. По умолчанию доверяются только
+      # 127.0.0.1/32,::1/128. Фактический client_ip проверить по `docker logs
+      # spotik-syncd` и задавать точный адрес/подсеть только после проверки
+      # (см. README, раздел про SPOTIK_TRUSTED_PROXIES). Не хардкодить 172.19.0.0/16.
+      # SPOTIK_TRUSTED_PROXIES: "127.0.0.1/32,::1/128"
+    ports:
+      - "127.0.0.1:18080:8787"
+    volumes:
+      - spotik-data:/var/lib/spotik
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 160M
+          pids: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8787/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  spotik-data:
+    name: spotik-data

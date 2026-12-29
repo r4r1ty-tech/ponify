@@ -1,0 +1,13 @@
+[Unit]
+Description=Spotik manifest SQLite backup (rootless Docker, glebprod)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/deploy/apps/spotik
+Environment=HOME=/home/deploy
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+Environment=DOCKER_HOST=unix:///run/user/1003/docker.sock
+ExecStart=/bin/bash /home/deploy/apps/spotik/src/deploy/spotik-backup.sh
+Nice=10

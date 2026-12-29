@@ -1,0 +1,45 @@
+[Unit]
+Description=Spotik manifest sync daemon (spotik-syncd)
+Documentation=file:///opt/spotik/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=spotik
+Group=spotik
+StateDirectory=spotik
+StateDirectoryMode=0750
+EnvironmentFile=-/etc/spotik/syncd.env
+ExecStart=/opt/spotik/spotik-syncd serve --addr 127.0.0.1:8787 --db /var/lib/spotik/manifest.db
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=15s
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0077
+ReadWritePaths=/var/lib/spotik
+
+# Resource limits
+MemoryMax=128M
+MemoryHigh=96M
+TasksMax=64
+
+# Logging (structured JSON to stderr/journald)
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=spotik-syncd
+
+[Install]
+WantedBy=multi-user.target

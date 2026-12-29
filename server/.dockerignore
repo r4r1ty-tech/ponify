@@ -1,0 +1,24 @@
+# Секреты, данные и локальные артефакты не должны попадать в контекст сборки.
+.git
+.gitignore
+.env
+.env.*
+*.env
+**/*.env
+token-*
+*.token
+secrets/
+data/
+backups/
+*.db
+**/*.db
+*.db-wal
+*.db-shm
+catalog.jsonl
+
+# Документация и docker/deploy-обвязка не нужны внутри образа.
+README.md
+deploy/
+Dockerfile
+.dockerignore
+docker-compose.yml

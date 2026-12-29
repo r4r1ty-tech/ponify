@@ -1,0 +1,70 @@
+# Site-блок Caddy для spotik-syncd (glebprod).
+# Порт 18080 — публикация rootless Docker только на 127.0.0.1 (см. docker-compose.yml,
+# artifacts/vds-audit.md §7; 18087 — резерв/тестовый порт restore).
+#
+# ПРЕДУСЛОВИЯ (проверить до вставки блока):
+#   1. dig +short A player.r4r1ty.fun       -> 13.143.234.228
+#   2. dig +short @1.1.1.1 AAAA player.r4r1ty.fun -> ПУСТО (и @8.8.8.8 тоже пусто)
+#      Если AAAA 2a03:6f00:1::5c35:60df ещё есть у регистратора — удалить,
+#      подождать TTL 600 и повторить; у glebprod нет глобального IPv6, LE HTTP-01
+#      по IPv6 упадёт.
+#   3. На хосте curl -fsS http://127.0.0.1:18080/healthz -> 200 (контейнер поднят).
+#
+# Применение (выполняет root/Алексей на glebprod, НЕ из контейнера и НЕ агентом):
+#   1. Бэкап: cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-pre-spotik-$(date -u +%Y%m%d-%H%M%S)
+#   2. Вставить блок ниже В КОНЕЦ /etc/caddy/Caddyfile (вне других site-блоков;
+#      существующие блоки gandon/ssau/pr.vrtx не менять).
+#   3. Проверка синтаксиса:
+#        caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+#   4. Graceful reload при `admin off` (нет admin API -> сигнал USR1):
+#        systemctl kill -s USR1 caddy
+#      (именно kill -s USR1, а не `caddy reload` — admin off отключает :2019)
+#   5. Проверить журнал, TLS-сертификат и новый сайт:
+#        journalctl -u caddy -n 50 --no-pager
+#        curl -fsS --max-time 10 https://player.r4r1ty.fun/healthz
+#        curl -sI --max-time 10 http://player.r4r1ty.fun/healthz | head -6   # 308 -> https
+#        curl -sI --max-time 10 https://player.r4r1ty.fun/healthz | grep -Ei 'strict-transport|server|via|powered'
+#      Ожидается: HSTS присутствует; Server/Via/X-Powered-By отсутствуют.
+#      (defer — основное решение: удаляет заголовки, добавленные Caddy/upstream
+#       после формирования ответа. `header_down -Server` в reverse_proxy НЕ
+#       убирает `Server: Caddy` — это собственный заголовок Caddy, а не upstream;
+#       если Server всё же виден, проверить фактический ответ/версию Caddy на хосте.)
+#   6. Проверить старые сайты (gandon.broodmother.me, ssau.r4r1ty.fun, pr.vrtx.net.ru) —
+#      заголовки/статус должны остаться прежними; при ошибке откатить:
+#        cp -a /etc/caddy/Caddyfile.bak-pre-spotik-... /etc/caddy/Caddyfile
+#        chown root:caddy /etc/caddy/Caddyfile && chmod 0640 /etc/caddy/Caddyfile
+#        caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+#        systemctl kill -s USR1 caddy
+#   7. Если USR1 не перечитал конфиг (journalctl покажет ошибку/старый конфиг) —
+#      fallback: systemctl restart caddy в окно низкой нагрузки.
+#
+# Хостовые iptables/маршрутизацию/VPN не трогаем.
+
+player.r4r1ty.fun {
+	# Лимит тела запроса: API принимает батч ≤1 MiB (лимит сервера), 2 MiB — запас.
+	request_body {
+		max_size 2MB
+	}
+
+	reverse_proxy 127.0.0.1:18080
+
+	header {
+		# Скрыть идентифицирующие заголовки прокси/апстрима; defer — применить
+		# удаление после формирования ответа (в т.ч. Server от Caddy).
+		-Server
+		-Via
+		-X-Powered-By
+		defer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+	}
+
+	# Access-лог без секретов: Caddy по умолчанию редактирует Authorization,
+	# Cookie и Set-Cookie. НЕ включать опцию `log_credentials` и не логировать
+	# заголовки вручную — bearer-токены не должны попадать в журнал.
+	log {
+		output stderr
+		format json
+	}
+}
