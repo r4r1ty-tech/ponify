@@ -1,0 +1,58 @@
+{
+  "max_size_bytes": 4294967296,
+  "qbt": {
+    "url": "http://127.0.0.1:8080",
+    "username": "admin",
+    "password": "",
+    "password_file": "",
+    "category": "spotik",
+    "poll_interval": "2s",
+    "metadata_timeout": "2m",
+    "timeout": "30m",
+    "delete_after_import": false
+  },
+  "youtube": {
+    "bin": "yt-dlp",
+    "args": [],
+    "audio_format": "opus",
+    "audio_quality": "0",
+    "format": "bestaudio/best",
+    "proxy": "",
+    "timeout": "15m"
+  },
+  "slskd": {
+    "url": "http://127.0.0.1:5030",
+    "api_key": "",
+    "api_key_file": "",
+    "downloads_dir": "~/Downloads/slskd",
+    "mode": "auto",
+    "poll_interval": "1s",
+    "search_timeout": "20s",
+    "transfer_timeout": "20m",
+    "request_timeout": "30s"
+  },
+  "verify": {
+    "ffprobe": "ffprobe",
+    "ffmpeg": "ffmpeg",
+    "flac": "flac",
+    "duration_tolerance_ms": 3000,
+    "timeout": "5m",
+    "ignore_manifest_sha256": false
+  },
+  "retry": {
+    "max_attempts": 3,
+    "base_delay": "1m",
+    "max_delay": "6h"
+  },
+  "run": {
+    "interval": "5m"
+  },
+  "log": {
+    "level": "info",
+    "format": "json"
+  },
+  "http": {
+    "timeout": "30m",
+    "user_agent": "spotik-fetcher/1"
+  }
+}

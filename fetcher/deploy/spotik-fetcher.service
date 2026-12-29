@@ -1,0 +1,18 @@
+[Unit]
+Description=Spotik fetcher: докачка отсутствующих треков по рецептам источников
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Снимок манифеста: локальный файл (обновляется синк-клиентом/скриптом) или сервер.
+# Для сервера: ExecStart=%h/bin/spotik-fetcher sync --server http://100.87.85.51:8787
+# Токен и секреты — в EnvironmentFile (chmod 600), не в командной строке.
+EnvironmentFile=-%h/.config/spotik-fetcher/env
+ExecStart=%h/bin/spotik-fetcher sync --snapshot %h/.local/share/spotik/snapshot.jsonl
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target
