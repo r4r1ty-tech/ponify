@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T07:35:06Z",
+ "generated_at": "2026-12-30T11:07:12Z",
  "catalog_tracks": 1745,
  "data_sources": {
   "apibay": {
@@ -7,6 +7,85 @@
    "releases_with_filelist": 516,
    "matched_releases": 69,
    "matched_tracks": 116
+  },
+  "tracker_cookie": {
+   "matched_releases": 14,
+   "matched_tracks": 74,
+   "stats": {
+    "started_at": "2026-12-30T11:05:34Z",
+    "missing": {
+     "targets": 72,
+     "per_tracker": {
+      "rutracker": {
+       "queries": 0,
+       "topics": 97,
+       "torrents_ok": 97,
+       "matched_tracks": 2,
+       "matched_files": 2
+      },
+      "nnmclub": {
+       "queries": 0,
+       "topics": 82,
+       "torrents_ok": 81,
+       "matched_tracks": 1,
+       "matched_files": 1
+      }
+     },
+     "queries": 0,
+     "topics_seen": 433,
+     "torrents_parsed": 178,
+     "matched_tracks": 3,
+     "skipped": []
+    },
+    "kunteynir": {
+     "targets": 89,
+     "topics": {
+      "rutracker": 14,
+      "nnmclub": 4
+     },
+     "searches": {
+      "rutracker:Kunteynir": {
+       "total": 13,
+       "topics": 13
+      },
+      "rutracker:Kunteynir Основа": {
+       "total": 1,
+       "topics": 1
+      },
+      "rutracker:Kunteynir Побочки": {
+       "total": 1,
+       "topics": 1
+      },
+      "rutracker:Kunteynir Вес": {
+       "total": 0,
+       "topics": 0
+      },
+      "nnmclub:Kunteynir": {
+       "total": 3,
+       "topics": 3
+      },
+      "nnmclub:Паша Техник": {
+       "total": 1,
+       "topics": 1
+      },
+      "nnmclub:MC Кальмар": {
+       "total": null,
+       "topics": 0
+      }
+     },
+     "torrents_ok": 17,
+     "matched_tracks": 71
+    },
+    "finished_at": "2026-12-30T11:05:35Z",
+    "targets_missing": 72,
+    "targets_kunteynir": 89,
+    "matched_tracks": 74,
+    "matched_files": 194,
+    "releases": 14,
+    "http_requests": 0
+   },
+   "file": "/home/alex/dev/spotik/sources/work/tracker_matches.json",
+   "note": "RuTracker/NNM-Club: файл-листы сверены по .torrent (cookie через curl -b; значения cookie не сохраняются)."
   },
   "deezer": {
    "isrc_metadata_found": 1733,
@@ -30,46 +109,48 @@
   "matches_file": "/home/alex/dev/spotik/sources/work/matches_v2.json"
  },
  "coverage": {
-  "lossless": 5,
-  "lossy": 1590,
-  "needs_account": 79,
-  "unresolved": 71,
-  "needs_account_only_no_public_fallback": 1,
-  "needs_account_lossless": 41,
-  "needs_account_lossless_unknown": 38,
-  "needs_manual": 71,
+  "lossless": 68,
+  "lossy": 1601,
+  "needs_account": 8,
+  "unresolved": 68,
+  "needs_account_only_no_public_fallback": 0,
+  "needs_account_lossless": 0,
+  "needs_account_lossless_unknown": 8,
+  "needs_manual": 68,
   "by_detail": {
    "youtube_verified": 1479,
-   "lossy_torrent": 111,
-   "needs_account_topic": 79,
-   "unresolved": 71,
-   "lossless_torrent": 5
+   "lossy_torrent": 122,
+   "needs_account_topic": 8,
+   "unresolved": 68,
+   "lossless_torrent": 68
   },
   "by_quality": {
    "opus_128_160": 1479,
-   "mp3_320": 107,
-   "unknown (дискография, 8 альбомов; проверить после входа)": 29,
-   "none": 71,
-   "flac": 39,
-   "unknown (проверить после входа; вероятно FLAC/MP3)": 9,
-   "alac": 7,
+   "mp3_320": 113,
+   "unknown (дискография, 8 альбомов; проверить после входа)": 8,
+   "none": 68,
+   "alac": 46,
+   "mp3_vbr0": 6,
+   "flac": 22,
    "mp3_192": 2,
-   "mp3_vbr0": 2
+   "mp3_160": 1
   },
-  "with_public_found_source": 1595,
-  "with_torrent_match": 116,
+  "with_public_found_source": 1669,
+  "with_torrent_match": 190,
   "with_youtube_verified": 1672,
   "with_youtube_unverified_candidate": 36,
-  "unresolved_with_unverified_youtube": 36,
+  "unresolved_with_unverified_youtube": 34,
   "with_deezer_metadata": 1733,
   "with_soulseek_query": 1745,
   "with_account_search_query": 1745
  },
  "torrents": {
-  "matched_releases": 69,
-  "matched_tracks": 116,
-  "lossless_tracks": 5,
-  "lossy_tracks": 111,
+  "matched_releases": 83,
+  "matched_tracks": 190,
+  "apibay_tracks": 116,
+  "tracker_cookie_tracks": 74,
+  "lossless_tracks": 68,
+  "lossy_tracks": 122,
   "top_releases": [
    {
     "infohash": "1864F1302392A999268EE0A53A798F41EE5442D1",
@@ -434,7 +515,7 @@
   ]
  },
  "accounts": {
-  "needs_account_notes": "Доступы к RuTracker/LosslessClub/NNM не переданы; needs_account=true у кандидатов, логиниться не пытались.",
+  "needs_account_notes": "RuTracker и NNM-Club проверены через cookie-сессии (~/.config/ponify/cookies; значения cookie не сохраняются и не логируются); файл-листы сверены по .torrent. LosslessClub остаётся неавторизованным (анонимные cookies).",
   "rutracker_verified_topics": [
    {
     "topic_id": 4513641,
@@ -493,7 +574,205 @@
     "url": "https://rutracker.org/forum/viewtopic.php?t=6529153"
    }
   ],
-  "tracks_with_account_gated_best": 79
+  "rutracker_cookie_verified_releases": [
+   {
+    "tracker": "rutracker",
+    "topic_id": 4815146,
+    "attach_id": null,
+    "infohash": "e36e1227635d324b5d68523d2bb96010b119ce76",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=4815146",
+    "name": "(Abstract Hip-Hop, Underground Hip-Hop) Kunteynir - Дискография (8 Releases) (2004 - 2014), MP3, 128-320 kbps",
+    "seeders": 46,
+    "files_total": 174,
+    "tracks_matched": 60,
+    "quality_hints": [
+     "mp3_vbr0"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 6529153,
+    "attach_id": null,
+    "infohash": "94233eb7a979373290d9ab9c95936889bdc117be",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=6529153",
+    "name": "(Rap, Hip-Hop, Abstract Hip-Hop) [CD] [CD-R] Kunteynir († Паша Техник, Блёв МС, Максим Синицын, МС Кальмар) - Коллекция (6 релизов) - 2004-2016, ALAC (tracks+.cue), lossless",
+    "seeders": 30,
+    "files_total": 186,
+    "tracks_matched": 46,
+    "quality_hints": [
+     "alac"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 4513641,
+    "attach_id": null,
+    "infohash": "c8828028a41633ffce128c370b54cb8ce9cd2b2e",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=4513641",
+    "name": "(Rap) Kunteynir - 5 лет (2013) + Основа (2014), FLAC (tracks+.cue), lossless",
+    "seeders": 16,
+    "files_total": 60,
+    "tracks_matched": 33,
+    "quality_hints": [
+     "flac"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 6529170,
+    "attach_id": null,
+    "infohash": "587f6deaa4698006606efccd95410506dce0dfe5",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=6529170",
+    "name": "(Rap, Hip-Hop, Abstract Hip-Hop) [CD] [CD-R] Kunteynir († Паша Техник, Блёв МС, Максим Синицын, МС Кальмар) - Коллекция (5 релизов) - 2004-2016, FLAC (tracks+.cue), lossless",
+    "seeders": 18,
+    "files_total": 156,
+    "tracks_matched": 29,
+    "quality_hints": [
+     "flac"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 6782767,
+    "attach_id": null,
+    "infohash": "19712e843c65f1340561db2bc7bcfaadd503f2ec",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=6782767",
+    "name": "(Underground Hip-Hop) Kunteynir - Побочки (при уч. Бразилец, Слава КПСС, FEDUK, Dj Tape и др.) - 2025, MP3, 320 kbps",
+    "seeders": 21,
+    "files_total": 22,
+    "tracks_matched": 5,
+    "quality_hints": [
+     "mp3_320"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 4902900,
+    "attach_id": null,
+    "infohash": "3a607bf132079b0828100b5c267416a269f56c35",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=4902900",
+    "name": "(Rap, Hip-Hop) Click Monstah & KUNTEYNIR - RMX - 2014, MP3, 320 kbps",
+    "seeders": 7,
+    "files_total": 10,
+    "tracks_matched": 5,
+    "quality_hints": [
+     "mp3_320"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 5160182,
+    "attach_id": null,
+    "infohash": "ad2d44ed79508ca95a2ea2ecf7bdc928b823851a",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=5160182",
+    "name": "(Abstract Hip-Hop, Underground Hip-Hop) Kunteynir - Последняя запись (EP) - 2016, MP3, 192-320 kbps",
+    "seeders": 14,
+    "files_total": 10,
+    "tracks_matched": 4,
+    "quality_hints": [
+     "mp3_vbr0"
+    ]
+   },
+   {
+    "tracker": "nnmclub",
+    "topic_id": 1021167,
+    "attach_id": 856669,
+    "infohash": "760deee431a2cd1ea70b18a88c89ebb1f5db5454",
+    "url": "https://nnmclub.to/forum/viewtopic.php?t=1021167",
+    "name": "Kunteynir - Последняя запись (2016) EP [MP3|192-320 кб/с] <Underground Rap, Abstract Hip-Hop>",
+    "seeders": 0,
+    "files_total": 9,
+    "tracks_matched": 4,
+    "quality_hints": [
+     "mp3_vbr0"
+    ]
+   },
+   {
+    "tracker": "nnmclub",
+    "topic_id": 170752,
+    "attach_id": 167081,
+    "infohash": "6178adfbe861f6d6ef9bd4cb37889fc088d988d3",
+    "url": "https://nnmclub.to/forum/viewtopic.php?t=170752",
+    "name": "Kunteynir - В Гавно (2005) [MP3|320 kbps]<Underground rap>",
+    "seeders": 0,
+    "files_total": 26,
+    "tracks_matched": 3,
+    "quality_hints": [
+     "mp3_320"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 5925644,
+    "attach_id": null,
+    "infohash": "6c04914069eb34f8d8934a8a3062cfd644b83f06",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=5925644",
+    "name": "(Abstract Hip-Hop, Underground Hip-Hop) Kunteynir - Дорога в облака - 2020, MP3, 320 kbps",
+    "seeders": 17,
+    "files_total": 16,
+    "tracks_matched": 1,
+    "quality_hints": [
+     "mp3_320"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 6939318,
+    "attach_id": null,
+    "infohash": "3c2a4ee374cef88d81cc2e77448d27d017259e45",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=6939318",
+    "name": "(Hip-Hop / Rap) [WEB] LIL MORTY - ТЫ НЕ ВЫКУПАЕШЬ (I Am Cute) - 2019, FLAC (tracks), lossless",
+    "seeders": 3,
+    "files_total": 5,
+    "tracks_matched": 1,
+    "quality_hints": [
+     "flac"
+    ]
+   },
+   {
+    "tracker": "rutracker",
+    "topic_id": 3943159,
+    "attach_id": null,
+    "infohash": "b5640e582e6dd810ac49c2534ac9900eb97a0114",
+    "url": "https://rutracker.org/forum/viewtopic.php?t=3943159",
+    "name": "(Oi!) Oldfashioned Ideas - We're in this shit together (2010) [MP3, 160 kbps]",
+    "seeders": 3,
+    "files_total": 16,
+    "tracks_matched": 1,
+    "quality_hints": [
+     "mp3_160"
+    ]
+   },
+   {
+    "tracker": "nnmclub",
+    "topic_id": 293164,
+    "attach_id": 272515,
+    "infohash": "4f01776bd99bf5578ba4939d8fbff4297d9e2702",
+    "url": "https://nnmclub.to/forum/viewtopic.php?t=293164",
+    "name": "Околорэп - Статья (2010) [MP3|256-320 kbps]<Rap, hip-hop отечественный>",
+    "seeders": 0,
+    "files_total": 15,
+    "tracks_matched": 1,
+    "quality_hints": [
+     "mp3_vbr0"
+    ]
+   },
+   {
+    "tracker": "nnmclub",
+    "topic_id": 1399966,
+    "attach_id": 1112518,
+    "infohash": "b803c9b41d12ab78c9da4475440cd40e65e64864",
+    "url": "https://nnmclub.to/forum/viewtopic.php?t=1399966",
+    "name": "KUNTEYNIR - Дорога в облака (2020) [MP3|320 Kbps] <Rap, Hip-Hop, Underground>",
+    "seeders": 0,
+    "files_total": 16,
+    "tracks_matched": 1,
+    "quality_hints": [
+     "mp3_320"
+    ]
+   }
+  ],
+  "tracks_with_account_gated_best": 8
  },
  "albums": {
   "albums_total": 1106,
@@ -7950,17 +8229,6 @@
    "deezer_id": 3626632242
   },
   {
-   "id": "trk_FR59R1932350",
-   "isrc": "FR59R1932350",
-   "title": "Статья",
-   "artists": [
-    "Околорэп"
-   ],
-   "album": "Статья",
-   "duration_ms": 77100,
-   "deezer_id": 1844442687
-  },
-  {
    "id": "trk_FR59R1932536",
    "isrc": "FR59R1932536",
    "title": "Вэлком ту Россияния",
@@ -8076,17 +8344,6 @@
    "album": "Amphetamine",
    "duration_ms": 87445,
    "deezer_id": 2961788241
-  },
-  {
-   "id": "trk_FR2X41906549",
-   "isrc": "FR2X41906549",
-   "title": "ТЫ НЕ ВЫКУПАЕШЬ",
-   "artists": [
-    "LIL MORTY"
-   ],
-   "album": "ТЫ НЕ ВЫКУПАЕШЬ",
-   "duration_ms": 119043,
-   "deezer_id": 654187992
   },
   {
    "id": "trk_QZHN42448768",
@@ -8216,17 +8473,6 @@
    "deezer_id": 1607938872
   },
   {
-   "id": "trk_SEYOK1105302",
-   "isrc": "SEYOK1105302",
-   "title": "Oldfashioned Ideas",
-   "artists": [
-    "Oldfashioned Ideas"
-   ],
-   "album": "We're In This Shit Together",
-   "duration_ms": 84560,
-   "deezer_id": 10190647
-  },
-  {
    "id": "trk_QZS632336415",
    "isrc": "QZS632336415",
    "title": "Picture",
@@ -8283,96 +8529,6 @@
    "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
   },
   {
-   "id": "trk_QMFMF1453529",
-   "title": "Буду хулиганом",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMG2561948",
-   "title": "Дача",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Побочки",
-   "topic_id": 6782767,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
-   "id": "trk_AEA2Z2619924",
-   "title": "Дало в ноги",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUAH62605339",
-   "title": "Ольга Марковна",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Неизданное",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709312",
-   "title": "Гул Гул Гул",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUAH62605335",
-   "title": "Спасает паранойя",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Неизданное",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_QMFMF1453522",
-   "title": "Сделал закладку",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709306",
-   "title": "Побудь со мной",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709298",
-   "title": "Лефортовский маньяк",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
    "id": "trk_AEA3X2551947",
    "title": "Фанатский привет",
    "artists": [
@@ -8381,26 +8537,6 @@
    "album": "Фанатский привет",
    "topic_id": 4815146,
    "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709305",
-   "title": "Мент",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453517",
-   "title": "Руны",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
   },
   {
    "id": "trk_RUAH62622668",
@@ -8414,530 +8550,6 @@
    "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
   },
   {
-   "id": "trk_RUA1D1709310",
-   "title": "Дядь",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453526",
-   "title": "Нокдаун",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709303",
-   "title": "Кассир",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453527",
-   "title": "Курнул",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709283",
-   "title": "Мой срок кончается",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "В гавно",
-   "topic_id": 3845537,
-   "quality": "alac"
-  },
-  {
-   "id": "trk_QMFMF1453528",
-   "title": "Соли",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709319",
-   "title": "С.Е.М.Е.Н.А.",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Эдвард руки ножницы бумага",
-   "topic_id": 3845537,
-   "quality": "alac"
-  },
-  {
-   "id": "trk_QMFMF1453520",
-   "title": "18:45:54",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453537",
-   "title": "В аквапарке",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709293",
-   "title": "5 лет",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453524",
-   "title": "Тубик",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453523",
-   "title": "Тубик или не тубик",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453515",
-   "title": "Один на один",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453516",
-   "title": "Чёрная дыра",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453519",
-   "title": "Катали катали катали",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453532",
-   "title": "Дождя не будет",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709301",
-   "title": "Космонавты",
-   "artists": [
-    "Kunteynir",
-    "Стус"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_AEA2Z2619936",
-   "title": "Лейкин",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_QMFMF1453534",
-   "title": "Моргунчик",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_AEA2Z2630608",
-   "title": "Горько",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Горько",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709256",
-   "title": "Гномы",
-   "artists": [
-    "Kunteynir",
-    "Mels"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709313",
-   "title": "От сердца к солнцу",
-   "artists": [
-    "Kunteynir",
-    "sptsh",
-    "Труман"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709302",
-   "title": "Лошок",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709297",
-   "title": "Чудеса",
-   "artists": [
-    "Kunteynir",
-    "Алкоголь После Спорта",
-    "Раскольников"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709260",
-   "title": "Едем на выезд",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709244",
-   "title": "Алё… алё",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709251",
-   "title": "Метадон",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709248",
-   "title": "Саша Курдасов и Женя Гузненков",
-   "artists": [
-    "Kunteynir",
-    "Рыночные Отношения"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709255",
-   "title": "Пиской трясёт",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709240",
-   "title": "Зига ой!",
-   "artists": [
-    "Kunteynir",
-    "158"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709253",
-   "title": "Эй, девчонки!",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709261",
-   "title": "Блёвбургер",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Блёвбургер",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_AEA2Z2619939",
-   "title": "Кирилл, ну хватит уже",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_AEA2Z2619931",
-   "title": "Калено",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_AEA2Z2619928",
-   "title": "Дрозд",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_AEA2Z2619929",
-   "title": "Не купил ружьё",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_AEA2Z2619940",
-   "title": "Штукатурка",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_AEA2Z2619941",
-   "title": "Давайте отдавайте мой белый",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_AEA2Z2619925",
-   "title": "Привет, Питер",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Вес",
-   "topic_id": 4815146,
-   "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_QMFMF1453535",
-   "title": "Клитор",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453533",
-   "title": "Всем здрасте",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453531",
-   "title": "Спасает параноя",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMF1453536",
-   "title": "История короче длинная",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Основа",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709300",
-   "title": "В маршрутке шансон",
-   "artists": [
-    "Kunteynir",
-    "Раскольников"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709323",
-   "title": "Эдвард руки ножницы бумага",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Эдвард руки ножницы бумага",
-   "topic_id": 3845537,
-   "quality": "alac"
-  },
-  {
-   "id": "trk_RUA1D1709291",
-   "title": "4:20",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_QMFMG2561946",
-   "title": "Пресс-хата",
-   "artists": [
-    "Kunteynir",
-    "Бразилец"
-   ],
-   "album": "Побочки",
-   "topic_id": 6782767,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
-   "id": "trk_QMFMG2561958",
-   "title": "Страйк",
-   "artists": [
-    "Kunteynir",
-    "DJ Tape"
-   ],
-   "album": "Побочки",
-   "topic_id": 6782767,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
-   "id": "trk_QMFMG2561964",
-   "title": "Это начало 2002",
-   "artists": [
-    "Kunteynir",
-    "Pasha Technique",
-    "LuckyProduction"
-   ],
-   "album": "Побочки",
-   "topic_id": 6782767,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
-   "id": "trk_QMFMG2561945",
-   "title": "Плотно",
-   "artists": [
-    "Kunteynir",
-    "Slava KPSS"
-   ],
-   "album": "Побочки",
-   "topic_id": 6782767,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
-   "id": "trk_RUA1D1709264",
-   "title": "Первый снег",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Последняя запись",
-   "topic_id": 5160182,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
    "id": "trk_QZNJZ2155004",
    "title": "Путаны в мехах",
    "artists": [
@@ -8946,81 +8558,6 @@
    "album": "Путаны в мехах",
    "topic_id": 4815146,
    "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709268",
-   "title": "Море или океан",
-   "artists": [
-    "Kunteynir",
-    "Pra(Killa'Gramm)"
-   ],
-   "album": "Последняя запись",
-   "topic_id": 5160182,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
-   "id": "trk_RUA1D1709294",
-   "title": "Cчастливый случай",
-   "artists": [
-    "Kunteynir",
-    "Твёрдый Мики"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709311",
-   "title": "Это жизнь",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "5 лет",
-   "topic_id": 4513641,
-   "quality": "flac"
-  },
-  {
-   "id": "trk_RUA1D1709274",
-   "title": "Он ведь не будет",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "В гавно",
-   "topic_id": 3845537,
-   "quality": "alac"
-  },
-  {
-   "id": "trk_RUA1D1709273",
-   "title": "В гавно",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "В гавно",
-   "topic_id": 3845537,
-   "quality": "alac"
-  },
-  {
-   "id": "trk_RUA1D1709325",
-   "title": "Ау-тро",
-   "artists": [
-    "Kunteynir",
-    "Сухарь",
-    "Блёв МС"
-   ],
-   "album": "Эдвард руки ножницы бумага",
-   "topic_id": 3845537,
-   "quality": "alac"
-  },
-  {
-   "id": "trk_RUA1D1709331",
-   "title": "1000$",
-   "artists": [
-    "Kunteynir",
-    "158"
-   ],
-   "album": "Эдвард руки ножницы бумага",
-   "topic_id": 3845537,
-   "quality": "alac"
   },
   {
    "id": "trk_QZGLS2306029",
@@ -9033,17 +8570,6 @@
    "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
   },
   {
-   "id": "trk_RUA1D1709263",
-   "title": "Ахуенно кого-нибудь убить",
-   "artists": [
-    "Kunteynir",
-    "The Chemodan Clan"
-   ],
-   "album": "Последняя запись",
-   "topic_id": 5160182,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
-  },
-  {
    "id": "trk_FRX202284270",
    "title": "12 шагов до рая",
    "artists": [
@@ -9053,24 +8579,14 @@
    "album": "12 шагов до рая",
    "topic_id": 4815146,
    "quality": "unknown (дискография, 8 альбомов; проверить после входа)"
-  },
-  {
-   "id": "trk_RUA1D1709265",
-   "title": "Короткая песенка",
-   "artists": [
-    "Kunteynir"
-   ],
-   "album": "Последняя запись",
-   "topic_id": 5160182,
-   "quality": "unknown (проверить после входа; вероятно FLAC/MP3)"
   }
  ],
  "by_artist": {
   "Kunteynir": {
    "tracks": 79,
-   "lossless": 0,
-   "lossy": 0,
-   "needs_account": 79,
+   "lossless": 62,
+   "lossy": 9,
+   "needs_account": 8,
    "unresolved": 0
   },
   "OBLADAET": {
@@ -9377,9 +8893,9 @@
   "Околорэп": {
    "tracks": 8,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 4,
    "needs_account": 0,
-   "unresolved": 5
+   "unresolved": 4
   },
   "собакой сдохъ": {
    "tracks": 8,
@@ -9579,10 +9095,10 @@
   },
   "LIL MORTY": {
    "tracks": 5,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 4,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Nettspend": {
    "tracks": 5,
@@ -11435,9 +10951,9 @@
   "Oldfashioned Ideas": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "otuka": {
    "tracks": 1,
@@ -12269,16 +11785,16 @@
   },
   "Kunteynir — Основа": {
    "tracks": 19,
-   "lossless": 0,
-   "lossy": 0,
-   "needs_account": 19,
+   "lossless": 17,
+   "lossy": 2,
+   "needs_account": 0,
    "unresolved": 0
   },
   "Kunteynir — 5 лет": {
    "tracks": 15,
-   "lossless": 0,
+   "lossless": 15,
    "lossy": 0,
-   "needs_account": 15,
+   "needs_account": 0,
    "unresolved": 0
   },
   "OBLADAET — PLAYERS CLUB 2": {
@@ -12353,16 +11869,16 @@
   },
   "Kunteynir — Блёвбургер": {
    "tracks": 9,
-   "lossless": 0,
+   "lossless": 9,
    "lossy": 0,
-   "needs_account": 9,
+   "needs_account": 0,
    "unresolved": 0
   },
   "Kunteynir — Вес": {
    "tracks": 9,
-   "lossless": 0,
+   "lossless": 9,
    "lossy": 0,
-   "needs_account": 9,
+   "needs_account": 0,
    "unresolved": 0
   },
   "The Breeders — Last Splash": {
@@ -12571,8 +12087,8 @@
   "Kunteynir — Побочки": {
    "tracks": 5,
    "lossless": 0,
-   "lossy": 0,
-   "needs_account": 5,
+   "lossy": 5,
+   "needs_account": 0,
    "unresolved": 0
   },
   "OBLADAET — DOUBLE TAP": {
@@ -12752,16 +12268,16 @@
   },
   "Kunteynir — Последняя запись": {
    "tracks": 4,
-   "lossless": 0,
+   "lossless": 4,
    "lossy": 0,
-   "needs_account": 4,
+   "needs_account": 0,
    "unresolved": 0
   },
   "Kunteynir — Эдвард руки ножницы бумага": {
    "tracks": 4,
-   "lossless": 0,
+   "lossless": 4,
    "lossy": 0,
-   "needs_account": 4,
+   "needs_account": 0,
    "unresolved": 0
   },
   "LIL KRYSTALLL — NO LABEL": {
@@ -12899,9 +12415,9 @@
   },
   "Kunteynir — В гавно": {
    "tracks": 3,
-   "lossless": 0,
+   "lossless": 3,
    "lossy": 0,
-   "needs_account": 3,
+   "needs_account": 0,
    "unresolved": 0
   },
   "Kunteynir — Неизданное 2": {
@@ -13277,9 +12793,9 @@
   },
   "Kunteynir — Неизданное": {
    "tracks": 2,
-   "lossless": 0,
-   "lossy": 0,
-   "needs_account": 2,
+   "lossless": 1,
+   "lossy": 1,
+   "needs_account": 0,
    "unresolved": 0
   },
   "Kuznetsky Squad — Leftovers SS18": {
@@ -15476,8 +14992,8 @@
   "Kunteynir — Горько": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
-   "needs_account": 1,
+   "lossy": 1,
+   "needs_account": 0,
    "unresolved": 0
   },
   "Kunteynir — Половинка меня": {
@@ -15643,10 +15159,10 @@
   },
   "LIL MORTY — ТЫ НЕ ВЫКУПАЕШЬ": {
    "tracks": 1,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 0,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "LIL MORTY — Я пиздатый": {
    "tracks": 1,
@@ -16190,9 +15706,9 @@
   "Oldfashioned Ideas — We're In This Shit Together": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "OsamaSon — Flex Musix": {
    "tracks": 1,
@@ -19403,9 +18919,9 @@
   "Околорэп — Статья": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Платина — Sosa Muzik": {
    "tracks": 1,
@@ -20049,10 +19565,6 @@
    "tracks": 1
   },
   {
-   "artist": "Oldfashioned Ideas",
-   "tracks": 1
-  },
-  {
    "artist": "Sergey Trofimov",
    "tracks": 1
   },
@@ -20088,8 +19600,8 @@
  "issues": [
   "Deezer: ISRC не найден у 12 треков; для 74 альбомов нет total_tracks (правило >50% не оценено).",
   "YouTube: строго подтверждённое видео (|Δ|<=3с и title_ratio>=0.5) не найдено у 73 треков (из них 36 имеют неподтверждённого кандидата, 37 — без видео).",
-  "Публичные торренты apibay покрывают только 116 треков (69 раздач с матчами); большинство артистов — русский андеграунд, которого на TPB нет.",
-  "RuTracker/LosslessClub/NNM: нужны аккаунты; подтверждены только 8 тем RuTracker (Kunteynir/Паша Техник) — 79 треков.",
+  "Публичные торренты apibay покрывают 116 треков (69 раздач с матчами); большинство артистов — русский андеграунд, которого на TPB нет.",
+  "RuTracker/NNM-Club (cookie-сессия): проверено 14 раздач, файл-листы совпали для 74 треков; LosslessClub не авторизован; осталось needs_account: 8 треков.",
   "apibay f.php для части раздач отдаёт 'Filelist not found' — матчинг возможен только по раздачам с файл-листом.",
   "Длительность в apibay-файл-листах отсутствует; для MP3 320 оценена по размеру файла, после скачивания обязателен ffprobe ±3с."
  ]
