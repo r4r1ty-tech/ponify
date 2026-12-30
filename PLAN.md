@@ -1,6 +1,6 @@
 # Ponify (main) — план и текущее состояние
 
-> Дата среза: **2026-12-30** (после ребрендинга Ponify, Android P0–P7 ACCEPT, Linux L2/L3/HiDPI + ребрендинг ACCEPT, UI Linux 1:1 PixelPlayer — на повторном ревью). Репозиторий: `r4r1ty-tech/ponify` (локально `/home/alex/dev/spotik`).
+> Дата среза: **2026-12-30** (после ребрендинга Ponify, Android P0–P7 ACCEPT, Linux L2/L3/HiDPI + ребрендинг ACCEPT, UI Linux 1:1 PixelPlayer (L4) ACCEPT, E2E-тестеры 6/6 PASS). Репозиторий: `r4r1ty-tech/ponify` (локально `/home/alex/dev/spotik`).
 > Бренд продукта — **Ponify** (ранее Spotik; ребрендинг выполнен; документация синхронизирована; сайт `README.md`/`docs/index.html`/`docs/assets/*` оформляет дизайн-агент).
 > Связанные планы: `app/PLAN.md` (Android), `app-linux/PLAN.md` (Linux).
 
@@ -74,7 +74,7 @@ ponify/ (корень репо)
 | Фикс 413 — bounded drain (`4*MaxBodyBytes`, deadline 1s, `Connection: close`) | **ACCEPT** | `artifacts/server-413-20261230-002927/` |
 | T4 / O21 — `ponify-fetcher`: qBittorrent-очередь, yt-dlp/`youtube.proxy`, `soundcloud`, lossless, state | **код ACCEPT**; живой E2E/O2/O3 — open | `fetcher/`, `fetcher/README.md`, `artifacts/fetcher-o21-20261229-233341/`, `...-fix-20261229-234704/` |
 | T3 / tools `--sources` (`build_manifest.py`, allowlist, секрет-фильтр, 96 pytest) | **ACCEPT** | `tools/`, `artifacts/tools-sources-20261230-000219/`, `...-fix-20261230-001158/` |
-| E2E сервер + 2 клиента (`scripts/e2e.sh`, PASS=51/FAIL=0, ~40 с); Linux L3 E2E (`scripts/linux-e2e.sh`, PASS=36/FAIL=0) | **ACCEPT**; E2E-тестеры логин/авторизация, сервер/протокол, масштаб — **PASS** | `artifacts/e2e-20261230-003347-437418/`, после ребрендинга — `artifacts/e2e-20261230-040200-842999/`, `artifacts/linux-l3-e2e-20261230-034330/report.md` |
+| E2E сервер + 2 клиента (`scripts/e2e.sh`, PASS=51/FAIL=0, ~40 с); Linux L3 E2E (`scripts/linux-e2e.sh`, PASS=36/FAIL=0); **E2E-тестеры 6/6 PASS** (логин/авторизация, сервер/протокол, масштаб, добавление треков, прослушивание/плеер, стиль/UI) | **ACCEPT** | `artifacts/e2e-20261230-003347-437418/`, после ребрендинга — `artifacts/e2e-20261230-040200-842999/`, `artifacts/linux-l3-e2e-20261230-034330/report.md`, `artifacts/e2e-tester-*/` |
 | T1/T1R2 bootstrap, T5 docs, T6 аудит VDS, T7/T7R2 источники, T8 пилот-10 | **ACCEPT** | `artifacts/bootstrap-report.md`, `artifacts/vds-audit.md`, `artifacts/pilot-10/` |
 | T9/T10/T11/T13 доки и решения | **ACCEPT** (T13R2 ACCEPT WITH FIXES, правки внесены) | `docs/ADR-0003-pixelplayer.md`, `docs/ADR-0004-linux-player.md`, `docs/spec/CHANGELOG.md` |
 | Spike T11R (Rustify, технический Go) | **ACCEPT** | `artifacts/linux-spike-20261229-232441/report.md` |
@@ -82,7 +82,7 @@ ponify/ (корень репо)
 | Linux L2 (M3E-тема, Roboto Flex, Material Symbols, OKLCH-палитра, миграция цветов) | **ACCEPT** | `artifacts/linux-l2-theme-20261230-011405/report.md` |
 | Linux L3 (prod `spotik-core`, SQLite, сканер, trash/restore, M3U, CLI, systemd, live E2E PASS=36/0) | **ACCEPT** | `artifacts/linux-l3-core-20261230-014942/report.md`, `artifacts/linux-l3-final-20261230-034214/report.md`, `artifacts/linux-l3-e2e-20261230-034330/report.md` |
 | Linux HiDPI niri (`PONIFY_UI_SCALE` → niri IPC → AWT → `GDK_SCALE`, пересчёт окна/FloatingPlayer) | **ACCEPT** | `artifacts/linux-hidpi-l3fix-20261230-024342/report.md` |
-| Linux UI 1:1 PixelPlayer (L4: тема/токены/формы, PonifyShell, «Любимые»/«Альбомы»/«Синхронизация», DesktopPonifyBridge) | **реализовано, на повторном ревью** (не ACCEPT до подтверждения; остаточные gate — HCT, Secret Service, подэкраны настроек, локализация, golden) | `artifacts/linux-pixel-ui-20261230-042448/`, `artifacts/linux-ui-fix-20261230-044456/`, `app-linux/docs/PIXELPLAYER-UI-SPEC.md` |
+| Linux UI 1:1 PixelPlayer (L4: тема/токены/формы, PonifyShell, CommandPalette, «Любимые»/«Альбомы»/«Синхронизация», DesktopPonifyBridge) | **ACCEPT** (ревьюер; после фиксов 9 локалей/195 ключей, скриншоты 1472×868, 43 теста PASS: SpotikThemeTest 12, SpotikP0ContractTest 9, SpotikUiLogicTest 7, SpotikBridgeTest 7, LanguagesTest 2, StringsTest 7; фиксы rail 232 dp `f7bdd29f` и Shuffle/Repeat `c245f09a`; остаточные gate до прода — HCT, Secret Service, 7 локалей EN-fallback, 5 legacy-подэкранов настроек, golden, subset шрифтов, §13 Go) | `artifacts/linux-pixel-ui-20261230-042448/`, `artifacts/linux-ui-fix-20261230-044456/`, `artifacts/linux-ui-fix2-20261230-051852/`, `artifacts/linux-ui-fix3-20261230-053006/`, `artifacts/linux-playback-fix-20261230-055409/`, `artifacts/e2e-tester-playback-recheck-20261230-060507/`, `app-linux/docs/PIXELPLAYER-UI-SPEC.md` |
 | Android P0–P7 (бренд/пакет, синк, сканер, UI, HTTP-докачка) | **ACCEPT**; Android-ребрендинг Ponify — **ACCEPT**; P8/P9 не начаты | `artifacts/android-p0-20261229-232846/summary.txt`, `artifacts/android-p7-rfix-20261230-034307/summary.txt`, `app/PLAN.md` §3 |
 | Ребрендинг сервера/фетчера/tools/scripts/docs Spotik→Ponify | **выполнен и проверен**; сервер — **ACCEPT WITH FIXES** (пути README исправлены), фетчер/tools/scripts — приняты в составе O21/`--sources`/E2E | `artifacts/rebrand-server-20261230-040032/{server-tests,fetcher-tests,tools-pytest,e2e}.log`; `docs/API.md`, `docs/CLIENTS.md` |
 | Ребрендинг app и app-linux | **ACCEPT** (Android-ребрендинг — ACCEPT; ребрендинг Linux — ACCEPT WITH FIXES, low-фиксы внесены) | `artifacts/linux-rebrand-20261230-040200/`, `artifacts/linux-ui-fix-20261230-044456/` |
@@ -90,10 +90,10 @@ ponify/ (корень репо)
 ## 4. Что делаем сейчас / в работе
 
 - **Android P8 — следующий этап** (YouTube/torrent/Soulseek-исполнители; P0–P7 + ребрендинг уже ACCEPT; P9 — опционально).
-- **Linux UI 1:1 PixelPlayer (L4)** — реализован, **на повторном ревью** (не ACCEPT до подтверждения); остаточные gate — HCT-палитра, Secret Service keyring, полный перенос подэкранов настроек, локализация Ponify-строк на 9 локалей, golden-тесты.
+- **Linux UI 1:1 PixelPlayer (L4) — ACCEPT** ревьюером (после фиксов: desktop-only PonifyShell, рабочая CommandPalette, оживлённые контролы, 9 локалей/195 ключей строк, полные скриншоты 1472×868, тесты 43 PASS; дополнительно приняты фиксы rail 232 dp `f7bdd29f` и Shuffle/Repeat `c245f09a`, живой E2E повторно PASS). Остаточные gate до прода (не блокируют ACCEPT) — HCT-палитра для не-`#6C4FF5` seed, Secret Service keyring (сейчас token-file 0600), 7 локалей — english fallback, 5 подэкранов настроек открывают legacy SettingsScreen, golden-тесты, subset шрифтов, формальный §13-чеклист Go.
 - **Сайт и маскот**: `docs/index.html`/`docs/assets/*` и корневой `README.md` оформляет дизайн-агент (нам не трогать); маскот в файлах репозитория не подтверждён.
 - **Техдолг Linux:** fetcher bridge (O16), Opus conformance/libopus-fallback/WebM, `duration_ms` для Opus → crossfade/BPM, Seek O(n), установка RPM/systemd и smoke из пакета, формальный §13-чеклист Go.
-- **Документация:** `docs/protocol.md`, `docs/spec/*`, `ARCHITECTURE.md`, ADR/integration-доки синхронизированы с Ponify; `docs/API.md`, `docs/CLIENTS.md`, `PLAN.md` (root/`app/`/`app-linux/`) актуальны. Правило: статусы «на повторном ревью» не завышать.
+- **Документация:** `docs/protocol.md`, `docs/spec/*`, `ARCHITECTURE.md`, ADR/integration-доки синхронизированы с Ponify; `docs/API.md`, `docs/CLIENTS.md`, `PLAN.md` (root/`app/`/`app-linux/`) актуальны. Правило: статусы не завышать — `pending` ≠ `accepted`, ACCEPT фиксируется ревьюером.
 
 ## 5. Что осталось / следующая цель
 
@@ -103,7 +103,7 @@ ponify/ (корень репо)
 3. **O5** — AAAA `player.r4r1ty.fun` пусто, перепроверить перед Caddy; **O11** — Flatpak (опционально); **O17** — публичный `/healthz`; **O16** — формат интеграции Linux-ядра с фетчером; **O19 resolved** (`~/.config/ponify/fetcher.json`).
 4. **Живые загрузки**: живой E2E фетчера с реальными аккаунтами/торрент-API, массовое сидирование (только по команде Алексея).
 5. **Android P8**: YouTube (NewPipeExtractor/InnerTubeX + `OggMuxer`), торренты (libtorrent4j), Soulseek (`needs_manual`); P9 — опционально; device-smoke MediaStore/SAF/populated и реальные androidTest.
-6. **Linux UI 1:1 PixelPlayer**: закрыть повторное ревью и остаточные gate (HCT, Secret Service, подэкраны настроек, локализация, golden); затем fetcher bridge (O16), Opus/WebM/`duration_ms`, установка RPM/systemd, §13 Go. **Сайт/README** (`README.md`, `docs/index.html`, `docs/assets/*`) — зона дизайн-агента.
+6. **Linux UI 1:1 PixelPlayer (L4) — ACCEPT; дальше прод-гейты**: HCT-палитра, Secret Service keyring, перевод 7 локалей, перенос 5 legacy-подэкранов настроек, golden-тесты, subset шрифтов, затем fetcher bridge (O16), Opus/WebM/`duration_ms`, установка RPM/systemd, формальный §13-чеклист Go. **Сайт/README** (`README.md`, `docs/index.html`, `docs/assets/*`) — зона дизайн-агента.
 
 ## 6. Как запускать / тестировать
 
