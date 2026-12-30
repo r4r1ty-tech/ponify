@@ -32,7 +32,10 @@ uv run --with pytest pytest tools/tests -q
 реальный Go-редьюсер `server/internal/protocol` (через `go test -overlay`,
 без изменения файлов `server/`; если `go` недоступен — тест пропускается).
 `tests/test_build_album_completion.py` покрывает сборку v2-файла, флаги,
-аномалии/синглы, ULID и реальные данные.
+аномалии/синглы, ULID и реальные данные. `tests/test_fetch_artwork.py`
+покрывает выбор обложек Deezer/iTunes, кеш, fallback iTunes, ошибки, dry-run,
+атомарную запись и идемпотентность; `tests/test_fetch_lyrics.py` — поиск
+текстов, матчинг, кеш, fallback и `--apply`.
 
 ## build_catalog.py
 
@@ -226,7 +229,9 @@ python3 tools/build_manifest.py --sources sources/sources.jsonl --dry-run --stat
 `title`, `artists`, `album`, `duration_ms`, `contexts`, `top_rank`; дубли
 `spotify_uri` сливаются по правилам `docs/protocol.md` §3 — поздние не-null
 скаляры и непустой `artists` побеждают, `contexts` объединяются; итог
-сортируется по `spotify_uri`), `added_at`, `contexts`, `top_rank`, `deleted: false`,
+сортируется по `spotify_uri`), `added_at`, `contexts`, `top_rank`,
+`artwork_url` (из `catalog.jsonl` или `null`), `lyrics` (из `catalog.jsonl`
+или `null`), `deleted: false`,
 `deleted_at: null`, `updated_at` (фиксированный
 `2026-12-29T00:00:00.000Z`), `updated_by: "seed"`.
 
@@ -471,3 +476,105 @@ JSON в stdout (логи только в stderr).
 `expectations`, `probe`, `duration_delta_ms`, `sha256`, `size_bytes`,
 `checks` (`file`, `sha256`, `ffprobe`, `audio_stream`, `duration`, `isrc`,
 `flac_test`, `decode`), `errors`.
+
+## fetch_artwork.py
+
+Обогащает `catalog.jsonl` обложками: поле `artwork_url` (абсолютный
+`http`/`https` URL ≤2048 байт, без userinfo) или `null`. Для каждого
+уникального `album_id` из `sources/work/deezer_meta.jsonl` запрашивает
+`https://api.deezer.com/album/<id>` и берёт `cover_big` (500×500), при
+отсутствии — `cover_xl`/`cover_medium`/`cover_small`. Результат кешируется в
+`sources/work/artwork_cache.json`. Для треков без Deezer-альбома/обложки
+(или при ошибке API) — fallback iTunes Search API
+`https://itunes.apple.com/search?term=<artist> <title>&entity=song&limit=1`
+(`artworkUrl100` → замена `100x100bb` на `600x600bb`), результат также
+кешируется. Существующие non-null `artwork_url` не перезаписываются; повторный
+запуск идемпотентен и берёт значения из кеша. Только stdlib Python 3.11+,
+логи в stderr, пауза между сетевыми запросами (по умолчанию 0.3 с), ошибки
+отдельных запросов считаются и не прерывают прогон.
+
+```bash
+# полный прогон (обновляет catalog.jsonl атомарно)
+nice -n 19 python3 tools/fetch_artwork.py --stats-json
+# проверка без записи файлов
+python3 tools/fetch_artwork.py --dry-run --limit 10 --stats-json
+# отдельный выход/кеш
+python3 tools/fetch_artwork.py --out /tmp/catalog.jsonl --cache /tmp/cache.json
+```
+
+Флаги: `--catalog` (по умолчанию `catalog.jsonl`), `--deezer-meta` (по
+умолчанию `sources/work/deezer_meta.jsonl`), `--out` (по умолчанию равен
+`--catalog`), `--cache` (по умолчанию `sources/work/artwork_cache.json`),
+`--sleep SEC` (0.3), `--limit N`, `--dry-run`, `--stats-json`/`--json`, `-v`.
+Запись `catalog.jsonl` и кеша атомарная (tmp + fsync + `os.replace`), UTF-8,
+LF, `ensure_ascii=False`. Коды выхода: `0` — успех, `1` — ошибка
+данных/записи/кеша, `2` — нет входного файла или неверные флаги. Статистика
+`--stats-json`: `total_rows`, `processed_rows`, `preserved_existing`,
+`assigned_deezer`, `assigned_itunes`, `no_artwork`, `deezer_requests`,
+`deezer_cache_hits`/`misses`, `deezer_no_cover`, `deezer_errors`,
+`itunes_requests`, `itunes_cache_hits`/`misses`, `itunes_errors`, `itunes_no_result`,
+`errors`, `domains`, `schemes`, `unique_albums_in_meta`,
+`cache_deezer_entries`, `cache_itunes_entries` (без списков URL).
+
+## fetch_lyrics.py
+
+Ищет тексты песен для всех треков `catalog.jsonl` в публичных источниках:
+LRCLIB (`/api/search`, при пустом ответе — `/api/get`) как основной и
+`api.lyrics.ovh/v1/<artist>/<title>` как fallback. Только stdlib Python 3.11+.
+Тексты песен в логи не пишутся — только статусы, длины и счётчики.
+
+```bash
+# полный прогон (resume через кеш, пауза между сетевыми запросами)
+nice -n 19 python3 tools/fetch_lyrics.py --stats-json
+
+# быстрый повторный прогон по кешу / проверка без сети
+python3 tools/fetch_lyrics.py --dry-run --json
+
+# один трек или первые N
+python3 tools/fetch_lyrics.py --only trk_RUUM72100689 --json
+python3 tools/fetch_lyrics.py --limit 10 --sleep 0.5
+
+# применить найденные тексты к catalog.jsonl (атомарно)
+python3 tools/fetch_lyrics.py --apply
+```
+
+Флаги: `--catalog` (по умолчанию `catalog.jsonl`), `--out` (по умолчанию
+`sources/work/lyrics.jsonl`), `--cache` (по умолчанию
+`sources/work/lyrics_cache.json`), `--dry-run`, `--limit N`, `--sleep SEC`
+(по умолчанию 1.0), `--stats-json [PATH]` (`-`/без аргумента — в stdout,
+иначе в файл), `--json`, `--apply`, `--only TRACK_ID` (можно повторять),
+`--lrclib-base URL`, `--lyricsovh-base URL` (или env `PONIFY_LRCLIB_BASE` /
+`PONIFY_LYRICSOVH_BASE`), `--timeout SEC`, `--max-attempts N`,
+`--retry-backoff SEC`, `--workers N` (параллельные потоки с общим
+троттлингом `--sleep`; по умолчанию 1), `-v`.
+
+Матчинг: нормализуются название (casefold, NFKC, ё→е, убираются
+`feat.`/`Remastered`/`Deluxe`-суффиксы и пунктуация), исполнитель (сравнение
+с любым из `artists[]`, в т.ч. разбиение по `,`/`&`/`feat.`) и альбом.
+Длительность кандидата сравнивается с `duration_ms/1000`: `≤3 с` → `high`,
+`≤5 с` → `medium`, `≤10 с` или без длительности → `low`, `>10 с` — кандидат
+отклоняется. Нечёткое название и текст только в `syncedLyrics` (простой текст
+выводится из LRC) понижают уверенность. Instrumental-кандидат без текста даёт
+статус `instrumental_missing`. HTTP 429/5xx и сетевые ошибки ретраятся с
+backoff (до `--max-attempts`), ошибки не кешируются; найденные/пустые/
+instrumental-результаты кешируются по `track_id` и не запрашиваются повторно.
+
+`lyrics.jsonl` — по строке на найденный трек:
+
+```json
+{"id": "trk_...", "isrc": "...", "title": "...", "artists": ["..."],
+ "album": "...", "duration_ms": 125434, "source": "lrclib",
+ "source_id": 123, "source_url": "https://lrclib.net/api/get/123",
+ "lyrics": "plain text", "synced_lyrics": "[00:01.00] ... | null",
+ "confidence": "high", "matched_duration_s": 125.0,
+ "match_notes": ["duration_delta=0.4s"]}
+```
+
+`--stats-json` / `--json` печатает статистику: `total`, `found`, `by_source`,
+`confidence` (`high`/`medium`/`low`, также плоские `high`/`medium`/`low`),
+`missing`, `instrumental_missing`, `errors`, `cached`, `fetched`, `pending`,
+`dry_run`. `--apply` читает `lyrics.jsonl` и атомарно (tmp + fsync +
+`os.replace` в том же каталоге) добавляет/обновляет строковое поле `lyrics`
+в соответствующих строках `catalog.jsonl`, сохраняя остальные поля, порядок
+строк и неизменённые строки байт-в-байт. Коды возврата: `0` — успех,
+`2` — ошибка входных данных/отсутствует файл, `130` — прерывание.

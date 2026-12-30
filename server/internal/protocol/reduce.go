@@ -216,6 +216,8 @@ func buildTrack(ts *trackState) Track {
 		SHA256:      strPtrField(ts.fields, "sha256"),
 		TopRank:     intPtrField(ts.fields, "top_rank"),
 		AddedAt:     strPtrField(ts.fields, "added_at"),
+		ArtworkURL:  strPtrField(ts.fields, "artwork_url"),
+		Lyrics:      strPtrField(ts.fields, "lyrics"),
 	}
 	if r, ok := ts.fields["deleted"]; ok && r.set {
 		tr.Deleted, _ = r.val.(bool)

@@ -16,29 +16,33 @@ import (
 
 // Record — состояние одного трека.
 type Record struct {
-	ISRC          string     `json:"isrc,omitempty"`
-	Status        string     `json:"status"`
-	RecipeIndex   int        `json:"recipe_index"`
-	Attempts      int        `json:"attempts"`
-	Cycles        int        `json:"cycles,omitempty"`
-	NextRetryAt   time.Time  `json:"next_retry_at,omitempty"`
-	LastError     string     `json:"last_error,omitempty"`
-	TorrentHash   string     `json:"torrent_hash,omitempty"`
-	CleanupHash   string     `json:"cleanup_hash,omitempty"`
-	ImportedPath  string     `json:"imported_path,omitempty"`
-	SourceType    string     `json:"source_type,omitempty"`
-	SHA256        string     `json:"sha256,omitempty"`
-	SizeBytes     int64      `json:"size_bytes,omitempty"`
-	MtimeUnixNano int64      `json:"mtime_unix_nano,omitempty"`
-	Codec         string     `json:"codec,omitempty"`
-	Format        string     `json:"format,omitempty"`
-	SampleRate    int        `json:"sample_rate,omitempty"`
-	Channels      int        `json:"channels,omitempty"`
-	Bits          int        `json:"bits,omitempty"`
-	DurationMS    int64      `json:"duration_ms,omitempty"`
-	Lossy         bool       `json:"lossy,omitempty"`
-	UpdatedAt     time.Time  `json:"updated_at,omitempty"`
-	DoneAt        *time.Time `json:"done_at,omitempty"`
+	ISRC         string    `json:"isrc,omitempty"`
+	Status       string    `json:"status"`
+	RecipeIndex  int       `json:"recipe_index"`
+	Attempts     int       `json:"attempts"`
+	Cycles       int       `json:"cycles,omitempty"`
+	NextRetryAt  time.Time `json:"next_retry_at,omitempty"`
+	LastError    string    `json:"last_error,omitempty"`
+	TorrentHash  string    `json:"torrent_hash,omitempty"`
+	CleanupHash  string    `json:"cleanup_hash,omitempty"`
+	ImportedPath string    `json:"imported_path,omitempty"`
+	SourceType   string    `json:"source_type,omitempty"`
+	SHA256       string    `json:"sha256,omitempty"`
+	// ManifestSHA256/ManifestSizeBytes — sha256 и размер исходного файла до записи тегов/обложки
+	// (сверяются с манифестом, чтобы протегированный файл не перекачивался заново).
+	ManifestSHA256    string     `json:"manifest_sha256,omitempty"`
+	ManifestSizeBytes int64      `json:"manifest_size_bytes,omitempty"`
+	SizeBytes         int64      `json:"size_bytes,omitempty"`
+	MtimeUnixNano     int64      `json:"mtime_unix_nano,omitempty"`
+	Codec             string     `json:"codec,omitempty"`
+	Format            string     `json:"format,omitempty"`
+	SampleRate        int        `json:"sample_rate,omitempty"`
+	Channels          int        `json:"channels,omitempty"`
+	Bits              int        `json:"bits,omitempty"`
+	DurationMS        int64      `json:"duration_ms,omitempty"`
+	Lossy             bool       `json:"lossy,omitempty"`
+	UpdatedAt         time.Time  `json:"updated_at,omitempty"`
+	DoneAt            *time.Time `json:"done_at,omitempty"`
 }
 
 // File — содержимое state-файла.

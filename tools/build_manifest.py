@@ -966,6 +966,8 @@ def build_manifest_record(
         "added_at": catalog_record.get("added_at"),
         "contexts": sorted({str(context) for context in (catalog_record.get("contexts") or [])}),
         "top_rank": catalog_record.get("top_rank"),
+        "artwork_url": catalog_record.get("artwork_url"),
+        "lyrics": catalog_record.get("lyrics"),
         "deleted": False,
         "deleted_at": None,
         "updated_at": seed_ts,

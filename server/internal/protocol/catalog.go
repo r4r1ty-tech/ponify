@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -13,20 +14,22 @@ import (
 
 // CatalogRow mirrors one line of catalog.jsonl.
 type CatalogRow struct {
-	ID             string         `json:"id"`
-	ISRC           string         `json:"isrc"`
-	Title          string         `json:"title"`
-	Artists        []string       `json:"artists"`
-	Album          string         `json:"album"`
-	ReleaseDate    string         `json:"release_date"`
-	DurationMS     int64          `json:"duration_ms"`
-	Label          string         `json:"label"`
-	SpotifyURI     string         `json:"spotify_uri"`
-	SpotifyTrackID string         `json:"spotify_track_id"`
-	AddedAt        string         `json:"added_at"`
-	Contexts       []string       `json:"contexts"`
-	Aliases        []CatalogAlias `json:"aliases"`
-	TopRank        *int64         `json:"top_rank"`
+	ID             string          `json:"id"`
+	ISRC           string          `json:"isrc"`
+	Title          string          `json:"title"`
+	Artists        []string        `json:"artists"`
+	Album          string          `json:"album"`
+	ReleaseDate    string          `json:"release_date"`
+	DurationMS     int64           `json:"duration_ms"`
+	Label          string          `json:"label"`
+	SpotifyURI     string          `json:"spotify_uri"`
+	SpotifyTrackID string          `json:"spotify_track_id"`
+	AddedAt        string          `json:"added_at"`
+	Contexts       []string        `json:"contexts"`
+	Aliases        []CatalogAlias  `json:"aliases"`
+	TopRank        *int64          `json:"top_rank"`
+	ArtworkURL     json.RawMessage `json:"artwork_url"`
+	Lyrics         json.RawMessage `json:"lyrics"`
 }
 
 // CatalogAlias is an alternate Spotify row merged by ISRC in catalog.jsonl.
@@ -138,6 +141,24 @@ func ParseCatalog(r io.Reader) ([]CatalogTrack, CatalogStats, error) {
 				"spotify_track_id": row.SpotifyTrackID,
 				"spotify_uri":      row.SpotifyURI,
 			},
+		}
+		if raw, present := row.ArtworkURL, len(bytes.TrimSpace(row.ArtworkURL)) > 0; present {
+			v, err := validateField("artwork_url", raw)
+			if err != nil {
+				return nil, stats, fmt.Errorf("line %d (%s): field artwork_url: %v", lineNo, row.ID, err)
+			}
+			if v != nil {
+				fields["artwork_url"] = v
+			}
+		}
+		if raw, present := row.Lyrics, len(bytes.TrimSpace(row.Lyrics)) > 0; present {
+			v, err := validateField("lyrics", raw)
+			if err != nil {
+				return nil, stats, fmt.Errorf("line %d (%s): field lyrics: %v", lineNo, row.ID, err)
+			}
+			if v != nil {
+				fields["lyrics"] = v
+			}
 		}
 		rawSet, err := json.Marshal(map[string]any{"add": fields})
 		if err != nil {

@@ -291,3 +291,28 @@ func TestUnknownConfigFieldsRejected(t *testing.T) {
 		t.Fatalf("ожидалась ошибка неизвестного поля: %v", err)
 	}
 }
+
+func TestTaggingDefaultsAndOverrides(t *testing.T) {
+	clearPonifyEnv(t)
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	cfg, err := Load("", false)
+	if err != nil {
+		t.Fatalf("Load default: %v", err)
+	}
+	if !cfg.Tagging.Enabled || cfg.Tagging.CoverMaxBytes != 5<<20 || cfg.Tagging.Timeout.D() != 60*time.Second || cfg.Tagging.FFmpeg != "ffmpeg" {
+		t.Fatalf("tagging defaults: %+v", cfg.Tagging)
+	}
+	path := filepath.Join(dir, "config.json")
+	content := `{"tagging":{"enabled":false,"ffmpeg":"/opt/bin/ffmpeg","cover_max_bytes":12345,"timeout":"15s"}}`
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(path, true)
+	if err != nil {
+		t.Fatalf("Load tagging config: %v", err)
+	}
+	if cfg.Tagging.Enabled || cfg.Tagging.FFmpeg != "/opt/bin/ffmpeg" || cfg.Tagging.CoverMaxBytes != 12345 || cfg.Tagging.Timeout.D() != 15*time.Second {
+		t.Fatalf("tagging override: %+v", cfg.Tagging)
+	}
+}

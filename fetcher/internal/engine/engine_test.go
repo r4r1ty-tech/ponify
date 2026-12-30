@@ -22,6 +22,7 @@ import (
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/importer"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/state"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/tagwriter"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/verify"
 )
 
@@ -32,6 +33,7 @@ type testEnv struct {
 	incoming  string
 	statePath string
 	jsonPath  string
+	ffmpegLog string
 	cfg       config.Config
 	now       time.Time
 	store     *state.Store
@@ -43,8 +45,26 @@ func newTestEnv(t *testing.T) *testEnv {
 	bin := t.TempDir()
 	jsonPath := filepath.Join(bin, "ffprobe.json")
 	t.Setenv("FAKE_FFPROBE_JSON", jsonPath)
+	t.Setenv("FAKE_FFMPEG_LOG", filepath.Join(bin, "ffmpeg.log"))
 	writeScript(t, bin, "ffprobe", "#!/bin/sh\ncat \"$FAKE_FFPROBE_JSON\"\n")
-	writeScript(t, bin, "ffmpeg", "#!/bin/sh\nexit 0\n")
+	writeScript(t, bin, "ffmpeg", `#!/bin/sh
+case " $* " in
+  *" -f null "*) exit 0 ;;
+esac
+echo "$*" >> "$FAKE_FFMPEG_LOG"
+if [ "$FAKE_TAG_FAIL" = "1" ]; then echo "tag fail" >&2; exit 1; fi
+out=""
+in="/"
+want_in=0
+for a in "$@"; do
+  if [ "$want_in" = "1" ]; then if [ "$in" = "/" ]; then in="$a"; fi; want_in=0; continue; fi
+  if [ "$a" = "-i" ]; then want_in=1; continue; fi
+  out="$a"
+done
+if [ -f "$in" ]; then cp "$in" "$out"; fi
+if [ "$FAKE_TAG_MARK" = "1" ]; then printf 'TAGGED' >> "$out"; fi
+exit 0
+`)
 	writeScript(t, bin, "flac", "#!/bin/sh\nexit 0\n")
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 
@@ -58,7 +78,8 @@ func newTestEnv(t *testing.T) *testEnv {
 	env := &testEnv{
 		t: t, dir: dir, lib: filepath.Join(dir, "library"), incoming: filepath.Join(dir, "incoming"),
 		statePath: filepath.Join(dir, "state", "state.json"), jsonPath: jsonPath,
-		cfg: cfg, now: time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC),
+		ffmpegLog: filepath.Join(bin, "ffmpeg.log"),
+		cfg:       cfg, now: time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC),
 	}
 	env.setProbe("flac", 125434)
 	return env
@@ -92,13 +113,15 @@ func (e *testEnv) newEngine(execs map[string]executors.Executor) *Engine {
 	if execs == nil {
 		execs = BuildExecutors(e.cfg, e.incoming, nil)
 	}
+	log := discardLogger()
 	return &Engine{
 		Cfg:       e.cfg,
 		Store:     e.store,
-		Verifier:  verify.New(e.cfg.Verify, nil),
-		Importer:  importer.New(e.lib, nil),
+		Verifier:  verify.New(e.cfg.Verify, log),
+		Tagger:    tagwriter.New(e.cfg.Tagging, log),
+		Importer:  importer.New(e.lib, log),
 		Executors: execs,
-		Log:       discardLogger(),
+		Log:       log,
 		Library:   e.lib,
 		Incoming:  e.incoming,
 		Now:       func() time.Time { return e.now },
@@ -1221,5 +1244,301 @@ func TestRemoveTrackWorkdirsExactMatch(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(work, d)); err != nil {
 			t.Fatalf("посторонний каталог %s удалён: %v", d, err)
 		}
+	}
+}
+
+func readLogFile(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return ""
+		}
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestEngineTaggingWithCoverAndManifestSHA(t *testing.T) {
+	env := newTestEnv(t)
+	content := "fake-audio-tagged"
+	var requests, coverRequests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = w.Write([]byte(content))
+	}))
+	defer srv.Close()
+	coverSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		coverRequests.Add(1)
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write([]byte("cover-jpeg-bytes"))
+	}))
+	defer coverSrv.Close()
+	t.Setenv("FAKE_TAG_MARK", "1")
+	var logBuf bytes.Buffer
+	track := model.Track{
+		ID: "trk_TAG1", ISRC: "TAG1", Title: "Track", Artists: []string{"Artist", "Guest"},
+		Album: "Album", AlbumArtist: "Artist", ReleaseDate: "2024-05-01", TrackNo: 2, DiscNo: 1,
+		RecordLabel: "Label", Lyrics: "line1\nline2", ArtworkURL: coverSrv.URL + "/cover.jpg",
+		DurationMS: 125434, Format: "flac", Path: "Artist/Album/01 - Track.flac",
+		SHA256: sha256Hex(content), SizeBytes: int64(len(content)),
+		Source: &model.Recipe{Type: "http", URL: srv.URL + "/track.flac"},
+	}
+	eng := env.newEngine(nil)
+	eng.Log = slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	eng.Tagger = tagwriter.New(env.cfg.Tagging, eng.Log)
+	sum, err := eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.Done != 1 {
+		t.Fatalf("RunPass: sum=%+v err=%v log=%s", sum, err, logBuf.String())
+	}
+	dest := filepath.Join(env.lib, "Artist", "Album", "01 - Track.flac")
+	data, err := os.ReadFile(dest)
+	if err != nil || string(data) != content+"TAGGED" {
+		t.Fatalf("протегированный файл: %q %v", data, err)
+	}
+	rec := env.store.Get("trk_TAG1")
+	if rec == nil || rec.Status != model.StatusDone {
+		t.Fatalf("rec=%+v", rec)
+	}
+	if rec.SHA256 != sha256Hex(content+"TAGGED") || rec.ManifestSHA256 != sha256Hex(content) ||
+		rec.SizeBytes != int64(len(content)+len("TAGGED")) {
+		t.Fatalf("rec sha/manifest/size=%+v", rec)
+	}
+	calls := readLogFile(t, env.ffmpegLog)
+	if !strings.Contains(calls, "-disposition:v:0 attached_pic") || !strings.Contains(calls, "-map 1:v:0") {
+		t.Fatalf("tagger не передал обложку в ffmpeg: %s", calls)
+	}
+	if !strings.Contains(calls, ".ponify-tmp-") {
+		t.Fatalf("нет временного выходного файла в аргументах: %s", calls)
+	}
+	logs := logBuf.String()
+	if !strings.Contains(logs, "теги записаны") || !strings.Contains(logs, `"has_cover":true`) ||
+		!strings.Contains(logs, `"cover_bytes":16`) || !strings.Contains(logs, `"lyrics":true`) {
+		t.Fatalf("лог тегирования: %s", logs)
+	}
+	// Повторный проход с манифестными sha256/size_bytes считает файл присутствующим.
+	sum, err = eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.Present != 1 || sum.Processed != 0 || requests.Load() != 1 || coverRequests.Load() != 1 {
+		t.Fatalf("второй проход: sum=%+v requests=%d cover=%d err=%v", sum, requests.Load(), coverRequests.Load(), err)
+	}
+	if _, err := os.Stat(dest); err != nil {
+		t.Fatalf("файл пропал: %v", err)
+	}
+}
+
+func TestEngineTaggingManifestSizeOnlyStillPresentNextPass(t *testing.T) {
+	env := newTestEnv(t)
+	content := "size-only-audio"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(content))
+	}))
+	defer srv.Close()
+	t.Setenv("FAKE_TAG_MARK", "1")
+	track := model.Track{
+		ID: "trk_TAG2", ISRC: "TAG2", Title: "Track", Artists: []string{"Artist"},
+		DurationMS: 125434, Format: "flac", Path: "A/size.flac",
+		SizeBytes: int64(len(content)),
+		Source:    &model.Recipe{Type: "http", URL: srv.URL + "/t.flac"},
+	}
+	eng := env.newEngine(nil)
+	if sum, err := eng.RunPass(context.Background(), []model.Track{track}); err != nil || sum.Done != 1 {
+		t.Fatalf("RunPass: %+v %v", sum, err)
+	}
+	rec := env.store.Get("trk_TAG2")
+	if rec == nil || rec.ManifestSizeBytes != int64(len(content)) {
+		t.Fatalf("rec=%+v", rec)
+	}
+	if sum, err := eng.RunPass(context.Background(), []model.Track{track}); err != nil || sum.Present != 1 || sum.Processed != 0 {
+		t.Fatalf("второй проход: %+v %v", sum, err)
+	}
+}
+
+func TestEngineTaggingErrorDoesNotFailImport(t *testing.T) {
+	env := newTestEnv(t)
+	content := "audio-untagged"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(content))
+	}))
+	defer srv.Close()
+	t.Setenv("FAKE_TAG_FAIL", "1")
+	track := model.Track{
+		ID: "trk_TAG3", ISRC: "TAG3", Title: "Track", Artists: []string{"Artist"},
+		DurationMS: 125434, Format: "flac", Path: "A/fail.flac",
+		Source: &model.Recipe{Type: "http", URL: srv.URL + "/t.flac"},
+	}
+	var logBuf bytes.Buffer
+	eng := env.newEngine(nil)
+	eng.Log = slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	// Tagger создаётся с логом движка, чтобы проверить Warn.
+	eng.Tagger = tagwriter.New(env.cfg.Tagging, eng.Log)
+	sum, err := eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.Done != 1 {
+		t.Fatalf("ошибка тегирования не должна ломать импорт: sum=%+v err=%v", sum, err)
+	}
+	dest := filepath.Join(env.lib, "A", "fail.flac")
+	data, err := os.ReadFile(dest)
+	if err != nil || string(data) != content {
+		t.Fatalf("файл должен быть импортирован без тегов: %q %v", data, err)
+	}
+	rec := env.store.Get("trk_TAG3")
+	if rec == nil || rec.Status != model.StatusDone || rec.SHA256 != sha256Hex(content) || rec.ManifestSHA256 != "" {
+		t.Fatalf("rec=%+v", rec)
+	}
+	logs := logBuf.String()
+	if !strings.Contains(logs, "ffmpeg не записал теги") || !strings.Contains(logs, "запись тегов/обложки не удалась") {
+		t.Fatalf("ожидался Warn о тегировании: %s", logs)
+	}
+}
+
+func TestEngineTaggingDisabledSkipsFFmpegAndCover(t *testing.T) {
+	env := newTestEnv(t)
+	env.cfg.Tagging.Enabled = false
+	content := "audio-disabled"
+	var coverRequests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(content))
+	}))
+	defer srv.Close()
+	coverSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		coverRequests.Add(1)
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write([]byte("jpg"))
+	}))
+	defer coverSrv.Close()
+	t.Setenv("FAKE_TAG_MARK", "1")
+	track := model.Track{
+		ID: "trk_TAG4", ISRC: "TAG4", Title: "Track", Artists: []string{"Artist"},
+		ArtworkURL: coverSrv.URL + "/cover.jpg", DurationMS: 125434, Format: "flac",
+		Path: "A/off.flac", Source: &model.Recipe{Type: "http", URL: srv.URL + "/t.flac"},
+	}
+	eng := env.newEngine(nil)
+	sum, err := eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.Done != 1 {
+		t.Fatalf("RunPass: %+v %v", sum, err)
+	}
+	dest := filepath.Join(env.lib, "A", "off.flac")
+	if data, _ := os.ReadFile(dest); string(data) != content {
+		t.Fatalf("файл должен быть без тегов: %q", data)
+	}
+	if calls := readLogFile(t, env.ffmpegLog); calls != "" {
+		t.Fatalf("ffmpeg тегирования не должен вызываться: %s", calls)
+	}
+	if coverRequests.Load() != 0 {
+		t.Fatalf("обложка не должна скачиваться: %d", coverRequests.Load())
+	}
+}
+
+func TestEngineTaggingMissingFFmpegWarnsButImports(t *testing.T) {
+	env := newTestEnv(t)
+	env.cfg.Tagging.FFmpeg = filepath.Join(t.TempDir(), "no-such-ffmpeg")
+	content := "audio-no-ffmpeg"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(content))
+	}))
+	defer srv.Close()
+	track := model.Track{
+		ID: "trk_TAG5", ISRC: "TAG5", Title: "Track", Artists: []string{"Artist"},
+		DurationMS: 125434, Format: "flac", Path: "A/nobin.flac",
+		Source: &model.Recipe{Type: "http", URL: srv.URL + "/t.flac"},
+	}
+	var logBuf bytes.Buffer
+	eng := env.newEngine(nil)
+	eng.Log = slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	eng.Tagger = tagwriter.New(env.cfg.Tagging, eng.Log)
+	sum, err := eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.Done != 1 {
+		t.Fatalf("RunPass: %+v %v", sum, err)
+	}
+	if !strings.Contains(logBuf.String(), "запись тегов/обложки не удалась") {
+		t.Fatalf("нет Warn: %s", logBuf.String())
+	}
+	if data, _ := os.ReadFile(filepath.Join(env.lib, "A", "nobin.flac")); string(data) != content {
+		t.Fatalf("файл изменён: %q", data)
+	}
+}
+
+func TestEngineManifestSameSizeDifferentSHAIsNotPresent(t *testing.T) {
+	env := newTestEnv(t)
+	content := "audio-manifest-checks"
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = w.Write([]byte(content))
+	}))
+	defer srv.Close()
+	t.Setenv("FAKE_TAG_MARK", "1")
+	base := model.Track{
+		ID: "trk_TAG_SHA", ISRC: "TAGSHA1", Title: "Track", Artists: []string{"Artist"},
+		DurationMS: 125434, Format: "flac", Path: "A/check.flac",
+		SHA256: sha256Hex(content), SizeBytes: int64(len(content)),
+		Source: &model.Recipe{Type: "http", URL: srv.URL + "/t.flac"},
+	}
+	eng := env.newEngine(nil)
+	if sum, err := eng.RunPass(context.Background(), []model.Track{base}); err != nil || sum.Done != 1 {
+		t.Fatalf("первый проход: %+v %v", sum, err)
+	}
+	rec := env.store.Get("trk_TAG_SHA")
+	if rec == nil || rec.ManifestSHA256 != sha256Hex(content) || rec.ManifestSizeBytes != int64(len(content)) {
+		t.Fatalf("rec=%+v", rec)
+	}
+	// Тот же размер, что в манифесте (и manifest_size_bytes), но другой SHA256.
+	wrong := base
+	wrong.SHA256 = strings.Repeat("b", 64)
+	if wrong.SHA256 == base.SHA256 {
+		t.Fatal("тестовый SHA должен отличаться")
+	}
+	sum, err := eng.RunPass(context.Background(), []model.Track{wrong})
+	if err != nil {
+		t.Fatalf("второй проход: %v", err)
+	}
+	if sum.Present != 0 || sum.Processed != 1 || requests.Load() != 2 {
+		t.Fatalf("трек с тем же размером, но другим SHA не должен считаться present: sum=%+v requests=%d", sum, requests.Load())
+	}
+}
+
+func TestEngineTamperedTaggedFileIsNotPresent(t *testing.T) {
+	env := newTestEnv(t)
+	content := "audio-tamper-check"
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = w.Write([]byte(content))
+	}))
+	defer srv.Close()
+	t.Setenv("FAKE_TAG_MARK", "1")
+	track := model.Track{
+		ID: "trk_TAG_TAMPER", ISRC: "TAGTAMPER", Title: "Track", Artists: []string{"Artist"},
+		DurationMS: 125434, Format: "flac", Path: "A/tamper.flac",
+		SHA256: sha256Hex(content), SizeBytes: int64(len(content)),
+		Source: &model.Recipe{Type: "http", URL: srv.URL + "/t.flac"},
+	}
+	eng := env.newEngine(nil)
+	if sum, err := eng.RunPass(context.Background(), []model.Track{track}); err != nil || sum.Done != 1 {
+		t.Fatalf("первый проход: %+v %v", sum, err)
+	}
+	rec := env.store.Get("trk_TAG_TAMPER")
+	if rec == nil {
+		t.Fatal("нет записи state")
+	}
+	dest := filepath.Join(env.lib, "A", "tamper.flac")
+	// Файл изменён локально: тот же размер, что у протегированного rec, но другой контент и mtime.
+	tampered := strings.Repeat("x", int(rec.SizeBytes))
+	if err := os.WriteFile(dest, []byte(tampered), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	future := time.Now().Add(time.Hour)
+	if err := os.Chtimes(dest, future, future); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil {
+		t.Fatalf("второй проход: %v", err)
+	}
+	if sum.Present != 0 || sum.Processed != 1 || requests.Load() != 2 {
+		t.Fatalf("изменённый протегированный файл не должен считаться present: sum=%+v requests=%d", sum, requests.Load())
+	}
+	rec2 := env.store.Get("trk_TAG_TAMPER")
+	if rec2 == nil || rec2.Status != model.StatusDone || rec2.SHA256 != sha256Hex(content+"TAGGED") {
+		t.Fatalf("после повторной загрузки rec=%+v", rec2)
 	}
 }

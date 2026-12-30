@@ -22,6 +22,7 @@ import (
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/manifest"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/state"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/tagwriter"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/verify"
 )
 
@@ -242,6 +243,7 @@ func run(args []string) int {
 		Cfg:         cfg,
 		Store:       store,
 		Verifier:    verify.New(cfg.Verify, log),
+		Tagger:      tagwriter.New(cfg.Tagging, log),
 		Importer:    importer.New(library, log),
 		Executors:   engine.BuildExecutors(cfg, incoming, log),
 		Log:         log,

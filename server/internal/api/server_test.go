@@ -115,8 +115,8 @@ func TestHealthAndTimeWithoutAuth(t *testing.T) {
 		t.Fatalf("healthz protocol=%v, want 2: %s", h["protocol"], body)
 	}
 	features, ok := h["features"].([]any)
-	if !ok || len(features) != 1 || features[0] != "album_completion" {
-		t.Fatalf("healthz features=%v, want [album_completion]: %s", h["features"], body)
+	if !ok || len(features) != 3 || features[0] != "album_completion" || features[1] != "artwork" || features[2] != "lyrics" {
+		t.Fatalf("healthz features=%v, want [album_completion artwork lyrics]: %s", h["features"], body)
 	}
 	resp, body = e.request("GET", "/v1/time", "", nil)
 	if resp.StatusCode != 200 {
@@ -892,5 +892,55 @@ func TestBodyLimitBoundaryAndNormalRequests(t *testing.T) {
 	assertPayloadTooLarge(t, resp, body)
 	if MaxBodyBytes != 1<<20 {
 		t.Fatalf("MaxBodyBytes changed: %d", MaxBodyBytes)
+	}
+}
+
+func TestSnapshotContainsArtworkAndLyrics(t *testing.T) {
+	e := newEnv(t)
+	batch := `{"ops":[
+		{"op_id":"op-meta-1","track_id":"trk_META1","ts":"2026-12-29T12:00:00.000Z","set":{"add":{
+			"title":"Meta Track","artists":["Artist"],"label":"Label X",
+			"artwork_url":"https://cdn-images.dzcdn.net/images/cover/a/500x500.jpg",
+			"lyrics":"line1\nline2"
+		}}}
+	]}`
+	resp, body := e.request("POST", "/v1/ops", e.token, []byte(batch))
+	if resp.StatusCode != 200 {
+		t.Fatalf("post ops: %d %s", resp.StatusCode, body)
+	}
+	resp, body = e.request("GET", "/v1/snapshot", e.token, nil)
+	if resp.StatusCode != 200 {
+		t.Fatalf("snapshot: %d %s", resp.StatusCode, body)
+	}
+	var snap struct {
+		Tracks []map[string]any `json:"tracks"`
+	}
+	if err := json.Unmarshal(body, &snap); err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Tracks) != 1 {
+		t.Fatalf("expected 1 track: %s", body)
+	}
+	tr := snap.Tracks[0]
+	if tr["artwork_url"] != "https://cdn-images.dzcdn.net/images/cover/a/500x500.jpg" {
+		t.Fatalf("artwork_url=%v", tr["artwork_url"])
+	}
+	if tr["lyrics"] != "line1\nline2" {
+		t.Fatalf("lyrics=%v", tr["lyrics"])
+	}
+	if tr["label"] != "Label X" {
+		t.Fatalf("label=%v", tr["label"])
+	}
+	// Второй трек без значений: ключи присутствуют со значением null.
+	resp, body = e.request("POST", "/v1/ops", e.token, []byte(`{"ops":[{"op_id":"op-meta-2","track_id":"trk_META2","ts":"2026-12-29T12:00:01.000Z","set":{"add":{"title":"Bare"}}}]}`))
+	if resp.StatusCode != 200 {
+		t.Fatalf("post bare: %d %s", resp.StatusCode, body)
+	}
+	resp, body = e.request("GET", "/v1/snapshot", e.token, nil)
+	if resp.StatusCode != 200 {
+		t.Fatalf("snapshot2: %d %s", resp.StatusCode, body)
+	}
+	if !strings.Contains(string(body), `"artwork_url":null`) || !strings.Contains(string(body), `"lyrics":null`) {
+		t.Fatalf("snapshot must include null artwork_url/lyrics: %s", body)
 	}
 }

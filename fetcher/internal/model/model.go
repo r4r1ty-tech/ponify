@@ -62,8 +62,13 @@ type Track struct {
 	Artists     []string `json:"artists"`
 	Album       string   `json:"album"`
 	AlbumArtist string   `json:"album_artist"`
+	ReleaseDate string   `json:"release_date"`
 	DurationMS  int64    `json:"duration_ms"`
 	TrackNo     int      `json:"track_no"`
+	DiscNo      int      `json:"disc_no"`
+	RecordLabel string   `json:"label"`
+	ArtworkURL  string   `json:"artwork_url"`
+	Lyrics      string   `json:"lyrics"`
 	Path        string   `json:"path"`
 	Format      string   `json:"format"`
 	SizeBytes   int64    `json:"size_bytes"`
@@ -77,6 +82,10 @@ type Track struct {
 // Normalize нормализует трек и его рецепты.
 func (t Track) Normalize() Track {
 	t.ISRC = strings.ToUpper(strings.TrimSpace(t.ISRC))
+	t.AlbumArtist = strings.TrimSpace(t.AlbumArtist)
+	t.ReleaseDate = strings.TrimSpace(t.ReleaseDate)
+	t.RecordLabel = strings.TrimSpace(t.RecordLabel)
+	t.ArtworkURL = strings.TrimSpace(t.ArtworkURL)
 	if t.ID == "" {
 		if t.ISRC != "" {
 			t.ID = "trk_" + t.ISRC

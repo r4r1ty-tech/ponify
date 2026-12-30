@@ -145,3 +145,83 @@ func TestParseCatalogNormalizationAndErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestParseCatalogArtworkAndLyrics(t *testing.T) {
+	base := `{"id":"trk_AB12CD34EF56","isrc":"AB12CD34EF56","title":"T","artists":["A"],"album":"B","release_date":"","duration_ms":1,"label":"L","spotify_uri":"spotify:track:x","spotify_track_id":"x","added_at":"2026-12-29T05:08:19Z","contexts":[],"aliases":[],"top_rank":null`
+	// Absent fields: not present in add payload.
+	tracks, _, err := ParseCatalog(strings.NewReader(base + "}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(tracks[0].Set), `"artwork_url"`) || strings.Contains(string(tracks[0].Set), `"lyrics"`) {
+		t.Fatalf("absent optional fields must not appear in add: %s", tracks[0].Set)
+	}
+	// Present non-null values are validated and included.
+	row := base + `,"artwork_url":"https://cdn-images.dzcdn.net/cover/500x500.jpg","lyrics":"line1\nline2"}`
+	tracks, _, err = ParseCatalog(strings.NewReader(row))
+	if err != nil {
+		t.Fatalf("row with artwork_url/lyrics rejected: %v", err)
+	}
+	setJSON := string(tracks[0].Set)
+	if !strings.Contains(setJSON, `"artwork_url":"https://cdn-images.dzcdn.net/cover/500x500.jpg"`) {
+		t.Fatalf("artwork_url missing in add: %s", setJSON)
+	}
+	if !strings.Contains(setJSON, `"lyrics":"line1\nline2"`) {
+		t.Fatalf("lyrics missing in add: %s", setJSON)
+	}
+	// artwork_url:null и lyrics:null принимаются, но симметрично опускаются из add
+	// (явный null в строке каталога не должен менять состояние add-операцией).
+	tracks, _, err = ParseCatalog(strings.NewReader(base + `,"artwork_url":null,"lyrics":null}`))
+	if err != nil {
+		t.Fatalf("null optional fields rejected: %v", err)
+	}
+	if strings.Contains(string(tracks[0].Set), `"artwork_url"`) {
+		t.Fatalf("artwork_url:null must be omitted from add: %s", tracks[0].Set)
+	}
+	if strings.Contains(string(tracks[0].Set), `"lyrics"`) {
+		t.Fatalf("lyrics:null must be omitted from add: %s", tracks[0].Set)
+	}
+	// Invalid values rejected with line/field context.
+	bad := []struct{ extra, want string }{
+		{`,"artwork_url":"ftp://x/y.jpg"`, "field artwork_url"},
+		{`,"artwork_url":"https://user@example.com/x.jpg"`, "field artwork_url"},
+		{`,"artwork_url":"not-a-url"`, "field artwork_url"},
+		{`,"artwork_url":1`, "field artwork_url"},
+		{`,"lyrics":1`, "field lyrics"},
+		{`,"lyrics":"a\u0000b"`, "field lyrics"},
+		{`,"lyrics":"a\u0001b"`, "field lyrics"},
+	}
+	for _, tc := range bad {
+		if _, _, err := ParseCatalog(strings.NewReader(base + tc.extra + "}")); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("extra %s: expected error containing %q, got %v", tc.extra, tc.want, err)
+		}
+	}
+}
+
+func TestParseCatalogLabelArtworkLyricsReachSnapshot(t *testing.T) {
+	row := `{"id":"trk_AB12CD34EF56","isrc":"AB12CD34EF56","title":"T","artists":["A"],"album":"B","release_date":"","duration_ms":1,"label":"Label X","spotify_uri":"spotify:track:x","spotify_track_id":"x","added_at":"2026-12-29T05:08:19Z","contexts":[],"aliases":[],"top_rank":null,"artwork_url":"https://cdn-images.dzcdn.net/x/500x500.jpg","lyrics":"line1\nline2"}`
+	tracks, _, err := ParseCatalog(strings.NewReader(row))
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, err := Reduce([]StoredOp{{
+		Seq: 1, OpID: tracks[0].OpID, DeviceID: "catalog", TrackID: tracks[0].TrackID,
+		TS: "2026-12-29T12:00:00.000Z", Set: tracks[0].Set,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Tracks) != 1 {
+		t.Fatalf("expected 1 track, got %d", len(snap.Tracks))
+	}
+	tr := snap.Tracks[0]
+	if tr.Label == nil || *tr.Label != "Label X" {
+		t.Fatalf("label lost: %v", tr.Label)
+	}
+	if tr.ArtworkURL == nil || *tr.ArtworkURL != "https://cdn-images.dzcdn.net/x/500x500.jpg" {
+		t.Fatalf("artwork_url lost: %v", tr.ArtworkURL)
+	}
+	if tr.Lyrics == nil || *tr.Lyrics != "line1\nline2" {
+		t.Fatalf("lyrics lost: %v", tr.Lyrics)
+	}
+}

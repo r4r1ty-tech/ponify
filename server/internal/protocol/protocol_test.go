@@ -252,8 +252,14 @@ func TestProtocolConstants(t *testing.T) {
 	if ProtocolVersion != 2 {
 		t.Fatalf("ProtocolVersion=%d, want 2", ProtocolVersion)
 	}
-	if len(ProtocolFeatures) != 1 || ProtocolFeatures[0] != "album_completion" {
+	want := []string{"album_completion", "artwork", "lyrics"}
+	if len(ProtocolFeatures) != len(want) {
 		t.Fatalf("unexpected ProtocolFeatures: %v", ProtocolFeatures)
+	}
+	for i := range want {
+		if ProtocolFeatures[i] != want[i] {
+			t.Fatalf("ProtocolFeatures[%d]=%q, want %q", i, ProtocolFeatures[i], want[i])
+		}
 	}
 }
 
@@ -429,5 +435,201 @@ func TestValidPath(t *testing.T) {
 		if err := ValidPath(p); err == nil {
 			t.Errorf("expected invalid path %q", p)
 		}
+	}
+}
+
+func TestArtworkURLValidation(t *testing.T) {
+	valid := []string{
+		`{"update":{"artwork_url":null}}`,
+		`{"add":{"title":"X","artwork_url":null}}`,
+		`{"update":{"artwork_url":"https://cdn-images.dzcdn.net/images/cover/abc/500x500-000000-80-0-0.jpg"}}`,
+		`{"update":{"artwork_url":"http://example.com/cover.jpg?size=600#x"}}`,
+		`{"update":{"artwork_url":"https://example.com:443/cover.jpg"}}`,
+	}
+	for _, set := range valid {
+		if _, err := ParseSet(json.RawMessage(set)); err != nil {
+			t.Errorf("expected valid %s, got %v", set, err)
+		}
+	}
+	invalid := []string{
+		`{"update":{"artwork_url":"ftp://example.com/cover.jpg"}}`,
+		`{"update":{"artwork_url":"https://user:pass@example.com/cover.jpg"}}`,
+		`{"update":{"artwork_url":"https://user@example.com/cover.jpg"}}`,
+		`{"update":{"artwork_url":""}}`,
+		`{"update":{"artwork_url":"https://example.com/" + strings.Repeat("a", 2049)}}`,
+		`{"update":{"artwork_url":" https://example.com/cover.jpg"}}`,
+		`{"update":{"artwork_url":"https://example.com/cover.jpg "}}`,
+		`{"update":{"artwork_url":"https://example.com/cover.jpg\n"}}`,
+		`{"update":{"artwork_url":"https://example.com/co\u0000ver.jpg"}}`,
+		`{"update":{"artwork_url":"https://example.com/co\u0001ver.jpg"}}`,
+		`{"update":{"artwork_url":"https:///cover.jpg"}}`,
+		`{"update":{"artwork_url":"https://:443/cover.jpg"}}`,
+		`{"update":{"artwork_url":"/relative/cover.jpg"}}`,
+		`{"update":{"artwork_url":"https://exa mple.com/cover.jpg"}}`,
+		`{"update":{"artwork_url":123}}`,
+		`{"update":{"artwork_url":true}}`,
+	}
+	for _, set := range invalid {
+		if _, err := ParseSet(json.RawMessage(set)); err == nil {
+			t.Errorf("expected error for %s", set)
+		}
+	}
+}
+
+func TestLyricsValidation(t *testing.T) {
+	valid := []string{
+		`{"update":{"lyrics":null}}`,
+		`{"add":{"title":"X","lyrics":null}}`,
+		`{"update":{"lyrics":""}}`,
+		`{"update":{"lyrics":"line 1\nline 2\r\n\tchorus"}}`,
+		`{"update":{"lyrics":"` + strings.Repeat("я", 30000) + `"}}`,
+	}
+	for _, set := range valid {
+		if _, err := ParseSet(json.RawMessage(set)); err != nil {
+			t.Errorf("expected valid %s, got %v", set, err)
+		}
+	}
+	invalid := []string{
+		`{"update":{"lyrics":123}}`,
+		`{"update":{"lyrics":true}}`,
+		`{"update":{"lyrics":"a\u0000b"}}`,
+		`{"update":{"lyrics":"a\u0001b"}}`,
+		`{"update":{"lyrics":"a\u000bb"}}`,
+		`{"update":{"lyrics":"a\u007fb"}}`,
+		`{"update":{"lyrics":"` + strings.Repeat("a", 65537) + `"}}`,
+	}
+	for _, set := range invalid {
+		if _, err := ParseSet(json.RawMessage(set)); err == nil {
+			t.Errorf("expected error for %s", set)
+		}
+	}
+	// Valid set stores lyrics verbatim (no trimming, empty string stays "").
+	ps, err := ParseSet(json.RawMessage(`{"update":{"lyrics":"  line\n"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := ps.Fields["lyrics"].(string); !ok || got != "  line\n" {
+		t.Fatalf("lyrics not stored verbatim: %#v", ps.Fields["lyrics"])
+	}
+	ps, err = ParseSet(json.RawMessage(`{"update":{"lyrics":""}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := ps.Fields["lyrics"].(string); !ok || got != "" {
+		t.Fatalf("empty lyrics should stay empty string: %#v", ps.Fields["lyrics"])
+	}
+}
+
+func TestArtworkAndLyricsLWNAndCanonicalJSON(t *testing.T) {
+	// Canonical set includes null for clearing and sorted keys.
+	ps, err := ParseSet(json.RawMessage(`{"update":{"lyrics":"a\nb","artwork_url":"https://cdn.example/cover.jpg"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	canon, err := ps.Canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"update":{"artwork_url":"https://cdn.example/cover.jpg","lyrics":"a\nb"}}`
+	if string(canon) != want {
+		t.Fatalf("canonical mismatch:\n got: %s\nwant: %s", canon, want)
+	}
+	ps, err = ParseSet(json.RawMessage(`{"update":{"artwork_url":null,"lyrics":null}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	canon, err = ps.Canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(canon) != `{"update":{"artwork_url":null,"lyrics":null}}` {
+		t.Fatalf("canonical null mismatch: %s", canon)
+	}
+
+	ops := []StoredOp{
+		{Seq: 1, OpID: "op-1", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"add":{"title":"T","artwork_url":"https://cdn.example/111.jpg","lyrics":"old"}}`)},
+		{Seq: 2, OpID: "op-2", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:01.000Z",
+			Set: json.RawMessage(`{"update":{"artwork_url":"https://cdn.example/222.jpg","lyrics":"new"}}`)},
+		// Older ts loses despite later seq (order-independent tie-break).
+		{Seq: 3, OpID: "op-3", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T11:59:59.000Z",
+			Set: json.RawMessage(`{"update":{"artwork_url":"https://cdn.example/old.jpg","lyrics":"stale"}}`)},
+		// Same ts, bigger device wins; lyrics cleared by newer null.
+		{Seq: 4, OpID: "op-4", DeviceID: "b", TrackID: "trk_A", TS: "2026-12-29T12:00:02.000Z",
+			Set: json.RawMessage(`{"update":{"lyrics":null}}`)},
+		// delete/restore do not touch artwork_url/lyrics.
+		{Seq: 5, OpID: "op-5", DeviceID: "c", TrackID: "trk_A", TS: "2026-12-29T12:00:03.000Z",
+			Set: json.RawMessage(`{"deleted":true}`)},
+		{Seq: 6, OpID: "op-6", DeviceID: "d", TrackID: "trk_A", TS: "2026-12-29T12:00:04.000Z",
+			Set: json.RawMessage(`{"restore":true}`)},
+	}
+	snap, err := Reduce(ops)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Tracks) != 1 {
+		t.Fatalf("expected 1 track, got %d", len(snap.Tracks))
+	}
+	tr := snap.Tracks[0]
+	if tr.ArtworkURL == nil || *tr.ArtworkURL != "https://cdn.example/222.jpg" {
+		t.Fatalf("artwork_url=%v", tr.ArtworkURL)
+	}
+	if tr.Lyrics != nil {
+		t.Fatalf("lyrics should be cleared by newer null, got %q", *tr.Lyrics)
+	}
+	if tr.Deleted {
+		t.Fatalf("track should be restored")
+	}
+	// Old null must not clear a newer value.
+	ops2 := []StoredOp{
+		{Seq: 1, OpID: "op-1", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:01.000Z",
+			Set: json.RawMessage(`{"update":{"lyrics":"new","artwork_url":"https://cdn.example/new.jpg"}}`)},
+		{Seq: 2, OpID: "op-2", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"update":{"lyrics":null,"artwork_url":null}}`)},
+	}
+	snap2, err := Reduce(ops2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr2 := snap2.Tracks[0]
+	if tr2.Lyrics == nil || *tr2.Lyrics != "new" || tr2.ArtworkURL == nil || *tr2.ArtworkURL != "https://cdn.example/new.jpg" {
+		t.Fatalf("old null overwrote newer value: %+v", tr2)
+	}
+	// Tie-break по device_id/op_id: при одинаковом ts побеждает больший device_id.
+	tieOps := []StoredOp{
+		{Seq: 1, OpID: "op-a1", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"add":{"title":"T","artwork_url":"https://cdn.example/a.jpg","lyrics":"from-a"}}`)},
+		{Seq: 2, OpID: "op-b1", DeviceID: "b", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"update":{"artwork_url":"https://cdn.example/b.jpg","lyrics":"from-b"}}`)},
+		{Seq: 3, OpID: "op-a2", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"update":{"artwork_url":"https://cdn.example/a2.jpg","lyrics":"from-a2"}}`)},
+	}
+	tieSnap, err := Reduce(tieOps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tieSnap.Tracks[0].ArtworkURL == nil || *tieSnap.Tracks[0].ArtworkURL != "https://cdn.example/b.jpg" ||
+		tieSnap.Tracks[0].Lyrics == nil || *tieSnap.Tracks[0].Lyrics != "from-b" {
+		t.Fatalf("tie-break wrong: artwork=%v lyrics=%v", tieSnap.Tracks[0].ArtworkURL, tieSnap.Tracks[0].Lyrics)
+	}
+	// Snapshot JSON always includes artwork_url/lyrics keys (null when unset).
+	var bare Track
+	b, err := json.Marshal(bare)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"artwork_url":null`) || !strings.Contains(string(b), `"lyrics":null`) {
+		t.Fatalf("snapshot track must include artwork_url/lyrics null: %s", b)
+	}
+	// Canonical snapshot with values has expected key order around album_completion.
+	ac := &AlbumCompletion{Album: "A", Complete: true, ExpectedTotal: 1, ExpectedTrackIDs: []string{"trk_A"}}
+	full := Track{ID: "trk_A", AlbumCompletion: ac, ArtworkURL: StringPtr("https://cdn.example/c.jpg"), Lyrics: StringPtr("text")}
+	b, err = json.Marshal(full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"album_completion":{`) ||
+		!strings.Contains(string(b), `"artwork_url":"https://cdn.example/c.jpg","lyrics":"text","deleted":false`) {
+		t.Fatalf("unexpected canonical track JSON: %s", b)
 	}
 }

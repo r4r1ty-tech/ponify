@@ -89,3 +89,28 @@ func TestSafeRelPath(t *testing.T) {
 		}
 	}
 }
+
+func TestParseArtworkLyricsLabelAndReleaseFields(t *testing.T) {
+	data := `{"id":"trk_RUUM72100689","isrc":"ruum72100689","title":"Но уже","artists":["A","B"],"album":"glow","album_artist":"A","release_date":"2024-05-01","track_no":3,"disc_no":2,"label":"  Label  ","artwork_url":" https://cdn.example/cover.jpg ","lyrics":"[00:01.00]Первая строка\nВторая строка","source":null}
+`
+	tracks, err := Parse([]byte(data))
+	if err != nil || len(tracks) != 1 {
+		t.Fatalf("Parse JSONL: %v %+v", err, tracks)
+	}
+	tr := tracks[0]
+	if tr.ArtworkURL != "https://cdn.example/cover.jpg" || tr.RecordLabel != "Label" ||
+		tr.ReleaseDate != "2024-05-01" || tr.DiscNo != 2 ||
+		tr.Lyrics != "[00:01.00]Первая строка\nВторая строка" {
+		t.Fatalf("поля трека потеряны: %+v", tr)
+	}
+	obj := `{"seq":1,"tracks":[{"id":"trk_A","isrc":"A","artwork_url":"https://example.org/a.png","lyrics":"la la"}]}`
+	tracks, err = Parse([]byte(obj))
+	if err != nil || len(tracks) != 1 || tracks[0].ArtworkURL != "https://example.org/a.png" || tracks[0].Lyrics != "la la" {
+		t.Fatalf("JSON-объект: %v %+v", err, tracks)
+	}
+	arr := `[{"id":"trk_B","isrc":"B","artwork_url":"https://example.org/b.jpg","lyrics":"text"}]`
+	tracks, err = Parse([]byte(arr))
+	if err != nil || len(tracks) != 1 || tracks[0].ArtworkURL == "" || tracks[0].Lyrics != "text" {
+		t.Fatalf("JSON-массив: %v %+v", err, tracks)
+	}
+}

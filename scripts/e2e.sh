@@ -446,12 +446,15 @@ PORT="$(free_port)"
 BASE="http://127.0.0.1:$PORT"
 start_main_server || fail "ponify-syncd не поднялся"
 "$PY" "$PROBE" http --url "$BASE/healthz" --expect-status 200 --save-json "$ART/healthz.json" --out "$ART/probe-healthz.json" >/dev/null || fail "GET /healthz"
-py_assert "healthz: status=ok, protocol=2, features=[album_completion]" - "$ART/healthz.json" <<'PY'
+py_assert "healthz: status=ok, version=0.3.0, protocol=2, features=[album_completion,artwork,lyrics]" - "$ART/healthz.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 assert d.get("status") == "ok", d
+assert d.get("version") == "0.3.0", d
 assert d.get("protocol") == 2, d
-assert "album_completion" in (d.get("features") or []), d
+features = d.get("features") or []
+for feature in ("album_completion", "artwork", "lyrics"):
+    assert feature in features, d
 PY
 ok "ponify-syncd запущен на 127.0.0.1:$PORT (tmp-БД)"
 
@@ -586,9 +589,9 @@ XDG_CONFIG_HOME="$TMP/xdg-config" XDG_STATE_HOME="$TMP/xdg-state" \
 FETCH_RC=$?
 set -e
 [ "$FETCH_RC" -eq 0 ] || fail "ponify-fetcher завершился с кодом $FETCH_RC"
-py_assert "fetcher: файл скачан по http-рецепту в library-B, state=done, sha256/format/duration совпали" \
+py_assert "fetcher: файл скачан по http-рецепту в library-B, теги/ISRC записаны, state=done" \
   - "$TMP/fetcher-B/state.json" "$LIB_B/$Y_PATH" "$TMP/fixture-http.json" "$ART/fetcher-B.log" <<'PY'
-import hashlib, json, sys
+import hashlib, json, subprocess, sys
 from pathlib import Path
 state = json.load(open(sys.argv[1], encoding="utf-8"))
 dest = Path(sys.argv[2])
@@ -601,16 +604,32 @@ assert rec.get("format") == fixture["format"] == "flac", (rec.get("format"), fix
 assert rec.get("duration_ms") == fixture["duration_ms"], (rec.get("duration_ms"), fixture["duration_ms"])
 assert dest.is_file(), dest
 digest = hashlib.sha256(dest.read_bytes()).hexdigest()
-assert digest == fixture["sha256"] and rec["sha256"] == fixture["sha256"], (digest, fixture["sha256"])
-assert "трек импортирован" in log_text
+# После записи тегов/обложки файл отличается от исходной фикстуры, а state хранит новый sha.
+assert digest == rec["sha256"] and rec["size_bytes"] == dest.stat().st_size, (digest, rec.get("sha256"))
+assert digest != fixture["sha256"], "ожидалась запись тегов (sha изменился)"
+assert "трек импортирован" in log_text and "теги записаны" in log_text, log_text[-2000:]
+probe = json.loads(subprocess.check_output([
+    "ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(dest)
+], text=True))
+tags = {k.lower(): v for k, v in (probe.get("format", {}).get("tags") or {}).items()}
+for stream in probe.get("streams") or []:
+    if stream.get("codec_type") == "audio":
+        for k, v in (stream.get("tags") or {}).items():
+            tags.setdefault(k.lower(), v)
+assert tags.get("title") == fixture["title"], tags
+assert tags.get("artist") == ", ".join(fixture["artists"]), tags
+assert tags.get("album") == fixture["album"], tags
+assert tags.get("album_artist") == fixture["album_artist"], tags
+assert (tags.get("isrc") or tags.get("tsrc")) == fixture["isrc"], tags
 PY
 ok "ponify-fetcher sync по локальному http-рецепту: done"
+Y_SHA="$(nice -n 19 "$PY" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$LIB_B/$Y_PATH")"
 
 CUR_STEP="client-B-sync2"
 run_client_expect 0 "$ART/client-B-sync2.log" sync \
   --server "$BASE" --token-file "$TOK_B" --library "$LIB_B" --state-dir "$STATE_B" --device-id android-b
 py_assert "B sync2 после докачки: outbox update (path/sha256/size_bytes) принят, сервер/состояние обновлены" \
-  - "$ART/client-B-sync2.log" "$STATE_B/state.json" "$TMP/fixture-http.json" <<'PY'
+  - "$ART/client-B-sync2.log" "$STATE_B/state.json" "$TMP/fixture-http.json" "$Y_SHA" <<'PY'
 import json, sys
 events = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8") if l.strip()]
 enq = [e for e in events if e.get("event") == "outbox_enqueued" and e.get("track_id") == "trk_TSTHTTP00001"]
@@ -621,7 +640,7 @@ assert push and sum(e.get("accepted", 0) for e in push) == 1, push
 state = json.load(open(sys.argv[2], encoding="utf-8"))
 fixture = json.load(open(sys.argv[3], encoding="utf-8"))
 tr = state["tracks"]["trk_TSTHTTP00001"]
-assert tr["path"] == fixture["derived_path"] and tr["sha256"] == fixture["sha256"], tr
+assert tr["path"] == fixture["derived_path"] and tr["sha256"] == sys.argv[4], tr
 assert len(state["local_tracks"]) == 1 and state["outbox"] == [], (len(state["local_tracks"]), state["outbox"])
 assert not any(e.get("event") == "http_request" and "/v1/snapshot" in str(e.get("path")) for e in events)
 PY
@@ -637,7 +656,7 @@ CUR_STEP="client-A-sync3"
 run_client_expect 0 "$ART/client-A-sync3.log" sync \
   --server "$BASE" --token-file "$TOK_A" --library "$LIB_A" --state-dir "$STATE_A" --device-id linux-a
 py_assert "A sync3: второй клиент увидел трек и update от B (path/sha256), wanted содержит Y" \
-  - "$STATE_A/state.json" "$STATE_A/playlists/wanted.json" "$TMP/fixture-http.json" "$ART/client-A-sync3.log" <<'PY'
+  - "$STATE_A/state.json" "$STATE_A/playlists/wanted.json" "$TMP/fixture-http.json" "$ART/client-A-sync3.log" "$Y_SHA" <<'PY'
 import json, sys
 state = json.load(open(sys.argv[1], encoding="utf-8"))
 wanted = json.load(open(sys.argv[2], encoding="utf-8"))
@@ -645,7 +664,7 @@ fixture = json.load(open(sys.argv[3], encoding="utf-8"))
 events = [json.loads(l) for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
 assert any(e.get("event") == "ops_pulled" and e.get("ops", 0) >= 2 for e in events), [e for e in events if e.get("event") == "ops_pulled"]
 tr = state["tracks"]["trk_TSTHTTP00001"]
-assert tr["path"] == fixture["derived_path"] and tr["sha256"] == fixture["sha256"], tr
+assert tr["path"] == fixture["derived_path"] and tr["sha256"] == sys.argv[5], tr
 assert tr.get("updated_by") == "android-b", tr.get("updated_by")
 assert wanted["count"] == 1 and wanted["tracks"][0]["id"] == "trk_TSTHTTP00001", wanted
 assert wanted["tracks"][0]["reason"] == "missing_file"
@@ -1214,10 +1233,10 @@ lines.append("## Что покрыто")
 lines.append("")
 lines.append("- Сборка `server/ponify-syncd` и `fetcher/ponify-fetcher` из исходников в tmp (`GOCACHE=$TMP/gocache`).")
 lines.append("- Каталог-фикстура: 20 liked-only треков (FLAC) + 5 top-треков (Opus) из `catalog.jsonl` с сохранением полей/алиасов; `import-catalog` дважды (accepted=25/duplicates=0, затем accepted=0/duplicates=25); `verify_audio.py` на FLAC и Opus.")
-lines.append("- `/healthz`: `protocol=2`, feature `album_completion`.")
+lines.append("- `/healthz`: `version=0.3.0`, `protocol=2`, features `album_completion`, `artwork`, `lyrics`.")
 lines.append("- Клиент A (`linux-a`): первый синк строго `GET /v1/snapshot?include_deleted=1`, 25 update-ops (path/format/size_bytes/sha256/duration_ms), повторная отправка op -> `duplicates`; повторный синк без ops; M3U `liked_newest`/`liked_oldest`/`top_2026` с абсолютными существующими путями, `missing.m3u8` сверен с `wanted.json` (абсолютные ожидаемые пути), `wanted.json` с относительными путями/причинами.")
 lines.append("- Клиент B (`android-b`, пустая библиотека): первый синк с `include_deleted=1`, 25 треков в состоянии, `wanted=25`, пустые M3U.")
-lines.append("- Докачка: API add нового трека с `source.type=http` на локальный mock HTTP; реальный прогон `ponify-fetcher sync --server ... --only ...` (state `done`, файл в `library-B`, sha256/format/duration проверены); B синк -> update с `path/sha256/size_bytes`; A синк увидел трек и update от B.")
+lines.append("- Докачка: API add нового трека с `source.type=http` на локальный mock HTTP; реальный прогон `ponify-fetcher sync --server ... --only ...` (state `done`, файл в `library-B`, теги/ISRC записаны, sha256 протегированного файла/format/duration проверены); B синк -> update с `path/sha256/size_bytes`; A синк увидел трек и update от B.")
 lines.append("- Tombstone/trash/restore: удаление локального файла X -> delete-op/tombstone; явный delete Y через клиент; B переносит Y в `<state_dir>/trash/<track_id>/<имя>` вне библиотеки, повторный скан не создаёт add (tombstone-защита, trash не сканируется); серверный снимок: `include_deleted=0` -> 24 active, `include_deleted=1` -> 26 с 2 tombstone; свежий клиент C с файлами X и Y на диске и пустым состоянием после `include_deleted=1` переносит оба файла в trash и не воскрешает; restore Y через A -> B возвращает файл из trash и активирует трек (у A Y в wanted).")
 lines.append("- Ошибки/лимиты: 401 без/битый токен (и клиентский sync -> код 2, `auth_error`, без ретраев), 403 `token_revoked` (включая клиентский sync -> код 2), 403 `device_mismatch`, 400 `invalid_op` с атомарностью батча (seq и снимок не изменились), 413 `payload_too_large` (>1 MiB: Content-Length с полным телом и chunked через `http.client`, `Connection: close`, по 3 повтора; ретрай только при обрыве соединения как страховка — детали в `probe-413-big.json`), 400 `too_many_ops` (>500), 429 на сервере с `--rate-limit-*-per-min 30 --rate-limit-*-burst 1` (ip и device bucket, клиент ждёт `Retry-After` и успешно завершает синк).")
 lines.append("- Офлайн-outbox: сервер остановлен -> A синк возвращает 3 и кладёт add в outbox; после рестарта сервера outbox доставлен, трек появился на сервере.")
@@ -1229,7 +1248,7 @@ lines.append("- `scripts/e2e_client.py` — минимальный тестов�
 lines.append("- Серверный access-лог `http_request` пишет `path` без query-строки, поэтому первичный `include_deleted=1` подтверждается клиентским логом (`http_request path=/v1/snapshot?include_deleted=1`) и полем `snapshot_info.query` в состоянии клиента (а также счётчиком `snapshots`).")
 lines.append("- Для нового HTTP-трека API add намеренно не задаёт `path/sha256/size_bytes`: их добавляет клиент B после реальной докачки fetcher'ом (проверка update-цикла B). Fetcher проверяет длительность/формат/flac -t/ffmpeg-декод; sha256/size проверены после скачивания.")
 lines.append("- GUI/Linux-плеер, `playerctl`, `grim`, Android-эмулятор и реальный VDS в этот E2E не входят; внешние источники (torrent/youtube/soulseek) не использовались.")
-lines.append("- Исходники `server/` и `fetcher/` не изменялись; коммиты не создавались.")
+lines.append("- В рамках прогона исходники `server/` и `fetcher/` не изменялись; коммиты не создавались.")
 lines.append("- Баги в `server/`/`fetcher/` не обнаружены; замечание только к полноте access-лога (нет query-строки).")
 lines.append("- Клиентские сценарии split-413/quarantine/pagination отдельно не добавлены (серверные 400/413 проверены probe'ом; защита клиента от отсутствия прогресса реализована).")
 lines.append("")

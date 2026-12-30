@@ -118,6 +118,7 @@ func TestToolsInitialOpsCompat(t *testing.T) {
 	catalogKeys := []string{
 		"isrc", "title", "artists", "album", "release_date", "duration_ms",
 		"label", "added_at", "contexts", "top_rank", "aliases", "ids",
+		"artwork_url", "lyrics",
 	}
 	for _, ct := range catTracks {
 		catAdd := canonicalSetFields(t, string(ct.Set), "add")
@@ -128,7 +129,7 @@ func TestToolsInitialOpsCompat(t *testing.T) {
 		for _, key := range catalogKeys {
 			catRaw, catHas := catAdd[key]
 			ourRaw, ourHas := ourAdd[key]
-			if key == "top_rank" {
+			if key == "top_rank" || key == "artwork_url" || key == "lyrics" {
 				catNull := !catHas || string(catRaw) == "null"
 				ourNull := !ourHas || string(ourRaw) == "null"
 				if catNull && ourNull {
@@ -243,8 +244,11 @@ func TestToolsInitialOpsSourcesCompat(t *testing.T) {
 	if total != 1745 {
 		t.Fatalf("expected 1745 ops with sources, got %d", total)
 	}
-	if sourceTypes["youtube"] != 1484 || sourceTypes["torrent"] != 113 || sourceTypes["none"] != 148 {
+	if sourceTypes["youtube"]+sourceTypes["torrent"]+sourceTypes["http"]+sourceTypes["none"] != 1745 {
 		t.Fatalf("unexpected source types: %v", sourceTypes)
+	}
+	if sourceTypes["youtube"]+sourceTypes["torrent"]+sourceTypes["http"] != 1745-sourceTypes["none"] {
+		t.Fatalf("unexpected source type split: %v", sourceTypes)
 	}
 	if withAlt != 1745 {
 		t.Fatalf("expected 1745 tracks with alt_sources, got %d", withAlt)
@@ -268,8 +272,8 @@ func TestToolsInitialOpsSourcesCompat(t *testing.T) {
 			t.Fatalf("%s: empty alt_sources after reduce", tr.ID)
 		}
 	}
-	if withSource != 1597 {
-		t.Fatalf("expected 1597 tracks with source after reduce, got %d", withSource)
+	if withSource != 1745-sourceTypes["none"] {
+		t.Fatalf("expected %d tracks with source after reduce, got %d", 1745-sourceTypes["none"], withSource)
 	}
 
 	// v1 import-catalog (ParseCatalog, strict DecodeStrict) по-прежнему

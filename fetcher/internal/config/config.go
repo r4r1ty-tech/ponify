@@ -59,6 +59,7 @@ type Config struct {
 	Slskd        Slskd   `json:"slskd"`
 	HTTP         HTTP    `json:"http"`
 	Verify       Verify  `json:"verify"`
+	Tagging      Tagging `json:"tagging"`
 	Retry        Retry   `json:"retry"`
 	Run          Run     `json:"run"`
 	Log          Log     `json:"log"`
@@ -120,6 +121,14 @@ type Verify struct {
 	IgnoreSHA256        bool     `json:"ignore_manifest_sha256"`
 }
 
+// Tagging — настройки записи метаданных и обложки в аудиофайл после проверки.
+type Tagging struct {
+	Enabled       bool     `json:"enabled"`
+	FFmpeg        string   `json:"ffmpeg"`
+	CoverMaxBytes int64    `json:"cover_max_bytes"`
+	Timeout       Duration `json:"timeout"`
+}
+
 // Retry — настройки ретраев.
 type Retry struct {
 	MaxAttempts int      `json:"max_attempts"`
@@ -172,6 +181,11 @@ func Default() Config {
 			Flac:                "flac",
 			DurationToleranceMS: 3000,
 			Timeout:             Duration(5 * time.Minute),
+		},
+		Tagging: Tagging{
+			Enabled:       true,
+			CoverMaxBytes: 5 << 20,
+			Timeout:       Duration(60 * time.Second),
 		},
 		Retry: Retry{
 			MaxAttempts: 3,
@@ -342,6 +356,18 @@ func (c *Config) Validate() error {
 	}
 	if c.Verify.Timeout.D() <= 0 {
 		c.Verify.Timeout = Duration(5 * time.Minute)
+	}
+	if strings.TrimSpace(c.Tagging.FFmpeg) == "" {
+		c.Tagging.FFmpeg = c.Verify.FFmpeg
+		if strings.TrimSpace(c.Tagging.FFmpeg) == "" {
+			c.Tagging.FFmpeg = "ffmpeg"
+		}
+	}
+	if c.Tagging.CoverMaxBytes <= 0 {
+		c.Tagging.CoverMaxBytes = 5 << 20
+	}
+	if c.Tagging.Timeout.D() <= 0 {
+		c.Tagging.Timeout = Duration(60 * time.Second)
 	}
 	if c.QBT.PollInterval.D() <= 0 {
 		c.QBT.PollInterval = Duration(2 * time.Second)

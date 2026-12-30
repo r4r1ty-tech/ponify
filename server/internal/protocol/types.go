@@ -9,10 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
@@ -24,7 +26,7 @@ const TSFormat = "2006-01-02T15:04:05.000Z"
 const ProtocolVersion = 2
 
 // ProtocolFeatures lists optional protocol capabilities reported by GET /healthz.
-var ProtocolFeatures = []string{"album_completion"}
+var ProtocolFeatures = []string{"album_completion", "artwork", "lyrics"}
 
 // MaxFutureSkew limits how far in the future an accepted ts/deleted_at may be.
 // Past timestamps are accepted so offline outboxes can sync later.
@@ -97,6 +99,8 @@ type Track struct {
 	AddedAt         *string            `json:"added_at"`
 	Aliases         []Alias            `json:"aliases"`
 	AlbumCompletion *AlbumCompletion   `json:"album_completion"`
+	ArtworkURL      *string            `json:"artwork_url"`
+	Lyrics          *string            `json:"lyrics"`
 	Deleted         bool               `json:"deleted"`
 	DeletedAt       *string            `json:"deleted_at"`
 	UpdatedAt       string             `json:"updated_at"`
@@ -485,9 +489,88 @@ func validateField(name string, raw json.RawMessage) (any, error) {
 			return nil, nil
 		}
 		return ac, nil
+	case "artwork_url":
+		return parseArtworkURL(raw)
+	case "lyrics":
+		return parseLyrics(raw)
 	default:
 		return nil, verr("unknown field %q", name)
 	}
+}
+
+// parseArtworkURL validates artwork_url: null clears the field, otherwise an
+// absolute http(s) URL (<=2048 bytes, UTF-8, no controls/edge whitespace,
+// non-empty host, no userinfo). The URL is stored verbatim (no canonicalization).
+func parseArtworkURL(raw json.RawMessage) (any, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if string(trimmed) == "null" {
+		return nil, nil
+	}
+	var s string
+	if err := json.Unmarshal(trimmed, &s); err != nil {
+		return nil, verr("expected string or null")
+	}
+	if s == "" {
+		return nil, verr("must not be empty")
+	}
+	if len(s) > 2048 {
+		return nil, verr("string too long (max 2048 bytes)")
+	}
+	if !utf8.ValidString(s) || strings.ContainsRune(s, 0) {
+		return nil, verr("invalid UTF-8 or NUL in string")
+	}
+	if strings.TrimSpace(s) != s {
+		return nil, verr("must not have leading or trailing whitespace")
+	}
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f || unicode.IsControl(r) {
+			return nil, verr("control character in URL")
+		}
+		if unicode.IsSpace(r) {
+			return nil, verr("whitespace in URL")
+		}
+	}
+	u, err := url.Parse(s)
+	if err != nil || !u.IsAbs() || u.Host == "" || u.Hostname() == "" {
+		return nil, verr("must be an absolute http(s) URL with non-empty host")
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil, verr("scheme must be http or https")
+	}
+	if u.User != nil {
+		return nil, verr("userinfo is not allowed in URL")
+	}
+	return s, nil
+}
+
+// parseLyrics validates lyrics: null clears the field, otherwise a UTF-8 string
+// up to 65536 bytes with no NUL and no control characters except newline, CR
+// and tab. The value is stored verbatim; an empty string is valid and distinct
+// from null (use null for clearing).
+func parseLyrics(raw json.RawMessage) (any, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if string(trimmed) == "null" {
+		return nil, nil
+	}
+	var s string
+	if err := json.Unmarshal(trimmed, &s); err != nil {
+		return nil, verr("expected string or null")
+	}
+	if len(s) > 65536 {
+		return nil, verr("string too long (max 65536 bytes)")
+	}
+	if !utf8.ValidString(s) {
+		return nil, verr("invalid UTF-8")
+	}
+	for _, r := range s {
+		if r == '\n' || r == '\r' || r == '\t' {
+			continue
+		}
+		if r == 0 || unicode.IsControl(r) {
+			return nil, verr("control character in lyrics")
+		}
+	}
+	return s, nil
 }
 
 // parseAlbumCompletion validates album_completion. It returns nil for JSON null

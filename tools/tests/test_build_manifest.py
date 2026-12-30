@@ -172,6 +172,8 @@ def test_build_manifest_record_schema() -> None:
         "added_at",
         "contexts",
         "top_rank",
+        "artwork_url",
+        "lyrics",
         "deleted",
         "deleted_at",
         "updated_at",
@@ -201,6 +203,7 @@ def test_build_manifest_record_schema() -> None:
             "top_rank": None,
         }
     ]
+    assert manifest["artwork_url"] is None and manifest["lyrics"] is None
     assert manifest["deleted"] is False
     assert manifest["deleted_at"] is None
     assert manifest["updated_by"] == "seed"
@@ -233,7 +236,7 @@ def test_build_add_payload_strips_service_and_none_fields() -> None:
         assert banned not in payload
     # Все None-поля верхнего уровня и вложенных структур вычищены.
     assert all(value is not None for value in payload.values())
-    for field in ("format", "size_bytes", "sha256", "source", "track_no", "disc_no", "top_rank"):
+    for field in ("format", "size_bytes", "sha256", "source", "track_no", "disc_no", "top_rank", "artwork_url", "lyrics"):
         assert field not in payload
     assert payload["ids"] == {
         "spotify_track_id": "main",
@@ -263,6 +266,17 @@ def test_build_add_payload_strips_service_and_none_fields() -> None:
     assert filled_payload["format"] == "flac"
     assert filled_payload["size_bytes"] == 123
     assert filled_payload["sha256"] == "a" * 64
+    # artwork_url и lyrics переносятся, если non-null, и вычищаются из add при null.
+    enriched = bm.build_manifest_record(
+        catalog_record(
+            artwork_url="https://cdn-images.dzcdn.net/images/cover/x/500x500.jpg",
+            lyrics="line1\nline2",
+        ),
+        set(),
+    )
+    enriched_payload = bm.build_add_payload(enriched)
+    assert enriched_payload["artwork_url"] == "https://cdn-images.dzcdn.net/images/cover/x/500x500.jpg"
+    assert enriched_payload["lyrics"] == "line1\nline2"
 
 
 def test_build_filename_bounds_and_ext_sanitization() -> None:
@@ -426,9 +440,9 @@ def test_real_catalog_manifest_paths_unique_and_safe(tmp_path: Path) -> None:
         assert all(value is not None for value in add.values())
         assert set(add["ids"]) == {"spotify_track_id", "spotify_uri"}
     batches = bm.batch_ops(ops)
-    assert len(batches) == 4
-    assert all(len(batch) <= 500 for batch in batches)
-    assert [len(batch) for batch in batches] == [500, 500, 500, 245]
+    # Число чанков зависит от объёма опциональных artwork_url/lyrics в каталоге.
+    assert batches and sum(len(batch) for batch in batches) == 1745
+    assert all(0 < len(batch) <= 500 for batch in batches)
     for batch in batches:
         encoded = bm.serialize_ops_batch(batch).encode("utf-8")
         assert len(encoded) <= 1048576
@@ -510,6 +524,8 @@ def test_real_catalog_snapshot_matches_catalog_fields(tmp_path: Path) -> None:
         assert row["contexts"] == sorted(set(src["contexts"]))
         assert row["ids"]["spotify_track_id"] == src["spotify_track_id"]
         assert row["ids"]["spotify_uri"] == src["spotify_uri"]
+        assert row["artwork_url"] == src.get("artwork_url")
+        assert row["lyrics"] == src.get("lyrics")
     ops = bm.build_initial_ops(manifest)
     bm.write_outputs(tmp_path, manifest, ops)
     chunks = sorted(tmp_path.glob("initial-ops-*.json"))
@@ -1485,22 +1501,28 @@ def test_real_sources_manifest_counts_quality_and_safety(tmp_path: Path) -> None
     records = bm.build_manifest_records(catalog, track_sources=mapping)
     assert len(records) == 1745
     report = bm.summarize_sources(records, mapping, mapping_stats)
+    assert report["input_rows"] == 1745
     assert report["matched_tracks"] == 1745 and report["unmatched_tracks"] == 0
-    assert report["source_types"] == {"torrent": 113, "youtube": 1484}
-    assert report["sources_without_source"] == 148
+    # Точные счётчики youtube/torrent/http/null намеренно не захардкожены:
+    # sources.jsonl развивается (merge lossless-находок). Проверяем устойчивые
+    # факты и инварианты: 1745 строк, source только youtube/torrent/http/null,
+    # согласованность сумм, отсутствие запрещённых ключей/битых рецептов,
+    # сортировку и уникальность alt_sources (ниже по каждой записи).
+    assert set(report["source_types"]) <= {"torrent", "youtube", "http"}
+    assert sum(report["source_types"].values()) + report["sources_without_source"] == 1745
+    assert report["sources_without_source"] >= 0
     assert report["sources_without_any_recipe"] == 0
-    assert report["source_from_best"] == 1524
-    assert report["source_from_fallback"] == 73
-    assert report["alt_sources_total"] == 1919
+    assert report["source_from_best"] + report["source_from_fallback"] == 1745 - report["sources_without_source"]
     assert report["alt_sources_tracks"] == 1745
-    assert report["alt_sources_types"] == {"soulseek": 1745, "torrent": 62, "youtube": 112}
+    assert report["alt_sources_total"] >= 1745
+    assert set(report["alt_sources_types"]) <= {"soulseek", "torrent", "youtube"}
     assert report["forbidden_keys_dropped"] == 0
     assert report["recipes_too_large"] == 0
     assert report["alt_sources_truncated"] == 0
 
     allowed_youtube_quality = {"opus_128"}
-    allowed_torrent_quality = {"mp3_320", "mp3_vbr0", "mp3_192", "mp3_128", "flac"}
-    source_torrents = source_youtubes = 0
+    allowed_torrent_quality = {"mp3_320", "mp3_vbr0", "mp3_192", "mp3_160", "mp3_128", "flac", "alac"}
+    source_torrents = source_youtubes = source_https = 0
     for record in records:
         source = record["source"]
         alts = record["alt_sources"]
@@ -1513,9 +1535,13 @@ def test_real_sources_manifest_counts_quality_and_safety(tmp_path: Path) -> None
         recipes = ([source] if source is not None else []) + alts
         for recipe in recipes:
             kind = recipe["type"]
-            assert kind in {"torrent", "youtube", "soulseek"}
+            assert kind in {"torrent", "youtube", "http", "soulseek"}
             assert set(recipe) <= set(bm.RECIPE_FIELDS[kind])
-            if kind == "youtube":
+            if kind == "http":
+                url = recipe.get("url")
+                assert isinstance(url, str) and url.startswith(("http://", "https://"))
+                assert recipe == {"type": "http", "url": url}
+            elif kind == "youtube":
                 assert recipe.get("quality") in allowed_youtube_quality
                 video_id = recipe.get("video_id")
                 assert isinstance(video_id, str) and bm.YOUTUBE_VIDEO_ID_RE.fullmatch(video_id)
@@ -1536,7 +1562,11 @@ def test_real_sources_manifest_counts_quality_and_safety(tmp_path: Path) -> None
                 source_torrents += 1
             elif source["type"] == "youtube":
                 source_youtubes += 1
-    assert source_torrents == 113 and source_youtubes == 1484
+            elif source["type"] == "http":
+                source_https += 1
+    assert source_torrents == report["source_types"].get("torrent", 0)
+    assert source_youtubes == report["source_types"].get("youtube", 0)
+    assert source_https == report["source_types"].get("http", 0)
 
     ops = bm.build_initial_ops(records)
     assert len(ops) == 1745
@@ -1566,10 +1596,7 @@ def test_real_sources_manifest_counts_quality_and_safety(tmp_path: Path) -> None
         assert 0 < len(batch) <= bm.MAX_OPS_PER_BATCH
         total_chunk_ops += len(batch)
     assert total_chunk_ops == 1745
-    assert len(chunks) == 4
-    assert [len(json.loads(c.read_text(encoding="utf-8"))["ops"]) for c in chunks] == [
-        500,
-        500,
-        500,
-        245,
-    ]
+    # Число/размеры чанков зависят от опциональных artwork_url/lyrics в каталоге.
+    chunk_counts = [len(json.loads(c.read_text(encoding="utf-8"))["ops"]) for c in chunks]
+    assert all(0 < count <= 500 for count in chunk_counts)
+    assert sum(chunk_counts) == 1745

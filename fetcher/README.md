@@ -1,6 +1,6 @@
 # ponify-fetcher
 
-Исполнитель рецептов источников для медиатеки Ponify: читает снимок манифеста, находит активные треки, которых нет локально, скачивает их по рецептам (`torrent` → qBittorrent Web API v2, `youtube`/`soundcloud` → yt-dlp, `soulseek` → slskd REST или `manual`, `http` → net/http с докачкой), проверяет аудио (`ffprobe`, `flac -t`, полное декодирование `ffmpeg`, длительность ±3000 мс, `sha256`), атомарно переносит в библиотеку и ведёт очередь в state-файле.
+Исполнитель рецептов источников для медиатеки Ponify: читает снимок манифеста, находит активные треки, которых нет локально, скачивает их по рецептам (`torrent` → qBittorrent Web API v2, `youtube`/`soundcloud` → yt-dlp, `soulseek` → slskd REST или `manual`, `http` → net/http с докачкой), проверяет аудио (`ffprobe`, `flac -t`, полное декодирование `ffmpeg`, длительность ±3000 мс, `sha256`), записывает метаданные трека манифеста и обложку (`artwork_url`) через `ffmpeg` (title/artist/album/album_artist/track/disc/date/label/ISRC/lyrics + встроенная обложка), атомарно переносит в библиотеку и ведёт очередь в state-файле.
 
 Написан на Go 1.27 на **чистой стандартной библиотеке** (без внешних модулей, `CGO_ENABLED=0`), поэтому собирается в один статический бинарник для Linux x86-64 и Termux arm64.
 
@@ -112,6 +112,12 @@ JSON-файл; значения по умолчанию применяются �
     "timeout": "5m",
     "ignore_manifest_sha256": false
   },
+  "tagging": {
+    "enabled": true,
+    "ffmpeg": "ffmpeg",
+    "cover_max_bytes": 5242880,
+    "timeout": "60s"
+  },
   "retry": {
     "max_attempts": 3,
     "base_delay": "1m",
@@ -127,7 +133,7 @@ JSON-файл; значения по умолчанию применяются �
 }
 ```
 
-Длительности — строки Go (`"30s"`, `"5m"`) или число секунд. `log.format`: `json` (по умолчанию, структурные логи в stderr) или `text`. Неизвестные поля JSON отклоняются ошибкой (`DisallowUnknownFields`): в частности, устаревшее `http.max_size_bytes` даёт понятную ошибку с подсказкой перенести лимит на верхний уровень `max_size_bytes`. `qbt.metadata_timeout` (по умолчанию `2m`) должен быть `> 0` — это таймаут ожидания метаданных/filelist торрента. `youtube.proxy` (или `PONIFY_YOUTUBE_PROXY`) задаёт прокси для yt-dlp: допустимы схемы `socks5`, `socks5h`, `http`, `https` и непустой host; значение прокси и его userinfo никогда не логируются и маскируются в ошибках (в логах только `proxy=on/off`). Если поле `*_file` непустое, файл должен существовать (иначе ошибка конфига); пример в `deploy/` по умолчанию без файлов секретов.
+Длительности — строки Go (`"30s"`, `"5m"`) или число секунд. Секция `tagging`: `enabled` (по умолчанию `true`), `ffmpeg` (пусто — берётся `verify.ffmpeg`), `cover_max_bytes` (по умолчанию 5 МиБ), `timeout` (по умолчанию `60s`). `log.format`: `json` (по умолчанию, структурные логи в stderr) или `text`. Неизвестные поля JSON отклоняются ошибкой (`DisallowUnknownFields`): в частности, устаревшее `http.max_size_bytes` даёт понятную ошибку с подсказкой перенести лимит на верхний уровень `max_size_bytes`. `qbt.metadata_timeout` (по умолчанию `2m`) должен быть `> 0` — это таймаут ожидания метаданных/filelist торрента. `youtube.proxy` (или `PONIFY_YOUTUBE_PROXY`) задаёт прокси для yt-dlp: допустимы схемы `socks5`, `socks5h`, `http`, `https` и непустой host; значение прокси и его userinfo никогда не логируются и маскируются в ошибках (в логах только `proxy=on/off`). Если поле `*_file` непустое, файл должен существовать (иначе ошибка конфига); пример в `deploy/` по умолчанию без файлов секретов.
 
 CLI-флаги перекрывают env; env-значения (`PONIFY_TOKEN`, `PONIFY_SERVER`, `PONIFY_SNAPSHOT`, `PONIFY_LIBRARY`, `PONIFY_INCOMING`, `PONIFY_STATE`) читаются только после успешного разбора флагов и не подставляются значениями по умолчанию, поэтому `-h`/ошибка неизвестного флага не печатают секреты. `max_size_bytes` — общий лимит размера файла для всех исполнителей (http, torrent, slskd).
 
@@ -160,8 +166,13 @@ slskd: обязательны `api_key` либо пара `username`/`password` 
   "artists": ["LILDRUGHILL"],
   "album": "glow",
   "album_artist": "LILDRUGHILL",
+  "release_date": "2021-08-13",
   "duration_ms": 125434,
   "track_no": 1,
+  "disc_no": 1,
+  "label": "LILDRUGHILL",
+  "artwork_url": "https://cdn-images.dzcdn.net/images/cover/.../500x500.jpg",
+  "lyrics": "[00:01.00]Текст песни\n...",
   "path": "LILDRUGHILL/glow/01 - Но уже.flac",
   "format": "flac",
   "size_bytes": 32123456,
@@ -177,6 +188,9 @@ slskd: обязательны `api_key` либо пара `username`/`password` 
 ```
 
 - `deleted: true` — трек игнорируется.
+- `artwork_url` — необязательный URL обложки (HTTPS; HTTP допускается только для localhost/127.0.0.1 в тестах). Скачивается с ограничением `tagging.cover_max_bytes`, проверкой `Content-Type` (`image/jpeg`, `image/png`, `image/webp`) и HTTP 200; ошибка загрузки только логируется Warn, теги пишутся без обложки.
+- `lyrics` — необязательный текст песни (до 65536 байт), пишется в контейнер (Vorbis `LYRICS` для FLAC/Opus, ID3 `TXXX:USLT` для MP3); сам текст не логируется.
+- `label`/`release_date`/`disc_no` пишутся в теги (MP3: `TPUB`/`TDRC`/`TPOS`); `artists` склеиваются через `", "`, `album_artist` по умолчанию — первый артист.
 - `--only <ISRC|ID>` сравнивает `isrc`, `id` и `trk_<ISRC>` без учёта регистра.
 - Если `path` пуст, путь выводится после проверки из метаданных и фактического формата: `<album_artist|artists>/<album>/<NN - ><title>.<ext>` (Unicode сохраняется, запрещённые символы заменяются на `_`).
 - `path` из манифеста валидируется: только POSIX-относительный, без `..`, `\`, абсолютных путей и NUL; иначе попытка загрузки заканчивается ошибкой (в библиотеку ничего не пишется).
@@ -242,13 +256,20 @@ yt-dlp -x --audio-format opus --audio-quality 0 -f bestaudio/best \
 6. для FLAC — `flac -t <file>`; для всех — полное декодирование `ffmpeg -v error -i <file> -f null -`;
 7. считается фактический `sha256` и размер, признак `lossy` (lossless: flac/alac/wav/ape/wavpack/aiff; для YouTube/SoundCloud всегда `lossy=true`; если рецепт обещает lossless, а кодек lossy — отказ; если `format` пуст, а `track.source.quality` обещает lossless, то fallback на lossy-альтернативу отклоняется `ManualError` → следующий рецепт/`needs_manual`).
 
+**Запись тегов и обложки** (после успешной проверки, до импорта; `tagging.enabled=false` — пропуск):
+
+1. Метаданные из манифеста (`title`, `artist`, `album`, `album_artist`, `track`, `disc`, `date`, `label`, ISRC, `lyrics`) передаются в `ffmpeg` через временный файл `ffmetadata` (`-f ffmetadata -i ... -map_metadata N`), что безопасно для многострочного текста и спецсимволов и не упирается в лимит argv. Для MP3 ISRC пишется и стандартным `TSRC`, и `TXXX:ISRC`; `label` — `publisher` (TPUB). Для FLAC/Opus — Vorbis-комментарий `ISRC`/`LABEL`/`LYRICS`.
+2. Обложка (если `artwork_url` задан) скачивается в временный файл рядом с аудио и удаляется после. FLAC/MP3 получают поток `attached_pic` (`-map 1:v:0 -disposition:v:0 attached_pic -metadata:s:v:0 comment=Cover (front)` — front cover, APIC type 3), Opus/Ogg — `METADATA_BLOCK_PICTURE` в Vorbis-комментарии (Ogg-муксер ffmpeg не принимает отдельный `attached_pic`-поток); структура блока собирается в Go (тип 3 — front cover, MIME, размеры изображения, данные).
+3. `ffmpeg` пишет во временный файл `.<name>.ponify-tmp-*.<ext>` в том же каталоге, затем файл `fsync`-ится, получает атомарный `rename` поверх оригинала и синхронизацию каталога. Ошибка/таймаут `ffmpeg` или загрузки обложки не отменяет импорт: пишется Warn, импортируется исходный (или протегированный без обложки) файл.
+4. После успешного тегирования пересчитываются `size_bytes`/`sha256` импортируемого файла; исходный `sha256`/`size_bytes` манифеста сохраняются в state (`manifest_sha256`/`manifest_size_bytes`), чтобы повторный проход не перекачивал протегированный файл, у которого хеш/размер изменились. Событие `теги записаны` с `has_cover`, `cover_bytes`, `cover_mime`, `lyrics`, `label`, `duration_ms` пишется только в slog-лог tagwriter (сам текст lyrics не логируется); в `state.Record` этих полей нет — state хранит фактические `sha256`/`size_bytes` и манифестные `manifest_sha256`/`manifest_size_bytes`.
+
 Импорт: `incoming`/workdir → `library/<path>`; путь проверяется на выход за библиотеку и на символические ссылки в существующих компонентах; `mkdir -p` каталога, `rename` в пределах ФС; при `EXDEV` — копия в `.import-*.tmp` рядом с целью, `fsync`, `rename`, затем удаление исходника; старые `.import-*.tmp` (>1 ч) подчищаются. Перезапись существующего файла атомарна. После импорта проверяется размер, в state пишутся путь, sha256, размер, mtime, кодек/параметры/длительность, `source_type`, `done_at`. Падение между rename и записью state безопасно: следующий проход увидит файл в библиотеке по `path`/`sha256`/длительности и отметит `done`.
 
 **Локальная проверка наличия** (каждый проход):
 
 - путь — `track.path` (или `imported_path` из state, если `path` пуст);
-- быстрый путь: state `done`, файл существует, совпадают размер и mtime, а `sha256` и `size_bytes` манифеста (если заданы) совпадают с сохранёнными;
-- иначе — полная проверка: `size_bytes` (если задан), `sha256` (если задан в манифесте), `ffprobe` длительность ±допуск и формат; при отсутствии `ffprobe` в PATH проверка длительности пропускается;
+- быстрый путь: state `done`, файл существует, совпадают размер и mtime, а `sha256` и `size_bytes` манифеста (если заданы) раздельно совпадают с фактическими `sha256`/`size_bytes` записи либо с `manifest_sha256`/`manifest_size_bytes` (протегированный файл);
+- иначе — полная проверка: `size_bytes` (если задан), `sha256` (если задан в манифесте), `ffprobe` длительность ±допуск и формат; при отсутствии `ffprobe` в PATH проверка длительности пропускается. Сверка с `manifest_sha256`/`manifest_size_bytes` в медленном пути разрешена только если фактические `sha256`/размер файла всё ещё совпадают с `sha256`/`size_bytes` записи state (то есть файл не изменён); каждое поле манифеста сверяется отдельно, совпадение размера не подменяет проверку sha и наоборот;
 - подходящий локальный файл помечается `done` в state (удобно после ручного импорта); несовпадение → трек возвращается в очередь.
 
 ### Очередь, статусы и ретраи
@@ -334,6 +355,7 @@ journalctl --user -u ponify-fetcher.service -f
 - `internal/state` — атомарная запись, повторное открытие, `flock`-конфликт, битый файл;
 - `internal/importer` — rename, перезапись, EXDEV-fallback, path traversal, проверка размера;
 - `internal/verify` — фейковые `ffprobe`/`ffmpeg`/`flac` в PATH: успешный FLAC, границы ±3000 мс, несоответствие формата/sha, падение `flac -t`/`ffmpeg`, таймаут;
+- `internal/tagwriter` — фейковый `ffmpeg` (аргументы, ffmetadata, атомарная замена/очистка tmp, ошибка/таймаут не портит оригинал), скачивание обложки через `httptest` (jpeg/png, 404, не-картинка, лимит байт, недопустимый URL, таймаут), Opus `METADATA_BLOCK_PICTURE` vs FLAC/MP3 `attached_pic`, экранирование многострочного `lyrics`; реальный smoke-тест с настоящими `ffmpeg`/`ffprobe` (FLAC/Opus/MP3: теги, обложка attached_pic, ISRC, lyrics; пропускается, если утилит нет в PATH);
 - `internal/qbit` — `httptest`-мок qBittorrent: логин/cookie, add запущенным (`paused=false`/`stopped=false`), files, filePrio, start/stop/delete, повторный логин после 403, отсутствие пароля/cookie в логах и ошибках;
 - `internal/executors` — выбор файлов торрента по именам/подстрокам/glob/regex/названию; полный цикл торрента с моком qBittorrent (add running → ожидание filelist → stop → filePrio → start, отложенный filelist, таймаут метаданных → stop/delete только добавленного, асинхронное появление хеша `.torrent`-URL через `ListHashes`, таймаут/ошибка/неоднозначность поиска хеша, повторный `Fetch` без дублирующего `add`, `Cleanup`/`RestoreHash` по запомненному хешу, завершённый существующий без файла/с priority 0, ожидание `error`/`missingFiles` в `waitStopped`, cleanup: stop при `delete_after_import=false` / delete с файлами при `true`, распознавание состояний 4.x/5.x); yt-dlp фейковый скрипт (youtube и soundcloud: аргументы, `--proxy` до `--`, качество из рецепта, scsearch, ошибки с маскировкой прокси/секретов, таймаут, запрет lossless включая `wave`); slskd `httptest`-мок (поиск, ожидание ответов с изменением содержимого/таймаутом/отменой контекста, выбор peer/remote_path/длительности/качества, приоритет `findDownloaded` по размеру/peer/свежести, трансфер, manual-режим, обязательность авторизации, кэш токена и 401, таймауты запросов); http (Range-резюм 206, игнор Range 200, 416, 500, лимит размера, таймаут с сохранением `.part`);
 - `internal/engine` — сквозные сценарии с фейковыми утилитами: http → проверка → атомарный импорт → `done`, идемпотентность/повторная докачка после удаления, dry-run без побочных эффектов, backoff/attempts/failed-циклы, fallback рецептов (включая manual → alt), ошибка проверки, Cleanup после успешного Fetch при ошибке Verify/Import (retry/alt/исчерпание), повтор очистки по сохранённому хешу и восстановление хеша после рестарта, YouTube/SoundCloud lossy=true/запрет lossless и fallback, отсутствие секрета прокси в LastError/state/логах, локальное наличие по sha/размеру/длительности, `--limit`/`--only`, path traversal, вывод пути, очистка workdir, отсутствие секретов в логах/state, отмена контекста; `cmd` — env-секреты не попадают в usage, dry-run не создаёт каталоги/state/.lock.
@@ -341,6 +363,7 @@ journalctl --user -u ponify-fetcher.service -f
 ## Компромиссы и что не проверено вживую
 
 - **Состояние — JSON + `flock`, а не SQLite**: очередь маленькая (тысячи записей), JSON проще, атомарен и без внешних зависимостей/сборки C; минус — полная перезапись файла на каждое изменение статуса (для 1745 треков это единицы МБ, приемлемо) и отсутствие истории переходов.
+- **Теги и обложка**: реальный smoke покрывает FLAC/Opus/MP3; для прочих контейнеров (m4a/wav/...) попытка тегирования выполняется тем же путём, при ошибке `ffmpeg` импорт не блокируется (Warn). Для Opus обложка хранится в `METADATA_BLOCK_PICTURE` (ffprobe показывает её как `attached_pic`-поток, но `format_tags` у Ogg пуст — теги лежат в `stream_tags` аудиопотока). Скачивание обложки идёт без bearer-токена и без прокси-настроек (обычный `net/http`), только HTTPS (HTTP — для localhost в тестах).
 - **Фетчер не пишет манифест/ops**: он пишет только свой state и файлы; интеграция с op-log (`add/update` с `path/sha256/size`) остаётся синк-клиенту. Поэтому `sha256`/`format` в манифесте должны соответствовать ожидаемому результату: при заданном `sha256` верификация строго требует совпадения (`verify.ignore_manifest_sha256` отключает), при заданном `format` — совпадения формата. Для lossy-fallback (YouTube/Soulseek при `format: flac`) это осознанно приводит к ошибке/`needs_manual`, а не к тихой подмене качества.
 - **qBittorrent**: API проверен только на httptest-моке; реальный qBittorrent 5.2.4 не запускался — живая проверка 5.2.4 обязательна. Новый торрент добавляется запущенным (`paused=false`, `stopped=false`), filelist ждётся опросом `Files`/`Info` до `qbt.metadata_timeout`, затем `stop` с ожиданием `paused*`/`stopped*` (4.x/5.x), `filePrio` и `start`; завершение ждётся по прогрессу выбранного файла; при `delete_after_import=false` выполняется `stop` (seeding off). Для `.torrent`-URL без `infohash` `ListHashes` опрашивается до `metadata_timeout` в ожидании ровно одного нового хеша (несколько новых — ошибка неоднозначности, чужие не удаляются); если хеш так и не найден из-за ошибки/таймаута, остановить/удалить конкретный торрент невозможно — ошибка логируется. Хеш сохраняется в state и восстанавливается после рестарта; `Cleanup` вызывается и на ошибках Verify/Import после Fetch, а его ошибка сохраняется в `cleanup_hash` и повторяется на следующем проходе (если очистка не удалась и хеш неизвестен, повтор возможен только со следующим Fetch/очисткой). Возможные отличия: формат `id` в `filePrio` (`|` — по докам Web API v2), `save_path` в `info` для single-file торрентов, необходимость `Referer`/CSRF (передаётся).
 - **slskd**: эндпоинты `/api/v0/searches`, `/responses`, `/transfers/downloads/{peer}` и формат состояния трансфера (`Completed, Succeeded` и т.п.) реализованы по документации/типичным ответам slskd и проверены на httptest-моке; живой slskd не поднимался. Расположение готового файла в `slskd.downloads_dir` ищется по basename (и размеру), а не по внутренней раскладке slskd — при конфликте одинаковых имён выбирается самый свежий/с нужным размером. Авторизация `POST /api/v0/session` кэширует токен до 401, таймауты запросов покрыты тестами на моках.

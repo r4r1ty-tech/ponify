@@ -1,8 +1,8 @@
 # Ponify sync protocol (`ponify-syncd` v1/v2)
 
-Дата: 2026-12-29 (статус v2 обновлён 2026-12-30). Источник истины по манифесту медиатеки — сервер `ponify-syncd` (Go + SQLite). Аудио на сервере не хранится: только журнал операций (`ops`) и материализованный из него снимок.
+Дата: 2026-12-29 (статус v2/artwork/lyrics обновлён 2026-12-30). Источник истины по манифесту медиатеки — сервер `ponify-syncd` (Go + SQLite). Аудио на сервере не хранится: только журнал операций (`ops`) и материализованный из него снимок.
 
-Версия сервера `0.2.0` реализует протокол **v2** (`protocol: 2`, feature `album_completion`); все v1-запросы и ответы совместимы. Детали v2 — §10.
+Версия сервера `0.3.0` реализует протокол **v2** (`protocol: 2`, features `["album_completion","artwork","lyrics"]`); все v1-запросы и ответы совместимы. Детали v2 — §10 (album_completion) и §11 (artwork_url, lyrics).
 
 Связанные документы: `ARCHITECTURE.md` (разделы 4, 8.4), `docs/protocol-test-vectors.json` (тест-векторы v1), `docs/protocol-test-vectors-v2.json` (тест-векторы v2), `server/README.md` (сборка/деплой/CLI), `docs/API.md` (API `ponify-syncd`), `docs/CLIENTS.md` (клиенты Android/Linux).
 
@@ -50,6 +50,8 @@
 | `added_at` | string\|null | RFC3339 (в каталоге без миллисекунд) |
 | `aliases` | alias[] | см. ниже; слияние по `spotify_uri` |
 | `album_completion` | object\|null | протокол v2 (§10): `{album, album_artist, complete, expected_total, expected_track_ids}`; `null` — не задано/очищено; всегда присутствует в снимке |
+| `artwork_url` | string\|null | протокол v2/features `artwork` (§11): URL обложки (`http`/`https`, ≤2048 байт, без userinfo); `null` — не задано/очищено; всегда присутствует в снимке |
+| `lyrics` | string\|null | протокол v2/features `lyrics` (§11): текст песни (UTF-8 ≤65536 байт, управляющие символы кроме `\n`/`\r`/`\t` запрещены); `null` — не задано/очищено; всегда присутствует в снимке |
 | `deleted` | bool | tombstone |
 | `deleted_at` | string\|null | HLC-время удаления |
 | `updated_at` | string | `ts` операции с максимальным `(ts, device_id, op_id)` по треку |
@@ -103,9 +105,9 @@ Alias:
 | `delete` | `{"deleted":true}` или `{"deleted":true,"deleted_at":"...Z"}` | Tombstone: `deleted=true`, `deleted_at` = указанный или `ts` операции. `deleted` обязан быть `true`. |
 | `restore` | `{"restore":true}` | Снимает tombstone: `deleted=false`, `deleted_at=null`. |
 
-Допустимые поля `add`/`update`: все поля модели трека, кроме `id`, `deleted`, `deleted_at`, `updated_at`, `updated_by`. Неизвестные поля и ключи в `set`/алиасах/операции отклоняются `400 invalid_op`/`invalid_json`. Значения `null` допускаются для `top_rank`, nullable-полей alias и (протокол v2) для поля `album_completion` (очистка); остальные типы проверяются строго.
+Допустимые поля `add`/`update`: все поля модели трека, кроме `id`, `deleted`, `deleted_at`, `updated_at`, `updated_by`. Неизвестные поля и ключи в `set`/алиасах/операции отклоняются `400 invalid_op`/`invalid_json`. Значения `null` допускаются для `top_rank`, nullable-полей alias и (протокол v2) для полей `album_completion`, `artwork_url`, `lyrics` (очистка по LWW); остальные типы проверяются строго.
 
-Канонизация при сохранении: `contexts` сортируются и дедуплицируются; `aliases` — дубли по `spotify_uri` сливаются по правилу из §3 (поздние не-null скаляры и непустые `artists` побеждают, `contexts` — union+sort), итоговый массив сортируется по `spotify_uri`; `alt_sources` дедуплицируются и сортируются по каноническому JSON; `album_completion.expected_track_ids` (v2) сортируются и дедуплицируются, ключи объекта идут в фиксированном порядке `album`, `album_artist`, `complete`, `expected_total`, `expected_track_ids`. `set` в ответах `GET /v1/ops` — в каноническом виде.
+Канонизация при сохранении: `contexts` сортируются и дедуплицируются; `aliases` — дубли по `spotify_uri` сливаются по правилу из §3 (поздние не-null скаляры и непустые `artists` побеждают, `contexts` — union+sort), итоговый массив сортируется по `spotify_uri`; `alt_sources` дедуплицируются и сортируются по каноническому JSON; `album_completion.expected_track_ids` (v2) сортируются и дедуплицируются, ключи объекта идут в фиксированном порядке `album`, `album_artist`, `complete`, `expected_total`, `expected_track_ids`; `artwork_url` и `lyrics` сохраняются как есть (без переписывания URL/текста). `set` в ответах `GET /v1/ops` — в каноническом виде.
 
 ## 5. Редьюсер и разрешение конфликтов
 
@@ -115,6 +117,7 @@ Alias:
 - `add` пишет переданные поля, а также `deleted=false` и `deleted_at=null` со своей тройкой. `restore` пишет `deleted=false`, `deleted_at=null`. `delete` пишет `deleted=true` и `deleted_at` (указанный или `ts`).
 - `aliases` сливаются: ключ — `spotify_uri`. Дубликаты внутри одной операции сначала сливаются по правилу из раздела 3; между операциями скалярные поля алиаса (`spotify_track_id`, `title`, `artists`, `album`, `duration_ms`, `top_rank`) обновляются по той же тройке; отсутствующее/`null` значение не затирает существующее; `contexts` объединяются (union) и сортируются. Итоговый список алиасов сортируется по `spotify_uri`.
 - `alt_sources` объединяются как множество по каноническому JSON и сортируются по нему; дубликаты схлопываются.
+- `artwork_url` и `lyrics` — обычные скалярные LWW-поля по тройке `(ts, device_id, op_id)`: новое значение (строка или `null`) перекрывает старое, `null` очищает поле; `delete`/`restore` их не трогают.
 - `updated_at` = `ts` максимальной тройки среди всех операций трека, `updated_by` = `device_id` этой тройки.
 - Снимок: `tracks` отсортированы по `id`; `seq` — максимальный `seq` операций (0, если журнал пуст). Снимок включает все состояния (включая tombstone) на уровне редьюсера; HTTP `GET /v1/snapshot` по умолчанию отфильтровывает `deleted=true` (см. `include_deleted`).
 
@@ -163,10 +166,10 @@ Alias:
 ### 6.1. `GET /healthz` (без авторизации)
 
 ```json
-{"status":"ok","version":"0.2.0","max_seq":1745,"protocol":2,"features":["album_completion"]}
+{"status":"ok","version":"0.3.0","max_seq":1745,"protocol":2,"features":["album_completion","artwork","lyrics"]}
 ```
 
-`protocol` — целая версия протокола (у v1 поля нет; клиент трактует отсутствие как `1`). `features` — массив возможностей (`album_completion`). Клиент обязан проверять `protocol >= 2` / наличие feature до отправки v2-полей.
+`protocol` — целая версия протокола (у v1 поля нет; клиент трактует отсутствие как `1`). `features` — массив возможностей (`album_completion`, `artwork`, `lyrics`); `artwork` и `lyrics` — независимые features, старый gating по `protocol >= 2` для `album_completion` сохранён. Клиент обязан проверять `protocol >= 2` и/или наличие соответствующей feature до отправки v2/расширенных полей.
 
 ### 6.2. `GET /v1/time` (без авторизации)
 
@@ -261,12 +264,12 @@ In-memory token bucket (без внешних зависимостей), два 
 - `device_id = "catalog"`, `track_id = row.id`;
 - `op_id = "catalog:<track_id>:<sha256(canonical set)[:16]>"` — детерминированный; повторный импорт неизменённого каталога даёт `duplicates: 1745, accepted: 0`;
 - `ts` — единый для всего импорта `max(now_utc, max(ts прошлых catalog-операций) + 1 ms)` без клампа; монотонен относительно прошлых `catalog`-операций, поэтому при изменённой строке новый `op_id` и этот `ts` больше прошлой catalog-операции по `ts`. Если прошлые catalog-операции были в будущем (legacy), импорт логирует `catalog_last_ts_future` и сохраняет `last+1ms`; окно `MaxFutureSkew` к импорту не применяется (только к HTTP `POST /v1/ops`);
-- маппинг: `isrc,title,artists,album,release_date,duration_ms,label,added_at,contexts,top_rank` → одноимённые поля; `spotify_track_id` и `spotify_uri` → `ids`; `aliases[]` (элементы `track_uri/spotify_track_id/title/artists/album/duration_ms/context`) → канонические `aliases[]` с `spotify_uri` и `contexts:[context]`;
+- маппинг: `isrc,title,artists,album,release_date,duration_ms,label,added_at,contexts,top_rank` → одноимённые поля; `spotify_track_id` и `spotify_uri` → `ids`; `aliases[]` (элементы `track_uri/spotify_track_id/title/artists/album/duration_ms/context`) → канонические `aliases[]` с `spotify_uri` и `contexts:[context]`; необязательные `artwork_url` (null или валидный http(s) URL) и `lyrics` (строка ≤65536 байт или null) валидируются; в `add` попадает только non-null значение (null/отсутствие опускаются);
 - ошибки валидации содержат номер строки, `track_id` и имя поля (`line N (trk_...): field ...`); строка с двумя JSON-объектами отклоняется (`trailing data`).
 
 Фактическое покрытие `catalog.jsonl` (проверено импортом): 1745 треков, 1745 уникальных ISRC, 168 записей `aliases` у 151 трека, 99 `top_rank`, контексты `liked` 1743 и `top2026` 99. Исходный CSV: 1913 строк (1814 строк Liked + 99 Top), 1745 уникальных ISRC, 70 CSV-групп дублей (71 лишняя строка в лайках); в готовом `catalog.jsonl` дубли уже свёрнуты в `aliases` и `contexts` — 168 записей `aliases` у 151 трека.
 
-`import-catalog` остаётся строго v1: поля `album_artist`, `track_no`, `disc_no`, `path`, `format`, `size_bytes`, `sha256`, `source`, `alt_sources`, `album_completion` и `trk_<ULID>` отклоняются (ошибка с номером строки). Для v2-данных — команда `import-album-completion`.
+`import-catalog` остаётся строго v1, но с 0.3.0 принимает необязательные `artwork_url` и `lyrics` (см. §11): поля `album_artist`, `track_no`, `disc_no`, `path`, `format`, `size_bytes`, `sha256`, `source`, `alt_sources`, `album_completion` и `trk_<ULID>` по-прежнему отклоняются (ошибка с номером строки). Для v2-данных — команда `import-album-completion`.
 
 ### 7.1. Импорт album completion (`import-album-completion`)
 
@@ -336,12 +339,12 @@ curl -s -X POST "$BASE/v1/ops" -H "Authorization: Bearer $TOKEN" \
 
 Структурные JSON-строки в `stderr` (journald). На каждый HTTP-запрос: `msg:"http_request"`, `method`, `path`, `status`, `duration_ms`, `device_id`, `client_ip`, `req_bytes`, `resp_bytes`; без заголовков авторизации, токенов и тел запросов. Rate limit: `msg:"rate_limited"` (`scope`, `client_ip`, `device_id`, `retry_after_s`). События жизненного цикла: `server_started`, `server_stopping`, `server_stopped`, `token_issued`, `token_revoked`, `catalog_imported`, `album_completion_imported`, `backup_created`, `catalog_last_ts_future`.
 
-## 10. Протокол v2: `album_completion` (реализовано в `ponify-syncd` 0.2.0; ACCEPT)
+## 10. Протокол v2: `album_completion` (реализовано в `ponify-syncd` 0.2.0; ACCEPT; в 0.3.0 сохранено)
 
 Статус: **реализовано на сервере (T2 v2 / `import-album-completion`, версия 0.2.0) — ACCEPT**. Клиентская часть (Android/Linux: `data/spotik/` и prod `spotik-core`) реализована; контракт совместимости ниже сохраняется.
 
 **Реализованные решения сервера v2.**
-- Константы протокола: `ProtocolVersion = 2`, `ProtocolFeatures = ["album_completion"]` (`server/internal/protocol/types.go`); `GET /healthz` отдаёт `"protocol": 2` и `"features": ["album_completion"]` (см. §6.1).
+- Константы протокола: `ProtocolVersion = 2`, `ProtocolFeatures = ["album_completion","artwork","lyrics"]` (`server/internal/protocol/types.go`, в 0.3.0 добавлены `artwork`/`lyrics`); `GET /healthz` отдаёт `"protocol": 2` и `"features": ["album_completion","artwork","lyrics"]` (см. §6.1).
 - Модель: `Track.AlbumCompletion *AlbumCompletion` с тегом `json:"album_completion"` — поле **всегда присутствует** в снимке (`null`, если не задано). Структура `AlbumCompletion` имеет фиксированный порядок JSON-ключей `album`, `album_artist`, `complete`, `expected_total`, `expected_track_ids`.
 - Валидация объекта `album_completion` (в `add`/`update` HTTP `POST /v1/ops` и при импорте): объект содержит **ровно 5 обязательных ключей**; неизвестные/отсутствующие ключи и неверные типы → `invalid_op`. `album` — непустая строка ≤1024 байт UTF-8 без NUL в NFC; `album_artist` — `null` или непустая строка ≤1024 байт UTF-8 без NUL в NFC (пустая строка отвергается); `complete` — строго bool; `expected_total` — целое 1..500; `expected_track_ids` — массив валидных `track_id` (не более 500 элементов), при парсинге сортируется и дедуплицируется, после чего `len == expected_total`, иначе `invalid_op`. На уровне поля `album_completion` допустим `null` (очистка).
 - LWW: `album_completion` участвует в редьюсере как единый скаляр через существующий per-field механизм `(ts, device_id, op_id)`; новый объект заменяет старый целиком, `null` перекрывает объект по LWW (старый `null` не затирает новый объект). `delete`/`restore` поле не трогают; `add`/`update` с `album_completion` валидны в v2-сервере. `updated_at`/`updated_by` — как обычно.
@@ -372,3 +375,37 @@ curl -s -X POST "$BASE/v1/ops" -H "Authorization: Bearer $TOKEN" \
 - **Группировка:** если у трека есть `album_completion` (v2) — ключ `(album_completion.album_artist ?: track.artists[0], album_completion.album)` (сборники не ломаются из-за разных `artists[0]`); иначе (v1/старые треки) — `(track.album_artist ?: track.artists[0], track.album)`; на v1 это приблизительно (сборник с разными `artists[0]` может разбиться на несколько групп — ограничение fallback). В список входят альбомы с `contexts` = `liked` и альбомы с `album_completion.complete == true` / `contexts` = `album_complete`.
 - В v2 полнота = `expected_track_ids` из `album_completion`; на сервере v1 — только эвристика по уже импортированным трекам (`contexts` = `album_complete`/локальная таблица), бейдж `expected_total` не показывается; не-лайкнутые треки полных альбомов на v1 отсутствуют в манифесте.
 - «Докачать альбом» перебирает все треки альбома из `spotik_tracks`: уже есть локальный файл → пропуск; есть `source`/`alt_sources` поддерживаемого типа (`http`/`youtube`/`torrent`) → `wanted.state=pending` → `SpotikDownloadWorker`; рецептов нет или тип только `soulseek`/неизвестный → `wanted.state=needs_manual` с причиной `no_source_recipe` (кнопка не уходит в бесконечный retry, показывает «нет рецепта / ручной разбор»); трек из `expected_track_ids` отсутствует в `spotik_tracks` → показать «нет в манифесте» (клиент не создаёт `add` сам — трек должен быть импортирован пайплайном сидирования `import-album-completion`); на старом сервере v1 такие треки не качаются (`needs_manual`/«нет в манифесте»).
+
+
+## 11. Протокол v2: `artwork_url` и `lyrics` (реализовано в `ponify-syncd` 0.3.0)
+
+Статус: **реализовано на сервере (ponify-syncd 0.3.0)**. `protocol` остаётся `2`; в `/healthz` добавлены features `artwork` и `lyrics`:
+`{"status":"ok","version":"0.3.0","max_seq":N,"protocol":2,"features":["album_completion","artwork","lyrics"]}`.
+Старый gating сохранён: `album_completion` требует `protocol >= 2`; `artwork_url` и `lyrics` — соответствующих features (`artwork`, `lyrics`). Клиенты обязаны игнорировать неизвестные поля в ответах; v1-клиенты совместимы.
+
+### 11.1. `artwork_url`
+
+- Тип: `string | null`, JSON-имя `artwork_url`, nullable, в снимке присутствует всегда (`"artwork_url": null`, если не задано/очищено).
+- Валидация (`validateField`): допустим `null` (очистка) или строка ≤2048 байт валидного UTF-8; запрещены NUL и управляющие символы, пробелы по краям и внутри URL; URL абсолютный, схема только `http` или `https` (регистр схемы — строчный), непустой host, **userinfo (логин/пароль) запрещён**; относительные URL и `ftp://` отклоняются `400 invalid_op` (в импорте — ошибка строки с полем `artwork_url`).
+- Канонизация: сохраняется **как есть** (URL не переписывается и не нормализуется).
+- LWW: обычное скалярное поле, участвует в per-field LWW по тройке `(ts, device_id, op_id)`; `null` очищает поле по LWW (более поздний `null` перекрывает старую строку, старый `null` не затирает новую строку); `delete`/`restore` поле не трогают; допустимо в `add` и `update`.
+- `import-catalog`: необязательное поле `artwork_url` (null или валидный URL); в `add` включается только non-null значение; `null` и отсутствие поля опускаются (состояние `add` не меняется). Прочие ограничения v1 не ослаблены.
+- `import-album-completion`: валидируется тем же `validateField` (как обычное поле модели). `tools/fetch_artwork.py` обогащает `catalog.jsonl` полем `artwork_url` (Deezer `cover_big` 500×500 с fallback `cover_xl/medium/small`, иначе iTunes Search `artworkUrl100`→`600x600bb`; кеш `sources/work/artwork_cache.json`; существующие non-null значения не перезаписываются). `tools/build_manifest.py` переносит non-null `artwork_url` в `manifest-snapshot.jsonl` и `add` payload `initial-ops`.
+
+Пример:
+```json
+"artwork_url": "https://cdn-images.dzcdn.net/images/cover/9db8108d0e7477ed2861d79c24736076/500x500-000000-80-0-0.jpg"
+```
+
+### 11.2. `lyrics`
+
+- Тип: `string | null`, JSON-имя `lyrics`, nullable, в снимке присутствует всегда (`"lyrics": null`, если не задано/очищено).
+- Валидация: допустим `null` (очистка) или строка валидного UTF-8 ≤ **65536 байт** (64 KiB); запрещены NUL (`\u0000`) и управляющие символы, **кроме** `\n`, `\r`, `\t`; нестроковые значения отклоняются `400 invalid_op`. Пустая строка `""` допустима и сохраняется как пустая строка (отличается от `null` в LWW; для очистки используйте `null`).
+- Канонизация: сохраняется **как есть** (без trim/нормализации окончаний строк; переводы строк не меняются).
+- LWW: обычное скалярное поле по тройке `(ts, device_id, op_id)`; `null` очищает по LWW; `delete`/`restore` поле не трогают; допустимо в `add`/`update`.
+- `import-catalog`: необязательное поле `lyrics` (строка или null), валидируется; в `add` включается только non-null значение (при `null` или отсутствии поле опускается). `import-album-completion`: валидируется тем же `validateField`. `tools/fetch_lyrics.py` (LRCLIB) обогащает `catalog.jsonl` полем `lyrics`; `tools/build_manifest.py` переносит non-null `lyrics` в `manifest-snapshot.jsonl` и `add` payload `initial-ops`.
+
+Пример:
+```json
+"lyrics": "[Куплет]\nНе полночь, но уже голая\n..."
+```

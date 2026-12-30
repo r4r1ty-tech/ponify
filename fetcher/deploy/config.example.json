@@ -39,6 +39,12 @@
     "timeout": "5m",
     "ignore_manifest_sha256": false
   },
+  "tagging": {
+    "enabled": true,
+    "ffmpeg": "ffmpeg",
+    "cover_max_bytes": 5242880,
+    "timeout": "60s"
+  },
   "retry": {
     "max_attempts": 3,
     "base_delay": "1m",

@@ -303,9 +303,9 @@ func TestServeOptionsRateLimitsAndTrustedProxies(t *testing.T) {
 	}
 }
 
-func TestVersion020(t *testing.T) {
-	if version != "0.2.0" {
-		t.Fatalf("version=%q, want 0.2.0", version)
+func TestVersion030(t *testing.T) {
+	if version != "0.3.0" {
+		t.Fatalf("version=%q, want 0.3.0", version)
 	}
 }
 

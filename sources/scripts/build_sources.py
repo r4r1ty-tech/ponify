@@ -316,22 +316,45 @@ def main():
                 "found": True, "needs_account": False, "search_only": False,
             })
 
-        # 1b) проверенные торренты RuTracker/NNM-Club (файл-лист из .torrent)
+        # 1b) проверенные торренты RuTracker/NNM-Club/apibay (файл-лист из .torrent)
+        # и прямые http-файлы archive.org (type=http, без infohash/magnet).
         tracker_cands = tr_matches.get(isrc) or []
         for c in tracker_cands:
-            cands.append({
-                "type": "torrent", "provider": c.get("provider"), "tracker": c.get("tracker"),
-                "infohash": c["infohash"], "magnet": c["magnet"], "name": c.get("name"),
-                "files": c["files"], "quality": c["quality"], "lossless": c["lossless"],
-                "seeders": c.get("seeders"), "leechers": c.get("leechers"), "size_b": c.get("size_b"),
-                "match_type": c.get("match_type"), "album_match": c.get("album_match"),
-                "bitrate_kbps_est": c.get("bitrate_kbps_est"),
-                "ambiguous_in_release": c.get("ambiguous_in_release"),
-                "topic_id": c.get("topic_id"), "attach_id": c.get("attach_id"), "url": c.get("url"),
-                "tracker_verified": True,
-                "trust": c["trust"], "confidence": c["confidence"],
-                "found": True, "needs_account": False, "search_only": False,
-            })
+            ctype = c.get("type") or "torrent"
+            if ctype == "http":
+                file_url = c.get("file_url")
+                cands.append({
+                    "type": "http", "provider": c.get("provider"), "tracker": c.get("tracker"),
+                    "identifier": c.get("identifier"),
+                    "url": file_url or c.get("url"), "details_url": c.get("url"),
+                    "file_url": file_url, "download_urls": c.get("download_urls") or ([file_url] if file_url else []),
+                    "name": c.get("name"), "files": c.get("files") or [],
+                    "file_size_b": c.get("file_size_b"), "size_b": c.get("size_b"),
+                    "item_total_size_b": c.get("item_total_size_b"),
+                    "files_total": c.get("files_total"), "files_lossless": c.get("files_lossless"),
+                    "format": c.get("format"), "quality": c.get("quality"), "lossless": c.get("lossless"),
+                    "bitrate_kbps_est": c.get("bitrate_kbps_est"),
+                    "duration_s": c.get("duration_s"), "duration_delta_ms": c.get("duration_delta_ms"),
+                    "match_type": c.get("match_type"), "album_match": c.get("album_match"),
+                    "ambiguous_in_release": c.get("ambiguous_in_release"),
+                    "source_verified": True,
+                    "trust": c.get("trust"), "confidence": c.get("confidence"),
+                    "found": True, "needs_account": False, "search_only": False,
+                })
+            else:
+                cands.append({
+                    "type": ctype, "provider": c.get("provider"), "tracker": c.get("tracker"),
+                    "infohash": c.get("infohash"), "magnet": c.get("magnet"), "name": c.get("name"),
+                    "files": c.get("files"), "quality": c.get("quality"), "lossless": c.get("lossless"),
+                    "seeders": c.get("seeders"), "leechers": c.get("leechers"), "size_b": c.get("size_b"),
+                    "match_type": c.get("match_type"), "album_match": c.get("album_match"),
+                    "bitrate_kbps_est": c.get("bitrate_kbps_est"),
+                    "ambiguous_in_release": c.get("ambiguous_in_release"),
+                    "topic_id": c.get("topic_id"), "attach_id": c.get("attach_id"), "url": c.get("url"),
+                    "tracker_verified": True,
+                    "trust": c.get("trust"), "confidence": c.get("confidence"),
+                    "found": True, "needs_account": False, "search_only": False,
+                })
 
         # 2) подтверждённые темы RuTracker (Kunteynir / Pasha Technique)
         # Если для трека есть проверенный файл-лист (tracker_matches.json),
@@ -532,10 +555,14 @@ def main():
         elif coverage_class == "needs_account":
             rec = "Целевой источник требует аккаунта (передать доступы позже). Fallback: YouTube/Soulseek. После входа проверить файл-лист темы, скачать нужные файлы (filePrio)."
         elif coverage_class == "lossless":
-            if best and best.get("tracker_verified"):
+            if best and best.get("type") == "http":
+                rec = "Скачать lossless-файл (FLAC/WAV) archive.org по прямой ссылке (url/file_url); проверить ffprobe/flac -t и длительность ±3с."
+            elif best and best.get("type") == "torrent" and best.get("provider") == "apibay":
+                rec = "Скачать FLAC/ALAC из apibay-раздачи (magnet, files[]); проверить ffprobe/flac -t и длительность ±3с."
+            elif best and best.get("tracker_verified"):
                 rec = "Скачать FLAC/ALAC из торрент-раздачи RuTracker/NNM (magnet, files[]); проверить ffprobe/flac -t и длительность ±3с."
             else:
-                rec = "Скачать FLAC/ALAC из apibay-раздачи (magnet, files[]); проверить ffprobe/flac -t и длительность ±3с."
+                rec = "Скачать FLAC/ALAC из торрент-раздачи (magnet, files[]); проверить ffprobe/flac -t и длительность ±3с."
         else:
             if best and best.get("type") == "torrent" and best.get("tracker_verified"):
                 rec = "Есть публичный lossy-источник (трекер/YouTube). Для FLAC — проверить Soulseek/LosslessClub/RuTracker."
@@ -543,7 +570,9 @@ def main():
                 rec = "Есть публичный lossy-источник (apibay MP3/YouTube). Для FLAC — проверить Soulseek/LosslessClub/RuTracker."
         notes = []
         if best and best["type"] == "torrent":
-            if best.get("tracker_verified"):
+            if best.get("provider") == "apibay":
+                notes.append(f"apibay: файл-лист сверен по .torrent (topic_id={best.get('topic_id')}, infohash={best.get('infohash')}); проверить ffprobe после скачивания.")
+            elif best.get("tracker_verified"):
                 tracker_label = "RuTracker" if best.get("provider") == "rutracker" else "NNM-Club"
                 notes.append(f"{tracker_label}: файл-лист сверен по .torrent (topic_id={best.get('topic_id')}, infohash={best.get('infohash')}); проверить ffprobe после скачивания.")
             else:
@@ -552,6 +581,9 @@ def main():
                              + "; проверить ffprobe после скачивания.")
         if best and best["type"] == "rutracker":
             notes.append("RuTracker: тема найдена через индекс, не проверена без входа; нужны аккаунт+VPN.")
+        if best and best["type"] == "http":
+            best_file = (best.get("files") or [None])[0]
+            notes.append(f"archive.org: файл из metadata item (identifier={best.get('identifier')}, file={best_file}); скачать по прямой ссылке (url/file_url), проверить ffprobe/flac -t.")
         if yt:
             if yt.get("verified"):
                 notes.append(f"YouTube подтверждён: video_id={yt['best'].get('video_id')}, score={yt['best'].get('score')}, Δ={yt['best'].get('delta_ms')} мс, title_ratio={yt['best'].get('title_ratio')}, метод={yt['method']}.")
@@ -620,8 +652,19 @@ def main():
     yt_notfound = len(out_rows) - yt_verified
     deezer_found = sum(1 for r in out_rows if any(c["type"] == "deezer" and c.get("deezer_id") for c in r["candidates"]))
     apibay_torrent_tracks = sum(1 for r in out_rows if tor_matches.get(r["isrc"]))
-    tracker_torrent_tracks = sum(1 for r in out_rows if any(c.get("type") == "torrent" and c.get("tracker_verified") for c in r["candidates"]))
+    tracker_torrent_tracks = sum(1 for r in out_rows if any(
+        c.get("type") == "torrent" and c.get("tracker_verified")
+        and c.get("provider") in ("rutracker", "nnm-club") for c in r["candidates"]))
+    apibay_lossless_tracks = sum(1 for r in out_rows if any(
+        c.get("type") == "torrent" and c.get("provider") == "apibay" and c.get("lossless")
+        for c in r["candidates"]))
+    archiveorg_tracks = sum(1 for r in out_rows if any(
+        c.get("type") == "http" and c.get("provider") == "archive.org" for c in r["candidates"]))
     torrent_tracks = sum(1 for r in out_rows if any(c.get("type") == "torrent" and c.get("found") for c in r["candidates"]))
+    tr_rel_by_provider = Counter(r.get("provider") for r in tr_releases)
+    tracker_rel_n = tr_rel_by_provider.get("rutracker", 0) + tr_rel_by_provider.get("nnm-club", 0)
+    apibay_rel_n = tr_rel_by_provider.get("apibay", 0)
+    archive_rel_n = tr_rel_by_provider.get("archive.org", 0)
     lossless_public = sum(1 for r in out_rows if r["coverage_class"] == "lossless")
     lossy_public = sum(1 for r in out_rows if r["coverage_class"] == "lossy")
     needs_account_n = sum(1 for r in out_rows if r["coverage_class"] == "needs_account")
@@ -700,12 +743,24 @@ def main():
         "data_sources": {
             "apibay": {"releases_scanned_hits": apibay_hits_n, "releases_with_filelist": apibay_filelists_n,
                        "matched_releases": len(tor_releases), "matched_tracks": apibay_torrent_tracks},
+            "apibay_lossless": {
+                "matched_releases": apibay_rel_n,
+                "matched_tracks": apibay_lossless_tracks,
+                "file": TRACKER_MATCHES,
+                "note": "apibay lossless-матчи (FLAC/ALAC) смержены в tracker_matches.json; дедуп раздач/кандидатов по infohash.",
+            },
             "tracker_cookie": {
-                "matched_releases": len(tr_releases),
+                "matched_releases": tracker_rel_n,
                 "matched_tracks": tracker_torrent_tracks,
                 "stats": tr_stats,
                 "file": TRACKER_MATCHES,
                 "note": "RuTracker/NNM-Club: файл-листы сверены по .torrent (cookie через curl -b; значения cookie не сохраняются).",
+            },
+            "archive_org": {
+                "matched_releases": archive_rel_n,
+                "matched_tracks": archiveorg_tracks,
+                "file": TRACKER_MATCHES,
+                "note": "archive.org: type=http, прямые file_url из metadata; смержены только studio matched_tracks/releases (live/demo/bootleg исключены).",
             },
             "deezer": {"isrc_metadata_found": deezer_found, "isrc_metadata_missing": len(out_rows) - deezer_found,
                        "album_metadata_albums": sum(1 for v in album_info.values() if v["total_tracks"]),
@@ -733,6 +788,7 @@ def main():
             "by_quality": dict(qual_c),
             "with_public_found_source": lossless_public + lossy_public,
             "with_torrent_match": torrent_tracks,
+            "with_http_archiveorg_match": archiveorg_tracks,
             "with_youtube_verified": yt_verified,
             "with_youtube_unverified_candidate": yt_unverified,
             "unresolved_with_unverified_youtube": sum(1 for r in out_rows if r["coverage_class"] == "unresolved" and any(c["type"] == "youtube" and c.get("video_id") and not c.get("found") for c in r["candidates"])),
@@ -741,10 +797,17 @@ def main():
             "with_account_search_query": sum(1 for r in out_rows if any(c.get("needs_account") and c.get("search_only") for c in r["candidates"])),
         },
         "torrents": {
-            "matched_releases": len(tor_releases) + len(tr_releases),
+            "matched_releases": len({
+                str(r.get("infohash") or "").lower() for r in tor_releases if r.get("infohash")
+            } | {
+                str(r.get("infohash") or "").lower() for r in tr_releases
+                if r.get("infohash") and r.get("provider") != "archive.org"
+            }),
             "matched_tracks": torrent_tracks,
             "apibay_tracks": apibay_torrent_tracks,
+            "apibay_lossless_tracks": apibay_lossless_tracks,
             "tracker_cookie_tracks": tracker_torrent_tracks,
+            "archive_org_tracks": archiveorg_tracks,
             "lossless_tracks": sum(1 for r in out_rows if r["coverage_detail"] == "lossless_torrent"),
             "lossy_tracks": sum(1 for r in out_rows if r["coverage_detail"] == "lossy_torrent"),
             "top_releases": release_top,
@@ -762,7 +825,7 @@ def main():
                  "url": r.get("url"), "name": r.get("name"),
                  "seeders": r.get("seeders"), "files_total": r.get("files_total"),
                  "tracks_matched": r.get("tracks_matched"), "quality_hints": r.get("quality_hints")}
-                for r in tr_releases
+                for r in tr_releases if r.get("provider") in ("rutracker", "nnm-club")
             ],
             "tracks_with_account_gated_best": needs_account_n,
         },
@@ -805,7 +868,7 @@ def main():
             f"Deezer: ISRC не найден у {len(out_rows) - deezer_found} треков; для {sum(1 for v in album_info.values() if not v['total_tracks'])} альбомов нет total_tracks (правило >50% не оценено).",
             f"YouTube: строго подтверждённое видео (|Δ|<=3с и title_ratio>=0.5) не найдено у {yt_notfound} треков (из них {yt_unverified} имеют неподтверждённого кандидата, {yt_no_video} — без видео).",
             f"Публичные торренты apibay покрывают {apibay_torrent_tracks} треков ({len(tor_releases)} раздач с матчами); большинство артистов — русский андеграунд, которого на TPB нет.",
-            f"RuTracker/NNM-Club (cookie-сессия): проверено {len(tr_releases)} раздач, файл-листы совпали для {tracker_torrent_tracks} треков; LosslessClub не авторизован; осталось needs_account: {needs_account_n} треков.",
+            f"RuTracker/NNM-Club (cookie-сессия): проверено {tracker_rel_n} раздач, файл-листы совпали для {tracker_torrent_tracks} треков; apibay lossless: {apibay_rel_n} раздач / {apibay_lossless_tracks} треков; archive.org: {archive_rel_n} studio items / {archiveorg_tracks} треков (type=http); LosslessClub не авторизован; осталось needs_account: {needs_account_n} треков.",
             "apibay f.php для части раздач отдаёт 'Filelist not found' — матчинг возможен только по раздачам с файл-листом.",
             "Длительность в apibay-файл-листах отсутствует; для MP3 320 оценена по размеру файла, после скачивания обязателен ffprobe ±3с.",
         ],

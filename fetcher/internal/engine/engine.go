@@ -23,6 +23,7 @@ import (
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/manifest"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/state"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/tagwriter"
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/verify"
 )
 
@@ -31,6 +32,7 @@ type Engine struct {
 	Cfg         config.Config
 	Store       *state.Store
 	Verifier    *verify.Verifier
+	Tagger      *tagwriter.Tagger
 	Importer    *importer.Importer
 	Executors   map[string]executors.Executor
 	Log         *slog.Logger
@@ -140,7 +142,8 @@ func (e *Engine) RunPass(ctx context.Context, tracks []model.Track) (Summary, er
 			if upd != nil && !e.DryRun {
 				if rec == nil || rec.Status != model.StatusDone || rec.SHA256 != upd.SHA256 ||
 					rec.ImportedPath != upd.ImportedPath || rec.MtimeUnixNano != upd.MtimeUnixNano ||
-					rec.SizeBytes != upd.SizeBytes {
+					rec.SizeBytes != upd.SizeBytes || rec.ManifestSHA256 != upd.ManifestSHA256 ||
+					rec.ManifestSizeBytes != upd.ManifestSizeBytes {
 					if err := e.Store.Set(track.ID, upd); err != nil {
 						return sum, err
 					}
@@ -491,50 +494,91 @@ func (e *Engine) processTrack(ctx context.Context, track model.Track, rec *state
 						if _, _, perr := e.Importer.ResolveTarget(rel); perr != nil {
 							attemptErr = fmt.Errorf("некорректный путь %q: %w", rel, perr)
 						} else {
-							rec.Status = model.StatusImporting
-							if err := e.save(track.ID, rec); err != nil {
-								return "", err
+							manifestSHA := ""
+							manifestSize := int64(0)
+							if e.Cfg.Tagging.Enabled {
+								preTagSHA := media.SHA256
+								preTagSize := media.SizeBytes
+								tg := e.Tagger
+								if tg == nil {
+									tg = tagwriter.New(e.Cfg.Tagging, e.Log)
+								}
+								tagRes, terr := tg.Tag(ctx, track, res.Path)
+								if terr != nil {
+									if ctx.Err() != nil {
+										attemptErr = ctx.Err()
+									} else {
+										// Ошибка тегирования не отменяет импорт: аудио уже проверено.
+										e.Log.Warn("запись тегов/обложки не удалась, импортирую без них",
+											"isrc", track.Label(), "error", terr.Error())
+									}
+								} else if tagRes.Tagged {
+									if st, serr := os.Stat(res.Path); serr != nil {
+										media.SizeBytes = 0
+										e.Log.Warn("stat после тегирования", "isrc", track.Label(), "error", serr.Error())
+									} else if sum, herr := sha256File(ctx, res.Path); herr != nil {
+										media.SizeBytes = 0
+										e.Log.Warn("sha256 после тегирования", "isrc", track.Label(), "error", herr.Error())
+									} else {
+										media.SizeBytes = st.Size()
+										media.SHA256 = sum
+										if preTagSHA != "" && !strings.EqualFold(preTagSHA, sum) {
+											manifestSHA = preTagSHA
+										}
+										if preTagSize > 0 && preTagSize != st.Size() {
+											manifestSize = preTagSize
+										}
+									}
+								}
 							}
-							dest, ierr := e.Importer.Import(ctx, res.Path, rel, media)
-							if ierr != nil {
-								attemptErr = fmt.Errorf("импорт: %w", ierr)
-							} else {
-								st, serr := os.Stat(dest)
-								if serr != nil {
-									attemptErr = fmt.Errorf("stat после импорта: %w", serr)
+							if attemptErr == nil {
+								rec.Status = model.StatusImporting
+								if err := e.save(track.ID, rec); err != nil {
+									return "", err
+								}
+								dest, ierr := e.Importer.Import(ctx, res.Path, rel, media)
+								if ierr != nil {
+									attemptErr = fmt.Errorf("импорт: %w", ierr)
 								} else {
-									now := e.now()
-									doneRec := &state.Record{
-										ISRC:          track.ISRC,
-										Status:        model.StatusDone,
-										ImportedPath:  rel,
-										SourceType:    recipe.Type,
-										TorrentHash:   rec.TorrentHash,
-										CleanupHash:   rec.CleanupHash,
-										SHA256:        media.SHA256,
-										SizeBytes:     media.SizeBytes,
-										MtimeUnixNano: st.ModTime().UnixNano(),
-										Codec:         media.Codec,
-										Format:        media.Format,
-										SampleRate:    media.SampleRate,
-										Channels:      media.Channels,
-										Bits:          media.Bits,
-										DurationMS:    media.DurationMS,
-										Lossy:         media.Lossy,
-										DoneAt:        &now,
+									st, serr := os.Stat(dest)
+									if serr != nil {
+										attemptErr = fmt.Errorf("stat после импорта: %w", serr)
+									} else {
+										now := e.now()
+										doneRec := &state.Record{
+											ISRC:              track.ISRC,
+											Status:            model.StatusDone,
+											ImportedPath:      rel,
+											SourceType:        recipe.Type,
+											TorrentHash:       rec.TorrentHash,
+											CleanupHash:       rec.CleanupHash,
+											SHA256:            media.SHA256,
+											ManifestSHA256:    manifestSHA,
+											ManifestSizeBytes: manifestSize,
+											SizeBytes:         media.SizeBytes,
+											MtimeUnixNano:     st.ModTime().UnixNano(),
+											Codec:             media.Codec,
+											Format:            media.Format,
+											SampleRate:        media.SampleRate,
+											Channels:          media.Channels,
+											Bits:              media.Bits,
+											DurationMS:        media.DurationMS,
+											Lossy:             media.Lossy,
+											DoneAt:            &now,
+										}
+										if err := e.save(track.ID, doneRec); err != nil {
+											return "", err
+										}
+										_ = e.cleanupAfterFetch(track, recipe, exec, doneRec)
+										if err := e.save(track.ID, doneRec); err != nil {
+											return "", err
+										}
+										e.removeTrackWorkdirs(track.ID)
+										e.Log.Info("трек импортирован",
+											"isrc", track.Label(), "path", rel, "source", recipe.Type,
+											"codec", media.Codec, "lossy", media.Lossy, "size", media.SizeBytes)
+										return "done", nil
 									}
-									if err := e.save(track.ID, doneRec); err != nil {
-										return "", err
-									}
-									_ = e.cleanupAfterFetch(track, recipe, exec, doneRec)
-									if err := e.save(track.ID, doneRec); err != nil {
-										return "", err
-									}
-									e.removeTrackWorkdirs(track.ID)
-									e.Log.Info("трек импортирован",
-										"isrc", track.Label(), "path", rel, "source", recipe.Type,
-										"codec", media.Codec, "lossy", media.Lossy, "size", media.SizeBytes)
-									return "done", nil
 								}
 							}
 						}
@@ -740,22 +784,41 @@ func (e *Engine) checkLocal(ctx context.Context, track model.Track, rec *state.R
 	if !st.Mode().IsRegular() || st.Size() == 0 {
 		return false, nil, nil
 	}
+	recDone := rec != nil && rec.Status == model.StatusDone && rec.ImportedPath == cleanRel
+	// Файл мог быть протегирован после проверки: манифестные sha256/size_bytes относятся к
+	// исходнику до записи тегов; они сохранены в manifest_sha256/manifest_size_bytes.
+	// Каждое указанное в манифесте поле сверяется отдельно (sha и size не подменяют друг друга).
 	// Быстрый путь: файл не менялся с момента импорта/проверки.
-	if rec != nil && rec.Status == model.StatusDone && rec.ImportedPath == cleanRel &&
-		rec.SizeBytes == st.Size() && rec.MtimeUnixNano == st.ModTime().UnixNano() && rec.SHA256 != "" &&
-		(track.SHA256 == "" || strings.EqualFold(track.SHA256, rec.SHA256)) &&
-		(track.SizeBytes == 0 || track.SizeBytes == rec.SizeBytes) {
-		cp := *rec
-		return true, &cp, nil
+	if recDone && rec.SizeBytes == st.Size() && rec.MtimeUnixNano == st.ModTime().UnixNano() && rec.SHA256 != "" {
+		shaOK := track.SHA256 == "" || strings.EqualFold(track.SHA256, rec.SHA256) ||
+			(rec.ManifestSHA256 != "" && strings.EqualFold(track.SHA256, rec.ManifestSHA256))
+		sizeOK := track.SizeBytes == 0 || track.SizeBytes == rec.SizeBytes ||
+			(rec.ManifestSizeBytes > 0 && track.SizeBytes == rec.ManifestSizeBytes)
+		if shaOK && sizeOK {
+			cp := *rec
+			return true, &cp, nil
+		}
 	}
+	// В медленном пути manifest-сравнение допустимо только если на диске всё ещё тот самый
+	// протегированный файл (совпадают фактические sum и размер с записью state).
 	if track.SizeBytes > 0 && track.SizeBytes != st.Size() {
-		return false, nil, nil
+		possibleTagged := recDone && rec.SizeBytes == st.Size() &&
+			rec.ManifestSizeBytes > 0 && track.SizeBytes == rec.ManifestSizeBytes
+		if !possibleTagged {
+			return false, nil, nil
+		}
 	}
 	sum, err := sha256File(ctx, dest)
 	if err != nil {
 		return false, nil, err
 	}
-	if track.SHA256 != "" && !strings.EqualFold(track.SHA256, sum) {
+	diskMatchesRecord := recDone && rec.SHA256 != "" &&
+		strings.EqualFold(sum, rec.SHA256) && rec.SizeBytes == st.Size()
+	shaOK := track.SHA256 == "" || strings.EqualFold(track.SHA256, sum) ||
+		(diskMatchesRecord && rec.ManifestSHA256 != "" && strings.EqualFold(track.SHA256, rec.ManifestSHA256))
+	sizeOK := track.SizeBytes == 0 || track.SizeBytes == st.Size() ||
+		(diskMatchesRecord && rec.ManifestSizeBytes > 0 && track.SizeBytes == rec.ManifestSizeBytes)
+	if !shaOK || !sizeOK {
 		return false, nil, nil
 	}
 	info := model.MediaInfo{
@@ -805,6 +868,10 @@ func (e *Engine) checkLocal(ctx context.Context, track model.Track, rec *state.R
 	}
 	if rec != nil && rec.DoneAt != nil {
 		cp.DoneAt = rec.DoneAt
+	}
+	if diskMatchesRecord && (rec.ManifestSHA256 != "" || rec.ManifestSizeBytes > 0) {
+		cp.ManifestSHA256 = rec.ManifestSHA256
+		cp.ManifestSizeBytes = rec.ManifestSizeBytes
 	}
 	return true, cp, nil
 }
