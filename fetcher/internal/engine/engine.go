@@ -295,15 +295,24 @@ func (e *Engine) ensureRecord(dirty *bool, track model.Track, old, cur *state.Re
 }
 
 func (e *Engine) matchOnly(t model.Track) bool {
-	if e.Only == "" {
+	if strings.TrimSpace(e.Only) == "" {
 		return true
 	}
-	o := strings.ToUpper(strings.TrimSpace(e.Only))
-	if strings.EqualFold(t.ISRC, o) || strings.EqualFold(t.ID, o) {
-		return true
+	// --only принимает один ISRC/ID или список через запятую (альбом/несколько треков).
+	for _, part := range strings.Split(e.Only, ",") {
+		o := strings.ToUpper(strings.TrimSpace(part))
+		if o == "" {
+			continue
+		}
+		if strings.EqualFold(t.ISRC, o) || strings.EqualFold(t.ID, o) {
+			return true
+		}
+		// Позволим также trk_<ISRC> при --only <ISRC>.
+		if strings.EqualFold(t.ID, "trk_"+o) {
+			return true
+		}
 	}
-	// Позволим также trk_<ISRC> при --only <ISRC>.
-	return strings.EqualFold(t.ID, "trk_"+o)
+	return false
 }
 
 func (e *Engine) save(id string, rec *state.Record) error {

@@ -56,27 +56,28 @@ func (r Recipe) Normalize() Recipe {
 
 // Track — запись манифеста Ponify.
 type Track struct {
-	ID          string   `json:"id"`
-	ISRC        string   `json:"isrc"`
-	Title       string   `json:"title"`
-	Artists     []string `json:"artists"`
-	Album       string   `json:"album"`
-	AlbumArtist string   `json:"album_artist"`
-	ReleaseDate string   `json:"release_date"`
-	DurationMS  int64    `json:"duration_ms"`
-	TrackNo     int      `json:"track_no"`
-	DiscNo      int      `json:"disc_no"`
-	RecordLabel string   `json:"label"`
-	ArtworkURL  string   `json:"artwork_url"`
-	Lyrics      string   `json:"lyrics"`
-	Path        string   `json:"path"`
-	Format      string   `json:"format"`
-	SizeBytes   int64    `json:"size_bytes"`
-	SHA256      string   `json:"sha256"`
-	Source      *Recipe  `json:"source"`
-	AltSources  []Recipe `json:"alt_sources"`
-	Deleted     bool     `json:"deleted"`
-	UpdatedAt   string   `json:"updated_at"`
+	ID           string   `json:"id"`
+	ISRC         string   `json:"isrc"`
+	Title        string   `json:"title"`
+	Artists      []string `json:"artists"`
+	Album        string   `json:"album"`
+	AlbumArtist  string   `json:"album_artist"`
+	ReleaseDate  string   `json:"release_date"`
+	DurationMS   int64    `json:"duration_ms"`
+	TrackNo      int      `json:"track_no"`
+	DiscNo       int      `json:"disc_no"`
+	RecordLabel  string   `json:"label"`
+	ArtworkURL   string   `json:"artwork_url"`
+	Lyrics       string   `json:"lyrics"`
+	SyncedLyrics string   `json:"synced_lyrics"`
+	Path         string   `json:"path"`
+	Format       string   `json:"format"`
+	SizeBytes    int64    `json:"size_bytes"`
+	SHA256       string   `json:"sha256"`
+	Source       *Recipe  `json:"source"`
+	AltSources   []Recipe `json:"alt_sources"`
+	Deleted      bool     `json:"deleted"`
+	UpdatedAt    string   `json:"updated_at"`
 }
 
 // Normalize нормализует трек и его рецепты.

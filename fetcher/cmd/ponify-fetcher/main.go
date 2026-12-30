@@ -106,7 +106,7 @@ func parseArgs(args []string, errOut io.Writer) (string, options, *flag.FlagSet,
 	fs.StringVar(&o.statePath, "state", defaultStatePath(), "state-файл очереди")
 	fs.StringVar(&o.configPath, "config", "", "путь к config.json (по умолчанию ~/.config/ponify/fetcher.json)")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "показать план без загрузки и изменения state")
-	fs.StringVar(&o.only, "only", "", "обработать только трек с указанным ISRC/ID")
+	fs.StringVar(&o.only, "only", "", "обработать только трек(и) с ISRC/ID (список через запятую)")
 	fs.BoolVar(&o.once, "once", false, "один проход и выход (по умолчанию для sync)")
 	fs.BoolVar(&o.watch, "watch", false, "работать по таймеру (--interval)")
 	fs.DurationVar(&o.interval, "interval", 0, "интервал --watch (по умолчанию run.interval из конфига, 5m)")
@@ -331,12 +331,11 @@ func runStatus(o options, log *slog.Logger) int {
 		ImportedPath string `json:"imported_path,omitempty"`
 	}
 	if o.only != "" {
-		upper := strings.ToUpper(strings.TrimSpace(o.only))
 		for id, rec := range f.Tracks {
 			if rec == nil {
 				continue
 			}
-			if !strings.EqualFold(rec.ISRC, upper) && !strings.EqualFold(id, upper) && !strings.EqualFold(id, "trk_"+upper) {
+			if !onlyMatchesRecord(o.only, id, rec.ISRC) {
 				continue
 			}
 			printRow(log, id, rec)
@@ -360,6 +359,19 @@ func runStatus(o options, log *slog.Logger) int {
 		}
 	}
 	return 0
+}
+
+func onlyMatchesRecord(only, id, isrc string) bool {
+	for _, part := range strings.Split(only, ",") {
+		upper := strings.ToUpper(strings.TrimSpace(part))
+		if upper == "" {
+			continue
+		}
+		if strings.EqualFold(isrc, upper) || strings.EqualFold(id, upper) || strings.EqualFold(id, "trk_"+upper) {
+			return true
+		}
+	}
+	return false
 }
 
 func printRow(log *slog.Logger, id string, rec *state.Record) {

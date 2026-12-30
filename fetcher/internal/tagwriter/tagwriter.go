@@ -44,15 +44,16 @@ type Tagger struct {
 
 // Result — что удалось записать.
 type Result struct {
-	Tagged      bool
-	HasCover    bool
-	CoverBytes  int
-	CoverMIME   string
-	Lyrics      bool
-	Label       bool
-	DurationMS  int64
-	Format      string
-	ArtworkSkip string
+	Tagged       bool
+	HasCover     bool
+	CoverBytes   int
+	CoverMIME    string
+	Lyrics       bool
+	SyncedLyrics bool
+	Label        bool
+	DurationMS   int64
+	Format       string
+	ArtworkSkip  string
 }
 
 // New создаёт tagger с настройками.
@@ -180,13 +181,14 @@ func (t *Tagger) Tag(ctx context.Context, track model.Track, path string) (Resul
 	res.CoverBytes = len(coverData)
 	res.CoverMIME = coverMIME
 	res.Lyrics = meta["lyrics"] != ""
+	res.SyncedLyrics = meta["SYNCEDLYRICS"] != ""
 	res.Label = meta["label"] != "" || meta["publisher"] != ""
 	res.DurationMS = time.Since(start).Milliseconds()
 	if t.Log != nil {
 		t.Log.Info("теги записаны",
 			"isrc", track.Label(), "format", res.Format, "fields", fieldCount,
 			"has_cover", res.HasCover, "cover_bytes", res.CoverBytes, "cover_mime", res.CoverMIME,
-			"lyrics", res.Lyrics, "label", res.Label, "duration_ms", res.DurationMS)
+			"lyrics", res.Lyrics, "synced_lyrics", res.SyncedLyrics, "label", res.Label, "duration_ms", res.DurationMS)
 	}
 	return res, nil
 }
@@ -251,6 +253,18 @@ func buildMetadata(track model.Track, format string) (map[string]string, int) {
 			lyrics = truncateUTF8(lyrics, maxMetadataValueLen)
 		}
 		meta["lyrics"] = lyrics
+	}
+	synced := track.SyncedLyrics
+	if strings.TrimSpace(synced) != "" {
+		if len(synced) > maxMetadataValueLen {
+			synced = truncateUTF8(synced, maxMetadataValueLen)
+		}
+		// LRC: отдельный SYNCEDLYRICS (Vorbis) / TXXX:SYNCEDLYRICS (ID3 у ffmpeg).
+		meta["SYNCEDLYRICS"] = synced
+		// Если обычного текста нет, LRC кладётся и в lyrics: старые читатели увидят текст.
+		if _, ok := meta["lyrics"]; !ok {
+			meta["lyrics"] = synced
+		}
 	}
 	// Для MP3 publisher пишется в стандартный TPUB (label), его читают и теггеры, и сканер.
 	if format == "mp3" {

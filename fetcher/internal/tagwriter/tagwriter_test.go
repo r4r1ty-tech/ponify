@@ -746,3 +746,83 @@ func TestTagCoverAttachFailureFallsBackToMetadataOnly(t *testing.T) {
 		t.Fatalf("теги не записаны в fallback: %s", meta)
 	}
 }
+
+func TestTagSyncedLyricsWritesSyncedAndFallbackPlain(t *testing.T) {
+	ffmpeg, _, metaCapture := fakeFFmpeg(t, "")
+	dir := t.TempDir()
+	lrc := "[00:01.00]Первая\n[00:05.00]Second"
+	tr := fullTrack()
+	tr.SyncedLyrics = lrc
+	audio := writeSample(t, dir, "synced.flac", "audio")
+	res, err := testTagger(ffmpeg).Tag(context.Background(), tr, audio)
+	if err != nil || !res.Tagged || !res.Lyrics || !res.SyncedLyrics {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	meta, _ := os.ReadFile(metaCapture)
+	ms := string(meta)
+	if !strings.Contains(ms, "lyrics=line1\\\n") || !strings.Contains(ms, "SYNCEDLYRICS=[00:01.00]") {
+		t.Fatalf("metadata synced/plain: %s", ms)
+	}
+	// Без plain lyrics LRC пишется и в lyrics, чтобы старые читатели увидели текст.
+	tr2 := fullTrack()
+	tr2.Lyrics = ""
+	tr2.SyncedLyrics = lrc
+	audio2 := writeSample(t, dir, "synced-only.flac", "audio")
+	res2, err := testTagger(ffmpeg).Tag(context.Background(), tr2, audio2)
+	if err != nil || !res2.Tagged || !res2.Lyrics || !res2.SyncedLyrics {
+		t.Fatalf("res2=%+v err=%v", res2, err)
+	}
+	meta2, _ := os.ReadFile(metaCapture)
+	ms2 := string(meta2)
+	if !strings.Contains(ms2, "lyrics=[00:01.00]") || !strings.Contains(ms2, "SYNCEDLYRICS=[00:01.00]") {
+		t.Fatalf("metadata fallback: %s", ms2)
+	}
+}
+
+func TestRealFFprobeSeesSyncedLyricsTag(t *testing.T) {
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		t.Skip("ffmpeg not installed")
+	}
+	ffprobe, err := exec.LookPath("ffprobe")
+	if err != nil {
+		t.Skip("ffprobe not installed")
+	}
+	dir := t.TempDir()
+	audio := filepath.Join(dir, "real.flac")
+	gen := exec.Command(ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.2", "-c:a", "flac", audio)
+	if out, err := gen.CombinedOutput(); err != nil {
+		t.Fatalf("generate flac: %v %s", err, out)
+	}
+	cfg := config.Default().Tagging
+	cfg.Enabled = true
+	cfg.FFmpeg = ffmpeg
+	cfg.CoverMaxBytes = 1024
+	cfg.Timeout = config.Duration(10 * time.Second)
+	tr := fullTrack()
+	tr.SyncedLyrics = "[00:00.00]one\n[00:00.10]two"
+	if _, err := New(cfg, nil).Tag(context.Background(), tr, audio); err != nil {
+		t.Fatalf("Tag: %v", err)
+	}
+	out, err := exec.Command(ffprobe, "-v", "error", "-show_entries", "format_tags", "-of", "json", audio).CombinedOutput()
+	if err != nil {
+		t.Fatalf("ffprobe: %v %s", err, out)
+	}
+	var parsed struct {
+		Format struct {
+			Tags map[string]string `json:"tags"`
+		} `json:"format"`
+	}
+	if err := json.Unmarshal(out, &parsed); err != nil {
+		t.Fatalf("parse ffprobe: %v %s", err, out)
+	}
+	found := false
+	for k, v := range parsed.Format.Tags {
+		if strings.EqualFold(k, "SYNCEDLYRICS") && strings.Contains(v, "one") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("ffprobe не увидел SYNCEDLYRICS: %s", out)
+	}
+}

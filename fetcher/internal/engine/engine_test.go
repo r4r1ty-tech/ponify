@@ -592,6 +592,15 @@ func TestEngineLimitOnlyAndPathTraversal(t *testing.T) {
 	if env.store.Get("trk_B").Status != model.StatusDone || env.store.Get("trk_C").Status != model.StatusPending {
 		t.Fatalf("state после only")
 	}
+	// --only списком через запятую обрабатывает несколько треков (альбом).
+	eng.Only = "A,C"
+	sum, err = eng.RunPass(context.Background(), tracks)
+	if err != nil || sum.Active != 2 || sum.Done != 1 || requests.Load() != 3 {
+		t.Fatalf("only list: sum=%+v requests=%d err=%v", sum, requests.Load(), err)
+	}
+	if env.store.Get("trk_C").Status != model.StatusDone {
+		t.Fatalf("state после only list: C=%+v", env.store.Get("trk_C"))
+	}
 
 	// Path traversal: файл не должен выйти за пределы библиотеки.
 	eng.Only = ""

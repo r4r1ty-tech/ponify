@@ -72,3 +72,18 @@ func TestRunDryRunCreatesNoDirectoriesStateOrLock(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyMatchesRecordAcceptsCommaSeparatedList(t *testing.T) {
+	if !onlyMatchesRecord("trk_A,trk_B", "trk_B", "B") {
+		t.Fatal("список --only должен матчить второй ID")
+	}
+	if !onlyMatchesRecord("ISRC1, ISRC2", "trk_X", "ISRC2") {
+		t.Fatal("список --only должен матчить ISRC с пробелом")
+	}
+	if onlyMatchesRecord("trk_A,trk_B", "trk_C", "C") {
+		t.Fatal("не должно матчить трек вне списка")
+	}
+	if onlyMatchesRecord(" , ", "trk_A", "A") {
+		t.Fatal("пустой список не должен матчить")
+	}
+}
