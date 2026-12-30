@@ -517,13 +517,48 @@ func serveOptions(flags map[string]string) (api.Options, error) {
 		}
 		opts.TrustedProxies = prefixes
 	}
+	opts.AuthSecret = strSetting(flags, "auth-secret", "PONIFY_AUTH_SECRET")
+	opts.TgBotToken = strSetting(flags, "tg-bot-token", "PONIFY_TG_BOT_TOKEN")
+	opts.TgBotUsername = strSetting(flags, "tg-bot-username", "PONIFY_TG_BOT_USERNAME")
+	opts.TgWebhookSecret = strSetting(flags, "tg-webhook-secret", "PONIFY_TG_WEBHOOK_SECRET")
+	if rawIDs := strSetting(flags, "allowed-tg-ids", "PONIFY_ALLOWED_TG_IDS"); rawIDs != "" {
+		ids, err := parseAllowedTgIDs(rawIDs)
+		if err != nil {
+			return opts, fmt.Errorf("allowed-tg-ids: %w", err)
+		}
+		opts.AllowedTgIDs = ids
+	}
 	return opts, nil
+}
+
+func strSetting(flags map[string]string, flagName, envName string) string {
+	if v := flags[flagName]; v != "" {
+		return v
+	}
+	return os.Getenv(envName)
+}
+
+func parseAllowedTgIDs(spec string) ([]int64, error) {
+	var ids []int64
+	for _, part := range strings.Split(spec, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(part, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("invalid telegram user id %q", part)
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 func serve(ctx context.Context, args []string) error {
 	flags, pos, err := parseArgs(args, "addr", "db", "tokens",
 		"rate-limit-unauth-per-min", "rate-limit-device-per-min", "rate-limit-burst",
-		"rate-limit-unauth-burst", "rate-limit-device-burst", "trusted-proxies", "trust-proxy")
+		"rate-limit-unauth-burst", "rate-limit-device-burst", "trusted-proxies", "trust-proxy",
+		"auth-secret", "tg-bot-token", "tg-bot-username", "tg-webhook-secret", "allowed-tg-ids")
 	if err != nil {
 		return err
 	}
@@ -585,6 +620,26 @@ func serve(ctx context.Context, args []string) error {
 	go func() {
 		errCh <- srv.Serve(ln)
 	}()
+	cleanupDone := make(chan struct{})
+	go func() {
+		defer close(cleanupDone)
+		ticker := time.NewTicker(5 * time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-ticker.C:
+				nowUTC := now.UTC()
+				if _, err := st.CleanupExpiredChallenges(
+					protocol.FormatTS(nowUTC),
+					protocol.FormatTS(nowUTC.Add(-time.Hour)),
+				); err != nil {
+					logger.Warn("auth_cleanup_error", "error", err)
+				}
+			}
+		}
+	}()
 	logger.Info("server_started",
 		"addr", ln.Addr().String(),
 		"db", db,
@@ -594,11 +649,14 @@ func serve(ctx context.Context, args []string) error {
 		"rate_limit_unauth_burst", opts.UnauthBurst,
 		"rate_limit_device_burst", opts.DeviceBurst,
 		"trusted_proxies", len(opts.TrustedProxies),
+		"auth_telegram_enabled", opts.TgBotToken != "" && opts.TgBotUsername != "" && opts.TgWebhookSecret != "",
+		"allowed_tg_ids_count", len(opts.AllowedTgIDs),
 	)
 	select {
 	case <-ctx.Done():
 		logger.Info("server_stopping")
 	case err := <-errCh:
+		<-cleanupDone
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			return err
 		}
@@ -608,9 +666,11 @@ func serve(ctx context.Context, args []string) error {
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		_ = srv.Close()
+		<-cleanupDone
 		logger.Error("shutdown_error", "error", err)
 		return err
 	}
+	<-cleanupDone
 	if err := <-errCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

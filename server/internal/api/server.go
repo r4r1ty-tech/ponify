@@ -50,6 +50,14 @@ type Server struct {
 	lastTouch map[string]time.Time
 	// touchFn is injectable in tests; defaults to store.TouchDevice.
 	touchFn func(deviceID, now string) error
+
+	authSecret      string
+	tgBotToken      string
+	tgBotUsername   string
+	tgWebhookSecret string
+	allowedTgIDs    map[int64]bool
+	tgAPIBaseURL    string
+	httpClient      *http.Client
 }
 
 func (s *Server) touchDevice(deviceID, now string) error {
@@ -77,13 +85,28 @@ func New(st *store.Store, logger *slog.Logger, version string, opts Options) *Se
 	if logger == nil {
 		logger = slog.Default()
 	}
+	allowed := map[int64]bool{}
+	for _, id := range opts.AllowedTgIDs {
+		allowed[id] = true
+	}
+	tgBase := strings.TrimRight(opts.TgAPIBaseURL, "/")
+	if tgBase == "" {
+		tgBase = "https://api.telegram.org"
+	}
 	return &Server{
-		store:          st,
-		logger:         logger,
-		version:        version,
-		trustedProxies: opts.TrustedProxies,
-		ipLimiter:      newRateLimiter(opts.UnauthPerMin, opts.UnauthBurst),
-		deviceLimiter:  newRateLimiter(opts.DevicePerMin, opts.DeviceBurst),
+		store:           st,
+		logger:          logger,
+		version:         version,
+		trustedProxies:  opts.TrustedProxies,
+		ipLimiter:       newRateLimiter(opts.UnauthPerMin, opts.UnauthBurst),
+		deviceLimiter:   newRateLimiter(opts.DevicePerMin, opts.DeviceBurst),
+		authSecret:      opts.AuthSecret,
+		tgBotToken:      opts.TgBotToken,
+		tgBotUsername:   strings.TrimPrefix(opts.TgBotUsername, "@"),
+		tgWebhookSecret: opts.TgWebhookSecret,
+		allowedTgIDs:    allowed,
+		tgAPIBaseURL:    tgBase,
+		httpClient:      &http.Client{Timeout: 10 * time.Second},
 	}
 }
 
@@ -91,6 +114,7 @@ type infoKey struct{}
 
 type reqInfo struct {
 	deviceID string
+	userID   string
 	clientIP string
 }
 
@@ -201,7 +225,74 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, info *reqInfo) {
 			return
 		}
 		s.handleSnapshot(w, r, info)
+	case "/v1/auth/telegram/start":
+		if !s.allowIP(w, info) {
+			return
+		}
+		if !requireMethod(w, r, http.MethodPost) {
+			return
+		}
+		s.handleTelegramStart(w, r, info)
+	case "/v1/auth/telegram/webhook":
+		if !s.allowIP(w, info) {
+			return
+		}
+		if !requireMethod(w, r, http.MethodPost) {
+			return
+		}
+		s.handleTelegramWebhook(w, r, info)
+	case "/v1/auth/pair/start":
+		if !s.allowIP(w, info) {
+			return
+		}
+		if !requireMethod(w, r, http.MethodPost) {
+			return
+		}
+		s.handlePairStart(w, r, info)
+	case "/v1/auth/pair/approve":
+		if r.Method != http.MethodPost {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodPost)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handlePairApprove(w, r, info)
+	case "/v1/auth/poll":
+		if !s.allowIP(w, info) {
+			return
+		}
+		if !requireMethod(w, r, http.MethodPost) {
+			return
+		}
+		s.handleAuthPoll(w, r, info)
+	case "/v1/auth/devices":
+		if r.Method != http.MethodGet {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodGet)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleListAuthDevices(w, r, info)
 	default:
+		if strings.HasPrefix(r.URL.Path, "/v1/auth/devices/") && strings.HasSuffix(r.URL.Path, "/revoke") {
+			devID := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/auth/devices/"), "/revoke")
+			if devID != "" && !strings.Contains(devID, "/") {
+				if r.Method != http.MethodPost {
+					if !s.allowIP(w, info) {
+						return
+					}
+					w.Header().Set("Allow", http.MethodPost)
+					writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+					return
+				}
+				s.handleRevokeAuthDevice(w, r, info, devID)
+				return
+			}
+		}
 		if !s.allowIP(w, info) {
 			return
 		}
@@ -253,6 +344,10 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	features := append([]string(nil), protocol.ProtocolFeatures...)
+	if s.telegramEnabled() {
+		features = append(features, "auth_telegram")
+	}
+	features = append(features, "auth_pair")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":   "ok",
 		"version":  s.version,
@@ -304,6 +399,7 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request, info *reqI
 		return deny(http.StatusForbidden, "token_revoked", "device token revoked")
 	}
 	info.deviceID = dev.DeviceID
+	info.userID = dev.UserID
 	if !s.allowDevice(w, info, dev.DeviceID) {
 		return "", false
 	}

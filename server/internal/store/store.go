@@ -26,11 +26,17 @@ type Store struct {
 // Device is a registered sync client.
 type Device struct {
 	DeviceID    string  `json:"device_id"`
+	UserID      string  `json:"user_id"`
+	DeviceName  string  `json:"device_name"`
+	Platform    string  `json:"platform"`
+	CreatedBy   string  `json:"created_by,omitempty"`
 	TokenSHA256 string  `json:"-"`
 	CreatedAt   string  `json:"created_at"`
 	LastSeenAt  *string `json:"last_seen_at"`
 	Revoked     bool    `json:"revoked"`
 }
+
+const defaultUserID = "usr_default"
 
 const schema = `
 CREATE TABLE IF NOT EXISTS ops (
@@ -56,6 +62,42 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 );
 INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', '1');
+`
+
+const authSchema = `
+CREATE TABLE IF NOT EXISTS users (
+  user_id      TEXT PRIMARY KEY,
+  display_name TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL,
+  disabled     INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS auth_identities (
+  identity_id  TEXT PRIMARY KEY,
+  user_id      TEXT NOT NULL REFERENCES users(user_id),
+  provider     TEXT NOT NULL,
+  subject      TEXT NOT NULL,
+  username     TEXT NOT NULL DEFAULT '',
+  verified_at  TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  UNIQUE(provider, subject)
+);
+CREATE TABLE IF NOT EXISTS auth_challenges (
+  challenge_id      TEXT PRIMARY KEY,
+  kind              TEXT NOT NULL,
+  status            TEXT NOT NULL,
+  poll_token_sha256 TEXT NOT NULL,
+  pair_code_sha256  TEXT NOT NULL DEFAULT '',
+  user_id           TEXT REFERENCES users(user_id),
+  device_id         TEXT NOT NULL,
+  device_name       TEXT NOT NULL DEFAULT '',
+  platform          TEXT NOT NULL DEFAULT '',
+  tg_user_id        TEXT NOT NULL DEFAULT '',
+  created_ip        TEXT NOT NULL DEFAULT '',
+  created_at        TEXT NOT NULL,
+  expires_at        TEXT NOT NULL,
+  consumed_at       TEXT
+);
+CREATE INDEX IF NOT EXISTS auth_challenges_expires ON auth_challenges(expires_at);
 `
 
 // Open opens (creating if needed) the SQLite database and applies the schema.
@@ -95,6 +137,10 @@ func Open(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
+	if err := migrateV1ToV2(db); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate v1->v2: %w", err)
+	}
 	if path != ":memory:" {
 		for _, p := range []string{path, path + "-wal", path + "-shm"} {
 			if _, err := os.Stat(p); err == nil {
@@ -127,11 +173,11 @@ func (s *Store) UpsertDeviceToken(deviceID, tokenHash, now string) error {
 		return errors.New("invalid token hash")
 	}
 	_, err := s.db.Exec(`
-INSERT INTO devices(device_id, token_sha256, created_at, revoked)
-VALUES (?, ?, ?, 0)
+INSERT INTO devices(device_id, user_id, token_sha256, created_at, revoked, created_by)
+VALUES (?, ?, ?, ?, 0, 'cli')
 ON CONFLICT(device_id) DO UPDATE SET
   token_sha256 = excluded.token_sha256,
-  revoked = 0`, deviceID, tokenHash, now)
+  revoked = 0`, deviceID, defaultUserID, tokenHash, now)
 	if err != nil {
 		return fmt.Errorf("upsert device: %w", err)
 	}
@@ -148,9 +194,9 @@ func (s *Store) BootstrapDeviceToken(deviceID, tokenHash, now string) (bool, err
 		return false, errors.New("invalid token hash")
 	}
 	res, err := s.db.Exec(`
-INSERT INTO devices(device_id, token_sha256, created_at, revoked)
-VALUES (?, ?, ?, 0)
-ON CONFLICT(device_id) DO NOTHING`, deviceID, tokenHash, now)
+INSERT INTO devices(device_id, user_id, token_sha256, created_at, revoked, created_by)
+VALUES (?, ?, ?, ?, 0, 'cli')
+ON CONFLICT(device_id) DO NOTHING`, deviceID, defaultUserID, tokenHash, now)
 	if err != nil {
 		return false, fmt.Errorf("bootstrap device: %w", err)
 	}
@@ -166,8 +212,8 @@ func (s *Store) LookupDeviceByTokenHash(hash string) (Device, bool, error) {
 	var d Device
 	var last sql.NullString
 	var revoked int
-	err := s.db.QueryRow(`SELECT device_id, token_sha256, created_at, last_seen_at, revoked FROM devices WHERE token_sha256 = ?`, hash).
-		Scan(&d.DeviceID, &d.TokenSHA256, &d.CreatedAt, &last, &revoked)
+	err := s.db.QueryRow(`SELECT device_id, COALESCE(user_id, 'usr_default'), COALESCE(device_name, ''), COALESCE(platform, ''), COALESCE(created_by, 'cli'), token_sha256, created_at, last_seen_at, revoked FROM devices WHERE token_sha256 = ?`, hash).
+		Scan(&d.DeviceID, &d.UserID, &d.DeviceName, &d.Platform, &d.CreatedBy, &d.TokenSHA256, &d.CreatedAt, &last, &revoked)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Device{}, false, nil
 	}
@@ -200,7 +246,7 @@ func (s *Store) RevokeDevice(deviceID string) (bool, error) {
 
 // ListDevices returns all devices (without token hashes in JSON output).
 func (s *Store) ListDevices() ([]Device, error) {
-	rows, err := s.db.Query(`SELECT device_id, created_at, last_seen_at, revoked FROM devices ORDER BY device_id`)
+	rows, err := s.db.Query(`SELECT device_id, COALESCE(user_id, 'usr_default'), COALESCE(device_name, ''), COALESCE(platform, ''), COALESCE(created_by, 'cli'), created_at, last_seen_at, revoked FROM devices ORDER BY device_id`)
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +256,7 @@ func (s *Store) ListDevices() ([]Device, error) {
 		var d Device
 		var last sql.NullString
 		var revoked int
-		if err := rows.Scan(&d.DeviceID, &d.CreatedAt, &last, &revoked); err != nil {
+		if err := rows.Scan(&d.DeviceID, &d.UserID, &d.DeviceName, &d.Platform, &d.CreatedBy, &d.CreatedAt, &last, &revoked); err != nil {
 			return nil, err
 		}
 		if last.Valid {

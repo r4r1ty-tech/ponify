@@ -18,13 +18,19 @@ const (
 	rateLimitCleanupTick = time.Minute
 )
 
-// Options configures API rate limiting and trusted reverse proxies.
+// Options configures API rate limiting, trusted reverse proxies, and auth.
 type Options struct {
-	UnauthPerMin   int
-	DevicePerMin   int
-	UnauthBurst    int
-	DeviceBurst    int
-	TrustedProxies []netip.Prefix
+	UnauthPerMin    int
+	DevicePerMin    int
+	UnauthBurst     int
+	DeviceBurst     int
+	TrustedProxies  []netip.Prefix
+	AuthSecret      string
+	TgBotToken      string
+	TgBotUsername   string
+	TgWebhookSecret string
+	AllowedTgIDs    []int64
+	TgAPIBaseURL    string
 }
 
 // DefaultOptions returns production defaults: 60/min (burst 20) per IP for
