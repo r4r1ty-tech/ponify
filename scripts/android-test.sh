@@ -10,8 +10,9 @@
 #   scripts/android-test.sh --runner avd --avd Joty_API34
 #   scripts/android-test.sh --keep                       # не останавливать раннер после теста
 #
-# ВАЖНО: у форка applicationId = fun.r4r1ty.ponify, а namespace = com.pixel.player,
-# поэтому компонент запуска — fun.r4r1ty.ponify/com.pixel.player.MainActivity.
+# ВАЖНО: у форка applicationId = fun.r4r1ty.ponify (debug: fun.r4r1ty.ponify.debug),
+# namespace = com.varuna.rustify, поэтому компонент запуска —
+# fun.r4r1ty.ponify/com.varuna.rustify.MainActivity (или с .debug).
 # Скрипт разрешает компонент через `cmd package resolve-activity --brief` (или берёт --activity),
 # НЕ полагается на код возврата `am start` (он бывает 0 при Error type 3) и проверяет pidof.
 set -euo pipefail
@@ -22,9 +23,9 @@ ADB="${ADB:-$ANDROID_HOME/platform-tools/adb}"
 EMULATOR="${EMULATOR:-$ANDROID_HOME/emulator/emulator}"
 TINYDROID="${TINYDROID:-$HOME/.local/share/tinydroid/tinydroid-linux-x86_64/tinydroid}"
 PACKAGE="${PACKAGE:-}"
-# Явный класс activity (например com.pixel.player.MainActivity); пусто — разрешить через PackageManager.
+# Явный класс activity (например com.varuna.rustify.MainActivity); пусто — разрешить через PackageManager.
 MAIN_ACTIVITY="${MAIN_ACTIVITY:-}"
-DEFAULT_ACTIVITY="com.pixel.player.MainActivity"
+DEFAULT_ACTIVITY="com.varuna.rustify.MainActivity"
 RUNNER="${RUNNER:-auto}"            # auto | tinydroid | avd
 APK="${APK:-}"
 AVD_NAME="${AVD_NAME:-Joty_API34}"
@@ -115,6 +116,8 @@ ensure_apk() {
   fi
   local built
   for built in \
+    "$ROOT/artifacts/apk/ponify-unified-debug-universal.apk" \
+    "$ROOT/app-linux/app/build/outputs/apk/debug/app-universal-debug.apk" \
     "$ROOT/app/app/build/outputs/apk/debug/app-debug.apk" \
     "$ROOT/app/build/outputs/apk/debug/app-debug.apk" \
     "$ROOT/app/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"; do
