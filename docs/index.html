@@ -52,7 +52,7 @@
       </button>
       <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
         <a href="#project">Проект</a>
-        <a href="#players">Плееры</a>
+        <a href="#players">Клиенты</a>
         <a href="#screenshots">Скриншоты</a>
         <a href="#architecture">Архитектура</a>
         <a href="#server">Сервер</a>
@@ -92,7 +92,7 @@
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#start">Быстрый старт <span aria-hidden="true">→</span></a>
-            <a class="btn btn-tonal" href="#players">Выбрать плеер</a>
+            <a class="btn btn-tonal" href="#players">Клиенты проекта</a>
             <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/ponify" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
           </div>
           <ul class="hero-facts" aria-label="Ключевые факты">
@@ -139,9 +139,8 @@
             <h3>ponify</h3>
             <p class="repo-role">Сервер · фетчер · протокол · инструменты</p>
             <p class="repo-desc">
-              <strong>ponify-syncd 0.2.0</strong> на Go + SQLite (op-log, HLC/LWW, снимок, v2 <code>album_completion</code>,
-              rate limit, бэкап) и <strong>ponify-fetcher</strong> для докачки рецептов torrent / YouTube / HTTP. Каталог 1745 треков,
-              тест-векторы v1/v2 и герметичный E2E.
+              <strong>Сервер синхронизации манифеста ponify-syncd</strong> (Go + SQLite, только метаданные и операции, без аудио),
+              фетчер <strong>ponify-fetcher</strong>, Python-инструменты, протокол v1/v2 и полная документация API.
             </p>
             <ul class="tags">
               <li>Go 1.27</li><li>SQLite</li><li>protocol v2</li><li>ponify-fetcher</li>
@@ -160,8 +159,8 @@
             <h3>ponify-player</h3>
             <p class="repo-role">Приложение «Ponify» · <code>fun.r4r1ty.ponify</code></p>
             <p class="repo-desc">
-              Форк <strong>PixelPlayer</strong> с Material 3 Expressive, dynamic color и Media3: синхронизация манифеста (HLC/LWW,
-              tombstone), экраны «Синхронизация Ponify», «Любимые песни» и «Альбомы», M3U через SAF и <strong>докачка прямо внутри APK</strong>.
+              <strong>Android-клиент Ponify</strong> (форк <strong>PixelPlayer</strong>, ID <code>fun.r4r1ty.ponify</code>): плеер для телефона,
+              синхронизация с сервером Ponify и докачка музыки в самом APK. Подробности — в README клиента.
             </p>
             <ul class="tags">
               <li>Kotlin</li><li>Compose M3E</li><li>Media3</li><li>Keystore</li>
@@ -180,8 +179,8 @@
             <h3>ponify-linux</h3>
             <p class="repo-role">Приложение «Ponify» · <code>fun.r4r1ty.ponify</code></p>
             <p class="repo-desc">
-              Форк <strong>Rustify</strong> с <strong>новым UI 1:1 как в PixelPlayer</strong> (rail-навигация и родные экраны Ponify), M3E-темами (light / dark / AMOLED),
-              исправленным <strong>Ogg Opus</strong> (<code>opus-pure</code>), синхронизацией манифеста и докачкой через <code>ponify-fetcher</code>.
+              <strong>Linux-клиент Ponify</strong> (форк <strong>Rustify</strong>, ID <code>fun.r4r1ty.ponify</code>): десктопный плеер для Linux,
+              сканер локальной библиотеки и синхронизация с сервером Ponify. Подробности — в README клиента.
             </p>
             <ul class="tags">
               <li>Kotlin/CMP</li><li>Rust</li><li>M3E</li><li>MPRIS</li>
@@ -200,91 +199,53 @@
       </div>
     </section>
 
-    <!-- ПЛЕЕРЫ: ОТЛИЧИЯ -->
+    <!-- КЛИЕНТЫ (КОРОТКИЕ КАРТОЧКИ-ССЫЛКИ) -->
     <section class="section" id="players">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> два плеера · в чём разница</p>
-          <h2>Один бренд — разные устройства и задачи</h2>
-          <p>Оба плеера называются Ponify и говорят с одним сервером по одному протоколу, но опираются на разные апстримы и по-разному качают музыку. Выбирай по сценарию — или ставь оба.</p>
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> клиенты · отдельные репозитории</p>
+          <h2>Где скачать код клиентов Ponify</h2>
+          <p>Сервер Ponify отвечает только за манифест и операции. Плееры живут в собственных репозиториях — там описано, чем каждый отличается от своего апстрима, как выглядит и как собирается.</p>
         </div>
 
         <div class="devices-banner">
           <img src="assets/devices-art.webp" alt="Смартфон и ноутбук, связанные потоками изумрудной музыки" width="1600" height="900">
           <div class="devices-banner-caption">
-            <span class="pill">синхронизация метаданных — по HTTPS</span>
-            <span class="pill pill-lv">аудио — напрямую на устройство</span>
+            <span class="pill">клиенты синхронизируются с ponify-syncd по HTTPS</span>
+            <span class="pill pill-lv">аудио хранится только на устройствах</span>
           </div>
         </div>
 
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Сравнение плееров Ponify">
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th scope="col">Критерий</th>
-                <th scope="col"><span class="th-badge">Android</span> Ponify</th>
-                <th scope="col"><span class="th-badge lv">Linux</span> Ponify</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Апстрим и лицензия</th>
-                <td>PixelPlayer <code>v1.0.0-alpha.40</code> · GPL-3.0-or-later</td>
-                <td>Rustify <code>v6.1.2-beta</code> · GPL-3.0-only</td>
-              </tr>
-              <tr>
-                <th scope="row">Стек и интерфейс</th>
-                <td>Kotlin, Jetpack Compose, Material 3 Expressive, dynamic color, Media3, Room</td>
-                <td>Kotlin / Compose Multiplatform + Rust, M3E-темы light / dark / AMOLED и пресеты цвета, Roboto Flex</td>
-              </tr>
-              <tr>
-                <th scope="row">Отличие интерфейса</th>
-                <td>Экраны синка, «Любимые песни» и «Альбомы» с прогрессом «N из M», M3E-компоненты</td>
-                <td><strong>Новый UI 1:1 как в PixelPlayer</strong>: rail-навигация, «Любимые» и «Альбомы», экран синка, <code>opus-pure</code>, MPRIS</td>
-              </tr>
-              <tr>
-                <th scope="row">Папка музыки</th>
-                <td><code>Music/Ponify</code> через MediaStore (<code>IS_PENDING</code>)</td>
-                <td><code>~/Music/Ponify</code> на файловой системе</td>
-              </tr>
-              <tr>
-                <th scope="row">Синхронизация</th>
-                <td>Модуль внутри APK (Room, HLC/LWW, outbox, WorkManager), экран статуса</td>
-                <td>Ядро <code>spotik-core</code> (SQLite WAL, outbox, сканер, trash/restore), CLI <code>--ponify-sync</code></td>
-              </tr>
-              <tr class="row-accent">
-                <th scope="row">Докачка треков</th>
-                <td><strong>Прямо в APK:</strong> HTTP с Range/If-Range и проверкой sha256/длительности готов (P7); YouTube/торренты (P8) в работе</td>
-                <td><strong>Через <code>ponify-fetcher</code>:</strong> HTTP, YouTube/SoundCloud (yt-dlp), torrent (qBittorrent), Soulseek</td>
-              </tr>
-              <tr>
-                <th scope="row">Запуск фона</th>
-                <td>WorkManager с учётом сети, батареи и памяти телефона</td>
-                <td>systemd user <code>ponify-sync.timer</code> (раз в 5 мин, <code>Persistent=true</code>)</td>
-              </tr>
-              <tr>
-                <th scope="row">Плейлисты M3U</th>
-                <td>В выбранную через <strong>SAF</strong> папку (<code>liked_newest</code>, <code>liked_oldest</code>, <code>top_2026</code>)</td>
-                <td>В <code>&lt;библиотека&gt;/.spotik/playlists/</code> атомарно на ФС + <code>wanted.json</code></td>
-              </tr>
-              <tr>
-                <th scope="row">Токен</th>
-                <td>Android Keystore (fallback — только в RAM на сессию)</td>
-                <td>Файл <code>~/.config/ponify/token</code> (<code>0600</code>) в GUI и CLI; Secret Service пока не подключён</td>
-              </tr>
-              <tr>
-                <th scope="row">Удалено из апстрима</th>
-                <td>Автоапдейтер удалён целиком</td>
-                <td>Апдейтер, Spotify/YouTube/Drive/AI/радио, voice-модели, MCP, <code>rustify://</code></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <div class="client-cards">
+          <article class="client-card">
+            <div class="repo-top">
+              <span class="pill">Android</span>
+              <span class="mono-dim">форк PixelPlayer</span>
+            </div>
+            <h3>Ponify для Android</h3>
+            <p class="client-id">applicationId <code>fun.r4r1ty.ponify</code> · GPL-3.0-or-later</p>
+            <p>Мобильный плеер с Material 3 Expressive, локальной папкой <code>Music/Ponify</code> и докачкой музыки в самом приложении. Синхронизируется с сервером из <code>r4r1ty-tech/ponify</code>.</p>
+            <div class="client-actions">
+              <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify-player" target="_blank" rel="noopener">Репозиторий <span aria-hidden="true">↗</span></a>
+              <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify-player/blob/spotik/README.PONIFY.md" target="_blank" rel="noopener">Описание клиента</a>
+            </div>
+          </article>
 
-        <div class="doc-links">
-          <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify-player/blob/spotik/README.PONIFY.md" target="_blank" rel="noopener">README Android-плеера <span aria-hidden="true">↗</span></a>
-          <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify-linux/blob/spotik/README.PONIFY.md" target="_blank" rel="noopener">README Linux-плеера <span aria-hidden="true">↗</span></a>
+          <article class="client-card">
+            <div class="repo-top">
+              <span class="pill pill-lv">Linux</span>
+              <span class="mono-dim">форк Rustify</span>
+            </div>
+            <h3>Ponify для Linux</h3>
+            <p class="client-id">app-id <code>fun.r4r1ty.ponify</code> · GPL-3.0-only</p>
+            <p>Десктопный плеер с UI 1:1 как в PixelPlayer, локальной библиотекой <code>~/Music/Ponify</code> и синхронизацией через CLI. Подключается к серверу из <code>r4r1ty-tech/ponify</code>.</p>
+            <div class="client-actions">
+              <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify-linux" target="_blank" rel="noopener">Репозиторий <span aria-hidden="true">↗</span></a>
+              <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify-linux/blob/spotik/README.PONIFY.md" target="_blank" rel="noopener">Описание клиента</a>
+            </div>
+          </article>
         </div>
+        <p class="forks-note">Атрибуция апстримов и лицензии GPL сохранены в репозиториях клиентов: <a href="https://github.com/PixelPlayerHQ/PixelPlayer" target="_blank" rel="noopener">PixelPlayerHQ/PixelPlayer</a> и <a href="https://github.com/PabloSoage/Rustify" target="_blank" rel="noopener">PabloSoage/Rustify</a>. Краткая сводка взаимодействия клиентов с API сервера — в <a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/CLIENTS.md" target="_blank" rel="noopener">docs/CLIENTS.md</a>.</p>
       </div>
     </section>
 
@@ -542,8 +503,8 @@
           </article>
           <article class="feature">
             <span class="feature-num">04</span>
-            <h3>Протокол v2: <code>album_completion</code></h3>
-            <p>Nullable-скаляр из пяти ключей: комплектность альбома, <code>expected_total</code> и <code>expected_track_ids</code>. Участвует в LWW, <code>null</code> очищает.</p>
+            <h3>Протокол v2 · <code>protocol: 2</code></h3>
+            <p>Поле <code>album_completion</code> — nullable-скаляр из пяти ключей: комплектность альбома, <code>expected_total</code> и <code>expected_track_ids</code>. Участвует в LWW, <code>null</code> очищает.</p>
           </article>
           <article class="feature">
             <span class="feature-num">05</span>
@@ -565,6 +526,11 @@
             <h3>Бэкап и герметичный E2E</h3>
             <p><code>backup</code> через <code>VACUUM INTO</code> с fsync и атомарным <code>os.Link</code>, таймер ротации на 14 дней. Сценарий <code>scripts/e2e.sh</code> поднимает сервер и 2 клиентов и проходит <strong>PASS=51 / FAIL=0</strong> за ~40 секунд.</p>
           </article>
+        </div>
+        <div class="doc-links">
+          <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/API.md" target="_blank" rel="noopener">Полный контракт HTTP API (docs/API.md) <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/protocol.md" target="_blank" rel="noopener">Спецификация протокола v1/v2</a>
+          <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/ponify/blob/main/server/README.md" target="_blank" rel="noopener">README ponify-syncd</a>
         </div>
       </div>
     </section>
@@ -646,28 +612,28 @@ curl -s http://127.0.0.1:8787/healthz
 
         <div class="status-grid">
           <div class="status-item">
-            <span class="label">Сервер</span>
+            <span class="label">Сервер этого репо</span>
             <h3><code>ponify-syncd</code> 0.2.0</h3>
-            <span class="pill">принято · ACCEPT</span>
-            <p>op-log + HLC/LWW, токены, rate limit, 413 drain, v2 <code>album_completion</code>, backup, Docker/systemd. Ребрендинг сервера и <code>PONIFY_*</code> выполнен, тесты зелёные.</p>
+            <span class="pill">ACCEPT</span>
+            <p>API, HLC/LWW, токены, rate limit, 413, протокол v2 <code>album_completion</code> и бэкап приняты; Docker/systemd-артефакты приняты. Деплой на VDS (O9) — открыт.</p>
           </div>
           <div class="status-item">
-            <span class="label">Фетчер и E2E</span>
+            <span class="label">Фетчер · инструменты · E2E</span>
             <h3><code>ponify-fetcher</code> · <code>e2e.sh</code></h3>
             <span class="pill">PASS 51 / FAIL 0</span>
-            <p>Код фетчера принят (рецепты HTTP, yt-dlp, qBittorrent, Soulseek). Живой E2E с реальными аккаунтами источников и деплой на VDS ещё открыты.</p>
+            <p>Код фетчера и инструменты (96 pytest) приняты; герметичный E2E PASS=51 и тестеры 6/6 PASS. Живые внешние источники (O2/O3) — открыты.</p>
           </div>
           <div class="status-item">
             <span class="label">Android · ponify-player</span>
             <h3>Ponify для Android</h3>
-            <span class="pill pill-lv">P1–P7 реализованы · приёмка</span>
-            <p>P0 принят. Синк, «Любимые», «Альбомы» и HTTP-докачка в APK готовы и проходят unit-тесты; ребрендинг ID/строк в ветке. P8 (YouTube/торренты в APK) — следующий этап.</p>
+            <span class="pill pill-lv">P0–P7 · ACCEPT</span>
+            <p>P0–P7 и ребрендинг на Ponify приняты; <strong>P8 и P9 не начаты</strong>. Все подробности и сборка — в репозитории клиента.</p>
           </div>
           <div class="status-item">
             <span class="label">Linux · ponify-linux</span>
             <h3>Ponify для Linux</h3>
-            <span class="pill pill-lv">новый UI 1:1 PixelPlayer · приёмка</span>
-            <p>M3E-темы light/dark/AMOLED, Opus, prod-синхронизация и полный UI с rail-навигацией, «Любимыми», «Альбомами» и экраном «Синхронизация Ponify» уже в окне приложения.</p>
+            <span class="pill pill-lv">L4 UI 1:1 · ACCEPT</span>
+            <p>P0, тема L2, ядро L3, HiDPI и новый UI 1:1 PixelPlayer приняты. Сборка RPM/AppImage и ограничения — в репозитории клиента.</p>
           </div>
         </div>
       </div>
@@ -712,6 +678,7 @@ curl -s http://127.0.0.1:8787/healthz
         <div class="footer-col">
           <h4>Документация</h4>
           <ul>
+            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/API.md" target="_blank" rel="noopener">HTTP API (docs/API.md)</a></li>
             <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/protocol.md" target="_blank" rel="noopener">Протокол v1/v2</a></li>
             <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/spec/README.md" target="_blank" rel="noopener">Сборник ТЗ</a></li>
             <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/server/README.md" target="_blank" rel="noopener">ponify-syncd README</a></li>
