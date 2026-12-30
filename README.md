@@ -73,7 +73,7 @@ E2E-контур, протокол v1/v2, тест-векторы, специф�
 |---|---|---|---|
 | **[r4r1ty-tech/ponify](https://github.com/r4r1ty-tech/ponify)** — этот репозиторий | Сервер **`ponify-syncd` 0.2.0**, фетчер **`ponify-fetcher`**, Python-инструменты, протокол v1/v2, тест-векторы, спецификация, каталог и E2E | Go 1.27, SQLite (`modernc.org/sqlite`, pure Go), Python 3.11+ | **MIT** (оригинальный код) |
 | **[r4r1ty-tech/ponify-player](https://github.com/r4r1ty-tech/ponify-player)** | **Ponify для Android** — форк PixelPlayer `v1.0.0-alpha.40`. `applicationId` **`fun.r4r1ty.ponify`** (ранее `r4r1ty.player`), M3E-плеер, экраны «Синхронизация Ponify», «Любимые песни», «Альбомы», докачка в APK. Подробнее: [README.PONIFY.md](https://github.com/r4r1ty-tech/ponify-player/blob/spotik/README.PONIFY.md) | Kotlin, Jetpack Compose, Material 3 Expressive, Media3, Room, OkHttp, WorkManager | **GPL-3.0-or-later** (форк, `LICENSE`/`NOTICE` сохранены) |
-| **[r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux)** | **Ponify для Linux** (ранее Spotik Linux) — форк Rustify `v6.1.2-beta`. App-id / MPRIS / keyring **`fun.r4r1ty.ponify`**, пакет **`ponify-linux`** (`/usr/bin/ponify-linux`), M3E-тема, `spotik-core` (внутр. имя ядра), `--ponify-sync` CLI и systemd. Подробнее: [README.PONIFY.md](https://github.com/r4r1ty-tech/ponify-linux/blob/spotik/README.PONIFY.md) | Kotlin / Compose Multiplatform, Rust `core_engine`, Material 3 Expressive, MPRIS | **GPL-3.0-only** (форк, `LICENSE`/`NOTICE`/`THIRD-PARTY-NOTICES` сохранены) |
+| **[r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux)** | **Ponify для Linux** (ранее Spotik Linux) — форк Rustify `v6.1.2-beta`. App-id / MPRIS / keyring **`fun.r4r1ty.ponify`**, пакет **`ponify-linux`** (`/usr/bin/ponify-linux`), M3E-тема, новый UI 1:1 PixelPlayer, `spotik-core` (внутр. имя ядра), `--ponify-sync` CLI и systemd. Подробнее: [README.PONIFY.md](https://github.com/r4r1ty-tech/ponify-linux/blob/spotik/README.PONIFY.md) | Kotlin / Compose Multiplatform, Rust `core_engine`, Material 3 Expressive, MPRIS | **GPL-3.0-only** (форк, `LICENSE`/`NOTICE`/`THIRD-PARTY-NOTICES` сохранены) |
 
 Атрибуция апстримов сохранена: `ponify-player` — форк [PixelPlayerHQ/PixelPlayer](https://github.com/PixelPlayerHQ/PixelPlayer),
 `ponify-linux` — форк [PabloSoage/Rustify](https://github.com/PabloSoage/Rustify).
@@ -93,16 +93,16 @@ E2E-контур, протокол v1/v2, тест-векторы, специф�
 |---|---|---|
 | Платформа | **Android 11+** (`minSdk 30`, `targetSdk 37`), Pixel и другие смартфоны | **Linux desktop** (Fedora, Wayland / композитор **niri**, RPM `ponify-linux`) |
 | Апстрим и лицензия | **PixelPlayer** `v1.0.0-alpha.40` · **GPL-3.0-or-later** | **Rustify** `v6.1.2-beta` · **GPL-3.0-only** |
-| Стек и дизайн | Kotlin, Jetpack Compose, **Material 3 Expressive**, dynamic color, AMOLED, Media3, Room, Hilt, WorkManager | Kotlin / Compose Multiplatform + Rust `core_engine`, **M3E-тема** light / dark / AMOLED, OKLCH из seed `#1DB954` / обложки / `matugen`, шрифт Roboto Flex, иконки Material Symbols |
-| Отличия в UI/теме | Палитра dynamic color + акцент Ponify, выразительные формы M3E, экраны синка, «Любимых» и «Альбомов» | Собственная дизайн-система на общих `design-tokens.json`, исправленный **Ogg Opus** (`opus-pure`), **HiDPI-масштаб и разворачивание окна на niri**, плавающий мини-плеер |
+| Стек и дизайн | Kotlin, Jetpack Compose, **Material 3 Expressive**, dynamic color, AMOLED, Media3, Room, Hilt, WorkManager | Kotlin / Compose Multiplatform + Rust `core_engine`, **M3E-тема** light / dark / AMOLED с палитрой цветовых пресетов (от лавандового `#6C4FF5` до лесного), шрифт Roboto Flex, иконки Material Symbols |
+| Отличия в UI/теме | Палитра dynamic color + акцент Ponify, выразительные формы M3E, экраны синка, «Любимых» и «Альбомов» | **Новый UI 1:1 как в PixelPlayer**: боковая навигация (rail) «Главная · Поиск · Медиатека · Любимые · Альбомы · Синхронизация · Настройки», M3E-темы, исправленный **Ogg Opus** (`opus-pure`), **HiDPI на niri** |
 | Локальная папка | `Music/Ponify` на общем накопителе через **MediaStore** | **`~/Music/Ponify`** на файловой системе (путь `library_root` / `--library`) |
 | Чем синхронизируется | Модуль синхронизации внутри APK (`data/spotik`, отдельная Room БД, HLC/LWW, outbox, WorkManager) | Ядро `spotik-core` (внутр. имя модуля): SQLite WAL, HLC/LWW, outbox, сканер FLAC/Opus/MP3, `trash`/restore (30 дней), M3U |
 | Как качает недостающее | **Внутри самого APK**: HTTP-исполнитель с докачкой `Range`/`If-Range`, проверкой формата, длительности (±3 с) и `sha256`, записью в MediaStore уже готов (**P7**). YouTube / торренты внутри APK (**P8**) — пока в работе (`needs_manual`) | Через внешний **`ponify-fetcher`** из этого репозитория: HTTP, YouTube/SoundCloud (`yt-dlp`), torrent (qBittorrent), Soulseek + проверка `ffprobe`/`flac -t`/`sha256` |
 | Планировщик синхронизации | WorkManager по ограничениям ОС (сеть, батарея, свободное место) | Headless CLI `/usr/bin/ponify-linux --ponify-sync` и systemd user **`ponify-sync.timer`** (раз в 5 мин, `Persistent=true`) |
 | Плейлисты M3U | `liked_newest.m3u8`, `liked_oldest.m3u8`, `top_2026.m3u8` в **выбранную через SAF папку** | Те же три `.m3u8` в `<library>/.spotik/playlists/` (служебное имя папки внутреннее) + `wanted.json` |
-| Где хранится токен | **Android Keystore** (при недоступности Keystore — только в RAM на сессию) | GUI: **Secret Service** (`service=fun.r4r1ty.ponify`, `username=<device_id>`), fallback/CLI: файл `~/.config/ponify/token` с правами **`0600`** |
+| Где хранится токен | **Android Keystore** (при недоступности Keystore — только в RAM на сессию) | Файл `~/.config/ponify/token` с правами **`0600`** (и в GUI-экране синка, и в CLI); интеграция Secret Service keyring в GUI пока не подключена |
 | Что вырезано из апстрима | Автоапдейтер GitHub удалён **полностью** (кода, permission, сервисов, экрана Updates нет) | Автоапдейтер, Spotify / YouTube Music / Drive / AI / подкасты / радио (скрыты), voice-модели, MCP, ServerLink, `rustify://` |
-| Статус | P0 принят; P1–P7 реализованы, финальная приёмка и ребрендинг; **P8 в планах/работе** | P0 принят; M3E-тема, prod-ядро и HiDPI niri проверены тестами и локальным E2E; GUI-экраны синка (L4) впереди |
+| Статус | P0 принят и ребрендинг на Ponify принят (`fun.r4r1ty.ponify`); P1–P7 реализованы, финальная приёмка; **P8 в планах** | P0 принят; M3E-тема, prod-ядро, HiDPI niri и **новый UI 1:1 PixelPlayer** реализованы и проверены на локальном сервере |
 
 Подробные разборы «чем отличается от апстрима и друг от друга», сборка и ограничения каждого плеера:
 - [Ponify для Android — `README.PONIFY.md`](https://github.com/r4r1ty-tech/ponify-player/blob/spotik/README.PONIFY.md)
@@ -142,29 +142,42 @@ sequenceDiagram
 
 ## Скриншоты
 
-Реальные кадры из smoke-прогонов плееров Ponify. Снимки сделаны до финального обновления пользовательских строк — на них
-ещё видна прежняя подпись «Spotik»; в актуальной ветке клиентов бренд и строки уже меняются на **Ponify**.
+Реальные кадры актуальных сборок плееров **Ponify** с новым брендом. На Android — приложение `fun.r4r1ty.ponify`
+после принятого ребрендинга. На Linux — **новый интерфейс 1:1 как в PixelPlayer** с боковой навигацией (rail) и темами
+Material 3 Expressive.
 
 ### Ponify для Android
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/assets/android-connect.webp" alt="Подключение сервера и токена" width="100%"><br><sub>Подключение к серверу</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/android-sync.webp" alt="Экран синхронизации" width="100%"><br><sub>Синхронизация, сервер, HTTP-debug</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/android-liked.webp" alt="Любимые песни" width="100%"><br><sub>«Любимые песни»</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/android-albums.webp" alt="Альбомы" width="100%"><br><sub>«Альбомы»</sub></td>
+    <td align="center" width="20%"><img src="docs/assets/android-onboarding.webp" alt="Приветственный экран Ponify" width="100%"><br><sub>Онбординг «Ponify»</sub></td>
+    <td align="center" width="20%"><img src="docs/assets/android-connect.webp" alt="Лист «Подключить Ponify»" width="100%"><br><sub>«Подключить Ponify»</sub></td>
+    <td align="center" width="20%"><img src="docs/assets/android-sync.webp" alt="Экран «Синхронизация Ponify»" width="100%"><br><sub>«Синхронизация Ponify»</sub></td>
+    <td align="center" width="20%"><img src="docs/assets/android-liked.webp" alt="Экран «Любимые песни»" width="100%"><br><sub>«Любимые песни»</sub></td>
+    <td align="center" width="20%"><img src="docs/assets/android-albums.webp" alt="Экран «Альбомы»" width="100%"><br><sub>«Альбомы»</sub></td>
   </tr>
 </table>
 
-### Ponify для Linux
+### Ponify для Linux — новый UI 1:1 как в PixelPlayer
 
-| Локальная музыка (тёмная тема, niri HiDPI 1.75) | «Настройки» — только нужное |
-|---|---|
-| ![Локальная музыка Ponify на Linux](docs/assets/linux-library.webp) | ![Настройки Ponify на Linux](docs/assets/linux-settings.webp) |
+Кадры полного окна Ponify (`1472×868`) с rail-навигацией: «Главная», «Любимые песни» и «Альбомы», «Синхронизация Ponify»,
+медиатека и темы — тёмная, светлая и AMOLED.
 
-| «Вид и язык» — тёмная тема и цвета M3E | «Вид и язык» — светлая тема |
+| Главная «Ваш микс» с rail-навигацией (тёмная тема) | Главная (светлая тема) |
 |---|---|
-| ![Внешний вид — тёмная тема](docs/assets/linux-appearance-dark.webp) | ![Внешний вид — светлая тема](docs/assets/linux-appearance-light.webp) |
+| ![Ponify для Linux — главная в тёмной теме](docs/assets/linux-home-dark.webp) | ![Ponify для Linux — главная в светлой теме](docs/assets/linux-home-light.webp) |
+
+| «Любимые песни» — 25 из 25 на устройстве (тёмная тема) | «Любимые песни» (светлая тема) |
+|---|---|
+| ![Ponify для Linux — любимые песни, тёмная тема](docs/assets/linux-liked-dark.webp) | ![Ponify для Linux — любимые песни, светлая тема](docs/assets/linux-liked-light.webp) |
+
+| «Альбомы» — прогресс и «Докачать альбом» | «Синхронизация Ponify» — сервер, ID и токен |
+|---|---|
+| ![Ponify для Linux — альбомы](docs/assets/linux-albums-dark.webp) | ![Ponify для Linux — синхронизация Ponify](docs/assets/linux-sync-dark.webp) |
+
+| «Медиатека» с треками и мини-плеером (светлая тема) | «Вид и язык» — AMOLED и пресеты цвета |
+|---|---|
+| ![Ponify для Linux — медиатека в светлой теме](docs/assets/linux-library-light.webp) | ![Ponify для Linux — AMOLED-тема и цвета](docs/assets/linux-appearance-amoled.webp) |
 
 ---
 
@@ -390,8 +403,8 @@ ponify/
 | Фетчер `ponify-fetcher` | **Код принят (ACCEPT):** рецепты torrent / YouTube / SoundCloud / Soulseek / HTTP, проверка аудио, state, qBittorrent-очередь, systemd. Живой E2E с реальными аккаунтами — открыт (O2/O3) |
 | Инструменты и каталог | **Готово:** 1745 треков, карта источников, `--sources`, v2 (42 альбома / 416 записей), 96 pytest |
 | Герметичный E2E | **Принят:** `scripts/e2e.sh`, **PASS=51 / FAIL=0** (~40 с) |
-| **Ponify для Android** (`ponify-player`) | **P0 принят (ACCEPT).** P1–P2 (синк/HLC/Room), P3–P4 (сканер/ISRC/trash/M3U), P5–P6 (UI «Синхронизация», «Любимые», «Альбомы») и **P7 (HTTP-докачка в APK)** реализованы, внесены ревью-фиксы (на срезе P7 rfix — 4663 unit-теста, 0 падений); идёт финальная приёмка и ребрендинг UI/`fun.r4r1ty.ponify`. **P8 (YouTube/торренты в APK) не начат**; device-smoke MediaStore/SAF на реальном телефоне впереди |
-| **Ponify для Linux** (`ponify-linux`) | **P0 принят (ACCEPT).** M3E-тема (L2), prod-ядро синхронизации `spotik-core` (L3: SQLite, outbox, сканер, trash/restore, M3U, headless CLI `--ponify-sync`, systemd-таймер) и **HiDPI niri** реализованы и проверены (`PASS=36/FAIL=0` в локальном E2E, окно `2867×1715` на 2880×1800 @ 1.75); ID `fun.r4r1ty.ponify` и пути `ponify` переведены. **L4** (GUI-экраны синхронизации/«Любимых»/«Альбомов», интеграция fetcher bridge в UI) — следующий этап |
+| **Ponify для Android** (`ponify-player`) | **P0 принят (ACCEPT).** P1–P2 (синк/HLC/Room), P3–P4 (сканер/ISRC/trash/M3U), P5–P6 (UI «Синхронизация», «Любимые», «Альбомы») и **P7 (HTTP-докачка в APK)** реализованы, внесены ревью-фиксы (на срезе P7 rfix — 4663 unit-теста, 0 падений); ребрендинг UI на Ponify (`fun.r4r1ty.ponify`) принят, идёт финальная приёмка P1–P7. **P8 (YouTube/торренты в APK) не начат**; device-smoke MediaStore/SAF на реальном телефоне впереди |
+| **Ponify для Linux** (`ponify-linux`) | **P0 принят (ACCEPT).** M3E-тема (L2), prod-ядро синхронизации `spotik-core` (L3: SQLite, outbox, сканер, trash/restore, M3U, headless CLI `--ponify-sync`, systemd-таймер) и **HiDPI niri** реализованы и проверены (`PASS=36/FAIL=0` в локальном E2E, окно `2867×1715` на 2880×1800 @ 1.75); ID `fun.r4r1ty.ponify` и пути `ponify` переведены. Реализован **новый UI 1:1 как в PixelPlayer** с rail-навигацией и экранами «Главная», «Поиск», «Медиатека», «Любимые песни», «Альбомы», «Синхронизация Ponify» и M3E-темами (light / dark / AMOLED) — см. скриншоты выше; дальше — финальная приёмка UI и углублённая интеграция fetcher bridge |
 | Деплой на VDS | **Открыт (O9):** целевая схема — `glebprod` + rootless Docker (`ponify-syncd:local`) + Caddy `player.r4r1ty.fun`, данные в `/var/lib/ponify`, ежедневные бэкапы `ponify-backup.timer`; живой HTTPS-прогон клиентов — после деплоя |
 
 Подробная дорожная карта — [docs/spec/09-ROADMAP-AND-TASKS.md](docs/spec/09-ROADMAP-AND-TASKS.md),

@@ -180,8 +180,8 @@
             <h3>ponify-linux</h3>
             <p class="repo-role">Приложение «Ponify» · <code>fun.r4r1ty.ponify</code></p>
             <p class="repo-desc">
-              Форк <strong>Rustify</strong> с собственной M3E-темой (light / dark / AMOLED), исправленным <strong>Ogg Opus</strong> (<code>opus-pure</code>),
-              нормальным <strong>HiDPI на niri</strong>, продакшен-синхронизацией манифеста (<code>--ponify-sync</code>, systemd-таймер) и докачкой через <code>ponify-fetcher</code>.
+              Форк <strong>Rustify</strong> с <strong>новым UI 1:1 как в PixelPlayer</strong> (rail-навигация и родные экраны Ponify), M3E-темами (light / dark / AMOLED),
+              исправленным <strong>Ogg Opus</strong> (<code>opus-pure</code>), синхронизацией манифеста и докачкой через <code>ponify-fetcher</code>.
             </p>
             <ul class="tags">
               <li>Kotlin/CMP</li><li>Rust</li><li>M3E</li><li>MPRIS</li>
@@ -235,12 +235,12 @@
               <tr>
                 <th scope="row">Стек и интерфейс</th>
                 <td>Kotlin, Jetpack Compose, Material 3 Expressive, dynamic color, Media3, Room</td>
-                <td>Kotlin / Compose Multiplatform + Rust, M3E-тема light / dark / AMOLED, Roboto Flex</td>
+                <td>Kotlin / Compose Multiplatform + Rust, M3E-темы light / dark / AMOLED и пресеты цвета, Roboto Flex</td>
               </tr>
               <tr>
                 <th scope="row">Отличие интерфейса</th>
                 <td>Экраны синка, «Любимые песни» и «Альбомы» с прогрессом «N из M», M3E-компоненты</td>
-                <td>ОКLCH-палитры (seed / обложка / matugen), исправленный <code>opus-pure</code>, HiDPI niri, MPRIS</td>
+                <td><strong>Новый UI 1:1 как в PixelPlayer</strong>: rail-навигация, «Любимые» и «Альбомы», экран синка, <code>opus-pure</code>, MPRIS</td>
               </tr>
               <tr>
                 <th scope="row">Папка музыки</th>
@@ -270,7 +270,7 @@
               <tr>
                 <th scope="row">Токен</th>
                 <td>Android Keystore (fallback — только в RAM на сессию)</td>
-                <td>Secret Service keyring в GUI; файл <code>0600</code> для CLI</td>
+                <td>Файл <code>~/.config/ponify/token</code> (<code>0600</code>) в GUI и CLI; Secret Service пока не подключён</td>
               </tr>
               <tr>
                 <th scope="row">Удалено из апстрима</th>
@@ -294,7 +294,7 @@
         <div class="section-head">
           <p class="eyebrow"><span class="dot" aria-hidden="true"></span> реальные скриншоты</p>
           <h2>Не макеты, а живые сборки</h2>
-          <p>Кадры из smoke-прогонов плееров на эмуляторе и на реальном рабочем столе niri (HiDPI 1.75). Нажмите на скриншот, чтобы рассмотреть в полном размере.</p>
+          <p>Android — приложение <code>fun.r4r1ty.ponify</code> с новым брендом. Linux — новый интерфейс <strong>1:1 как в PixelPlayer</strong> с боковой навигацией (rail), живой медиатекой и темами light / dark / AMOLED.</p>
         </div>
 
         <div class="shot-filters" role="group" aria-label="Фильтр скриншотов">
@@ -303,64 +303,108 @@
           <button type="button" class="filter-btn" data-filter="linux" aria-pressed="false">Linux</button>
         </div>
 
-        <div class="shots-grid" id="shots-grid">
-          <figure class="shot-card" data-platform="android">
-            <button class="shot-btn phone-frame" type="button" data-full="assets/android-connect.webp" data-caption="Ponify Android — лист подключения сервера и Bearer-токена (снято до финальной смены строк UI)">
-              <img src="assets/android-connect.webp" alt="Экран подключения к серверу Ponify на Android" width="600" height="1067">
+        <div class="shots-group" data-platform="android">
+          <h3 class="shots-group-title">Ponify для Android <span>· <code>fun.r4r1ty.ponify</code> · ребрендинг принят</span></h3>
+          <div class="shots-grid shots-android-grid">
+          <figure class="shot-card">
+            <button class="shot-btn phone-frame" type="button" data-full="assets/android-onboarding.webp" data-caption="Ponify для Android (fun.r4r1ty.ponify) — приветственный экран «Добро пожаловать в Ponify»">
+              <img src="assets/android-onboarding.webp" alt="Приветственный экран «Добро пожаловать в Ponify»" width="600" height="1067">
             </button>
-            <figcaption><span class="plat-dot android-dot"></span> Android · подключение сервера и токена</figcaption>
+            <figcaption><span class="plat-dot android-dot"></span> Android · приветствие Ponify</figcaption>
           </figure>
 
-          <figure class="shot-card" data-platform="android">
-            <button class="shot-btn phone-frame" type="button" data-full="assets/android-sync.webp" data-caption="Экран синхронизации: библиотека, сервер, ID устройства и debug-переключатель локального HTTP">
-              <img src="assets/android-sync.webp" alt="Экран синхронизации Ponify на Android" width="600" height="1067">
+          <figure class="shot-card">
+            <button class="shot-btn phone-frame" type="button" data-full="assets/android-connect.webp" data-caption="Лист «Подключить Ponify»: URL сервера и Bearer-токен">
+              <img src="assets/android-connect.webp" alt="Лист «Подключить Ponify» — сервер и токен" width="600" height="1067">
             </button>
-            <figcaption><span class="plat-dot android-dot"></span> Android · синхронизация и сервер</figcaption>
+            <figcaption><span class="plat-dot android-dot"></span> Android · «Подключить Ponify»</figcaption>
           </figure>
 
-          <figure class="shot-card" data-platform="android">
-            <button class="shot-btn phone-frame" type="button" data-full="assets/android-liked.webp" data-caption="«Любимые песни»: поиск, сортировка Новые/Старые/Топ, счётчик треков на устройстве">
-              <img src="assets/android-liked.webp" alt="Экран любимых песен Ponify на Android" width="600" height="1067">
+          <figure class="shot-card">
+            <button class="shot-btn phone-frame" type="button" data-full="assets/android-sync.webp" data-caption="«Синхронизация Ponify»: сервер Ponify, ID устройства и debug-переключатель локального HTTP">
+              <img src="assets/android-sync.webp" alt="Экран «Синхронизация Ponify»" width="600" height="1067">
+            </button>
+            <figcaption><span class="plat-dot android-dot"></span> Android · «Синхронизация Ponify»</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn phone-frame" type="button" data-full="assets/android-liked.webp" data-caption="«Любимые песни»: поиск, сортировка и пустое состояние с подсказкой синхронизации с сервером Ponify">
+              <img src="assets/android-liked.webp" alt="Экран «Любимые песни»" width="600" height="1067">
             </button>
             <figcaption><span class="plat-dot android-dot"></span> Android · «Любимые песни»</figcaption>
           </figure>
 
-          <figure class="shot-card" data-platform="android">
-            <button class="shot-btn phone-frame" type="button" data-full="assets/android-albums.webp" data-caption="«Альбомы»: список альбомов из манифеста и прогресс комплектности">
-              <img src="assets/android-albums.webp" alt="Экран альбомов Ponify на Android" width="600" height="1067">
+          <figure class="shot-card">
+            <button class="shot-btn phone-frame" type="button" data-full="assets/android-albums.webp" data-caption="«Альбомы» из манифеста Ponify">
+              <img src="assets/android-albums.webp" alt="Экран «Альбомы»" width="600" height="1067">
             </button>
             <figcaption><span class="plat-dot android-dot"></span> Android · «Альбомы»</figcaption>
           </figure>
-
-          <figure class="shot-card wide" data-platform="linux">
-            <button class="shot-btn window-frame" type="button" data-full="assets/linux-library.webp" data-caption="Ponify на Linux (niri, 2880×1800, масштаб 1.75) — локальная музыка и нижний мини-плеер">
-              <img src="assets/linux-library.webp" alt="Главное окно плеера Ponify на Linux в тёмной теме" width="1600" height="956">
-            </button>
-            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Локальная музыка» на niri HiDPI</figcaption>
-          </figure>
-
-          <figure class="shot-card wide" data-platform="linux">
-            <button class="shot-btn window-frame" type="button" data-full="assets/linux-appearance-dark.webp" data-caption="Настройки «Вид и язык»: палитра акцентов Material 3 Expressive, тёмная тема и чёрный AMOLED-фон">
-              <img src="assets/linux-appearance-dark.webp" alt="Настройки внешнего вида Ponify на Linux — тёмная тема" width="1600" height="956">
-            </button>
-            <figcaption><span class="plat-dot linux-dot"></span> Linux · тема и палитра (dark)</figcaption>
-          </figure>
-
-          <figure class="shot-card wide" data-platform="linux">
-            <button class="shot-btn window-frame" type="button" data-full="assets/linux-appearance-light.webp" data-caption="Светлая тема M3 Expressive на Linux: OKLCH-палитра и Material Symbols Rounded">
-              <img src="assets/linux-appearance-light.webp" alt="Настройки внешнего вида Ponify на Linux — светлая тема" width="1600" height="956">
-            </button>
-            <figcaption><span class="plat-dot linux-dot"></span> Linux · тема и палитра (light)</figcaption>
-          </figure>
-
-          <figure class="shot-card wide" data-platform="linux">
-            <button class="shot-btn window-frame" type="button" data-full="assets/linux-settings.webp" data-caption="Настройки после включения режима Ponify: только внешний вид, звук, локальные источники и диагностика">
-              <img src="assets/linux-settings.webp" alt="Список настроек Ponify на Linux" width="1600" height="956">
-            </button>
-            <figcaption><span class="plat-dot linux-dot"></span> Linux · чистые настройки без чужих сервисов</figcaption>
-          </figure>
+          </div>
         </div>
-        <p class="shots-note">Скриншоты сняты до финального переименования пользовательских строк — на них видна прежняя подпись «Spotik». В актуальном коде веток <code>spotik</code> интерфейс переходит на бренд <strong>Ponify</strong>.</p>
+
+        <div class="shots-group" data-platform="linux">
+          <h3 class="shots-group-title">Ponify для Linux <span>· новый UI 1:1 как в PixelPlayer · M3E-темы</span></h3>
+          <div class="shots-grid shots-linux-grid">
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-home-dark.webp" data-caption="Новый UI 1:1 как в PixelPlayer: боковая навигация Ponify, «Ваш микс» и быстрые переходы к «Любимым», «Альбомам» и синхронизации (тёмная тема)">
+              <img src="assets/linux-home-dark.webp" alt="Главная окна Ponify на Linux в тёмной теме с rail-навигацией" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Главная» и rail-навигация (dark)</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-home-light.webp" data-caption="Главная в светлой теме M3 Expressive: «Ваш микс», счётчики манифеста и нижний плеер">
+              <img src="assets/linux-home-light.webp" alt="Главная окна Ponify на Linux в светлой теме" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Главная» (light)</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-liked-dark.webp" data-caption="«Любимые песни»: 25 треков из манифеста и все 25 на устройстве, сортировка и бейджи «На устройстве»">
+              <img src="assets/linux-liked-dark.webp" alt="Экран «Любимые песни» на Linux в тёмной теме" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Любимые песни» (dark)</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-liked-light.webp" data-caption="«Любимые песни» в светлой теме с мини-плеером внизу окна">
+              <img src="assets/linux-liked-light.webp" alt="Экран «Любимые песни» на Linux в светлой теме" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Любимые песни» (light)</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-albums-dark.webp" data-caption="«Альбомы»: прогресс «N из M на устройстве», статус комплектности и кнопка «Докачать альбом»">
+              <img src="assets/linux-albums-dark.webp" alt="Экран «Альбомы» с прогрессом и кнопкой «Докачать альбом»" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Альбомы» и докачка</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-sync-dark.webp" data-caption="«Синхронизация Ponify»: «Сервер Ponify», ID устройства, «Токен Ponify» и проверка соединения (тёмная тема)">
+              <img src="assets/linux-sync-dark.webp" alt="Экран «Синхронизация Ponify» на Linux" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Синхронизация Ponify» (dark)</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-library-light.webp" data-caption="«Медиатека» с треками локальной библиотеки, вкладками и плеером в светлой теме">
+              <img src="assets/linux-library-light.webp" alt="Экран «Медиатека» с треками в светлой теме" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · «Медиатека» (light)</figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button class="shot-btn window-frame" type="button" data-full="assets/linux-appearance-amoled.webp" data-caption="«Вид и язык»: Material 3 Expressive AMOLED и цветовые пресеты темы — от стандартного фиолетового до лесного">
+              <img src="assets/linux-appearance-amoled.webp" alt="Настройки «Вид и язык» — AMOLED-тема и палитра цветов" width="1472" height="868">
+            </button>
+            <figcaption><span class="plat-dot linux-dot"></span> Linux · AMOLED и цветовые темы</figcaption>
+          </figure>
+          </div>
+        </div>
+
+        <p class="shots-note">Все кадры сняты на актуальных сборках с брендом Ponify. Нажмите на любой скриншот, чтобы открыть его в полном размере.</p>
       </div>
     </section>
 
@@ -622,8 +666,8 @@ curl -s http://127.0.0.1:8787/healthz
           <div class="status-item">
             <span class="label">Linux · ponify-linux</span>
             <h3>Ponify для Linux</h3>
-            <span class="pill pill-lv">ядро готово · L4 UI впереди</span>
-            <p>M3E-тема, Opus, HiDPI niri и prod-синхронизация проверены локальным E2E (PASS=36/FAIL=0). Следующий шаг — экраны синхронизации и «Любимых» прямо в окне Linux-плеера.</p>
+            <span class="pill pill-lv">новый UI 1:1 PixelPlayer · приёмка</span>
+            <p>M3E-темы light/dark/AMOLED, Opus, prod-синхронизация и полный UI с rail-навигацией, «Любимыми», «Альбомами» и экраном «Синхронизация Ponify» уже в окне приложения.</p>
           </div>
         </div>
       </div>

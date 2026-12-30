@@ -67,6 +67,7 @@
 
   // Screenshot filters
   const filterBtns = document.querySelectorAll('.filter-btn');
+  const shotGroups = document.querySelectorAll('.shots-group');
   const shotCards = document.querySelectorAll('.shot-card');
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -76,10 +77,16 @@
         b.classList.toggle('active', active);
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
-      shotCards.forEach((card) => {
-        const show = f === 'all' || card.getAttribute('data-platform') === f;
-        card.hidden = !show;
-      });
+      if (shotGroups.length) {
+        shotGroups.forEach((group) => {
+          group.hidden = !(f === 'all' || group.getAttribute('data-platform') === f);
+        });
+      } else {
+        shotCards.forEach((card) => {
+          const show = f === 'all' || card.getAttribute('data-platform') === f;
+          card.hidden = !show;
+        });
+      }
     });
   });
 

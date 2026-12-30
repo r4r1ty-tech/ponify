@@ -621,3 +621,25 @@ body.lb-open { overflow: hidden; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Screenshot groups (Android + Linux sections) */
+.shots-group[hidden] { display: none !important; }
+.shots-group + .shots-group { margin-top: 42px; }
+.shots-group-title {
+  font-family: var(--font-display); font-weight: 600; font-size: 20px; margin: 0 0 18px; color: var(--text);
+}
+.shots-group-title span { font-family: var(--font-mono); font-size: 13px; font-weight: 400; color: var(--muted); }
+.shots-group-title code { font-size: 12px; }
+.shots-android-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.shots-linux-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 1120px) {
+  .shots-android-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shots-linux-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .shots-group-title { font-size: 17px; }
+  .shots-group-title span { display: block; margin-top: 4px; font-size: 12px; }
+  .shots-android-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shots-linux-grid { grid-template-columns: 1fr; }
+}
