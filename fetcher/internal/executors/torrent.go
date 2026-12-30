@@ -45,6 +45,8 @@ func report(progress func(model.Status), st model.Status) {
 
 // —— torrent ——
 
+const defaultTorrentStallTimeout = 120 * time.Second
+
 // Torrent — исполнитель рецепта torrent через qBittorrent.
 type Torrent struct {
 	CFG          config.QBT
@@ -52,6 +54,7 @@ type Torrent struct {
 	MaxSizeBytes int64
 	Client       *qbit.Client
 	Log          *slog.Logger
+	StallTimeout time.Duration
 
 	mu             sync.Mutex
 	resolvedHashes map[string]string
@@ -294,9 +297,17 @@ func (t *Torrent) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 	if timeout <= 0 {
 		timeout = 30 * time.Minute
 	}
+	stallTimeout := t.StallTimeout
+	if stallTimeout <= 0 {
+		stallTimeout = defaultTorrentStallTimeout
+	}
 	poll := t.pollInterval()
 	waitCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+
+	lastProgress := -1.0
+	lastAdvance := time.Now()
+	lastProgressLog := time.Time{}
 
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
@@ -360,6 +371,18 @@ func (t *Torrent) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 				t.stopTorrent(hash)
 				return model.FetchResult{}, fmt.Errorf("файл торрента %q отсутствует на диске после перезапуска завершённого торрента %s", sel.Name, shortHash(hash))
 			}
+		}
+		if curSel.Progress > lastProgress {
+			lastProgress = curSel.Progress
+			lastAdvance = time.Now()
+		} else if time.Since(lastAdvance) >= stallTimeout {
+			t.stopTorrent(hash)
+			return model.FetchResult{}, fmt.Errorf("торрент %s: нет прогресса %s (stall, state=%s)", shortHash(hash), stallTimeout, cur.State)
+		}
+		if t.Log != nil && time.Since(lastProgressLog) >= 5*time.Second {
+			lastProgressLog = time.Now()
+			t.Log.Info("торрент прогресс", "isrc", track.Label(), "hash", shortHash(hash),
+				"progress_pct", int(curSel.Progress*100), "state", cur.State)
 		}
 		select {
 		case <-waitCtx.Done():

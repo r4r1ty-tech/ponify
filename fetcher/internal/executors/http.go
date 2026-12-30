@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
@@ -20,12 +21,15 @@ import (
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/sanitize"
 )
 
+const defaultHTTPStallTimeout = 105 * time.Second
+
 // HTTP — исполнитель рецепта http: скачивание через net/http с Range-резюмом и таймаутом.
 type HTTP struct {
-	CFG     config.HTTP
-	MaxSize int64
-	Log     *slog.Logger
-	HC      *http.Client
+	CFG          config.HTTP
+	MaxSize      int64
+	Log          *slog.Logger
+	HC           *http.Client
+	StallTimeout time.Duration
 }
 
 // NewHTTP создаёт http-исполнителя с общим лимитом размера maxSize байт.
@@ -157,6 +161,22 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 		return model.FetchResult{}, fmt.Errorf("открытие .part: %w", err)
 	}
 	written := offset
+	totalBytes := int64(-1)
+	if resp.ContentLength >= 0 {
+		totalBytes = offset + resp.ContentLength
+	}
+	stallTimeout := h.StallTimeout
+	if stallTimeout <= 0 {
+		stallTimeout = defaultHTTPStallTimeout
+	}
+	var stalled atomic.Bool
+	stallTimer := time.AfterFunc(stallTimeout, func() {
+		stalled.Store(true)
+		cancel()
+	})
+	defer stallTimer.Stop()
+
+	lastProgressLog := time.Now()
 	buf := make([]byte, 1<<20)
 	var copyErr error
 	for {
@@ -166,6 +186,7 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 		}
 		n, rerr := resp.Body.Read(buf)
 		if n > 0 {
+			stallTimer.Reset(stallTimeout)
 			if written+int64(n) > maxSize {
 				copyErr = fmt.Errorf("http: размер превышает лимит %d", maxSize)
 				break
@@ -175,6 +196,10 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 				break
 			}
 			written += int64(n)
+			if h.Log != nil && time.Since(lastProgressLog) >= 5*time.Second {
+				lastProgressLog = time.Now()
+				h.Log.Info("http прогресс", "isrc", track.Label(), "bytes", written, "total", totalBytes)
+			}
 		}
 		if rerr == io.EOF {
 			break
@@ -184,6 +209,7 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 			break
 		}
 	}
+	stallTimer.Stop()
 	if copyErr == nil {
 		if err := f.Sync(); err != nil {
 			copyErr = err
@@ -194,6 +220,9 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 		copyErr = cerr
 	}
 	if copyErr != nil {
+		if stalled.Load() && ctx.Err() == nil {
+			return model.FetchResult{}, fmt.Errorf("http: нет прогресса %s (stall); частичный файл сохранён для докачки", stallTimeout)
+		}
 		if waitCtx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
 			return model.FetchResult{}, fmt.Errorf("http: таймаут скачивания (%s); частичный файл сохранён для докачки", timeout)
 		}

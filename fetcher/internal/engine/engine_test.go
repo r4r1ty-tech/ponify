@@ -691,8 +691,9 @@ func TestEngineYouTubeLossyForcedAndLosslessRejected(t *testing.T) {
 	if rec == nil || !rec.Lossy || rec.SourceType != "youtube" {
 		t.Fatalf("youtube должен быть lossy=true: %+v", rec)
 	}
-	// 2) Манифест ожидает lossless-формат — YouTube-рецепт отклоняется ДО exec.Fetch,
+	// 2) При строгой политике lossless манифест ожидает lossless-формат — YouTube-рецепт отклоняется ДО exec.Fetch,
 	//    сразу needs_manual (без скачивания и без 3 попыток).
+	eng.Cfg.QualityPreference = config.QualityLossless
 	losslessTrack := model.Track{ID: "trk_YT2", ISRC: "YT2", Title: "Y2", DurationMS: 125434, Format: "flac",
 		Path: "A/y2.flac", Source: &model.Recipe{Type: "youtube", VideoID: "v"}}
 	sum, err = eng.RunPass(ctx, []model.Track{losslessTrack})
@@ -905,6 +906,7 @@ func TestEngineLosslessSourceRejectsLossyFallback(t *testing.T) {
 		return model.FetchResult{Path: p, SourceType: "alt"}, nil
 	}}
 	eng := env.newEngine(map[string]executors.Executor{"bad": bad, "alt": alt})
+	eng.Cfg.QualityPreference = config.QualityLossless
 	track := model.Track{ID: "trk_SRC", ISRC: "SRC", Title: "Src", DurationMS: 125434,
 		Path:       "A/src.opus",
 		Source:     &model.Recipe{Type: "bad", Quality: "flac_16_44100"},
@@ -914,7 +916,7 @@ func TestEngineLosslessSourceRejectsLossyFallback(t *testing.T) {
 		t.Fatalf("sum=%+v err=%v", sum, err)
 	}
 	rec := env.store.Get("trk_SRC")
-	if rec == nil || rec.Status != model.StatusNeedsManual || !strings.Contains(rec.LastError, "обещает lossless") || !strings.Contains(rec.LastError, "lossy") {
+	if rec == nil || rec.Status != model.StatusNeedsManual || !strings.Contains(rec.LastError, "lossy") {
 		t.Fatalf("rec=%+v", rec)
 	}
 	if _, err := os.Stat(filepath.Join(env.lib, "A", "src.opus")); !os.IsNotExist(err) {
@@ -973,7 +975,8 @@ func TestEngineSoundCloudLossyForcedAndLosslessRejected(t *testing.T) {
 	if rec == nil || !rec.Lossy || rec.SourceType != "soundcloud" {
 		t.Fatalf("soundcloud должен быть lossy=true: %+v", rec)
 	}
-	// 2) Манифест ожидает lossless-формат — SoundCloud-рецепт отклоняется до exec.Fetch.
+	// 2) При строгой политике lossless манифест ожидает lossless-формат — SoundCloud-рецепт отклоняется до exec.Fetch.
+	eng.Cfg.QualityPreference = config.QualityLossless
 	losslessTrack := model.Track{ID: "trk_SC2", ISRC: "SC2", Title: "SC2", DurationMS: 125434, Format: "flac",
 		Path: "A/sc2.flac", Source: &model.Recipe{Type: "soundcloud", URL: "https://soundcloud.com/artist/track2"}}
 	sum, err = eng.RunPass(ctx, []model.Track{losslessTrack})
@@ -1549,5 +1552,123 @@ func TestEngineTamperedTaggedFileIsNotPresent(t *testing.T) {
 	rec2 := env.store.Get("trk_TAG_TAMPER")
 	if rec2 == nil || rec2.Status != model.StatusDone || rec2.SHA256 != sha256Hex(content+"TAGGED") {
 		t.Fatalf("после повторной загрузки rec=%+v", rec2)
+	}
+}
+
+func TestEngineQualityPolicyBestLosslessLossy(t *testing.T) {
+	makeExec := func(sourceType string, fail bool, order *[]string) executors.Executor {
+		return &fakeExec{fn: func(ctx context.Context, track model.Track, recipe model.Recipe, workDir string, progress func(model.Status)) (model.FetchResult, error) {
+			*order = append(*order, sourceType)
+			if fail {
+				return model.FetchResult{}, errors.New("boom")
+			}
+			_ = os.MkdirAll(workDir, 0o755)
+			p := filepath.Join(workDir, "out.audio")
+			_ = os.WriteFile(p, []byte("data-"+sourceType), 0o644)
+			return model.FetchResult{Path: p, SourceType: sourceType}, nil
+		}}
+	}
+
+	t.Run("best: lossless первым, fallback на lossy при сбое", func(t *testing.T) {
+		env := newTestEnv(t)
+		env.cfg.Retry.MaxAttempts = 1
+		env.cfg.QualityPreference = config.QualityBest
+		env.setProbe("opus", 125434)
+		var order []string
+		eng := env.newEngine(map[string]executors.Executor{
+			"torrent": makeExec("torrent", true, &order),
+			"youtube": makeExec("youtube", false, &order),
+		})
+		track := model.Track{
+			ID: "trk_Q1", ISRC: "Q1", Title: "Q1", DurationMS: 125434, Format: "flac", Path: "A/q1.flac",
+			Source:     &model.Recipe{Type: "youtube", VideoID: "v"},
+			AltSources: []model.Recipe{{Type: "torrent", InfoHash: "abc"}},
+		}
+		sum, err := eng.RunPass(context.Background(), []model.Track{track})
+		if err != nil || sum.Done != 1 {
+			t.Fatalf("sum=%+v err=%v", sum, err)
+		}
+		if len(order) != 2 || order[0] != "torrent" || order[1] != "youtube" {
+			t.Fatalf("ожидался порядок [torrent youtube], получено %v", order)
+		}
+	})
+
+	t.Run("lossy: приоритет lossy перед lossless", func(t *testing.T) {
+		env := newTestEnv(t)
+		env.cfg.QualityPreference = config.QualityLossy
+		env.setProbe("opus", 125434)
+		var order []string
+		eng := env.newEngine(map[string]executors.Executor{
+			"torrent": makeExec("torrent", false, &order),
+			"youtube": makeExec("youtube", false, &order),
+		})
+		track := model.Track{
+			ID: "trk_Q2", ISRC: "Q2", Title: "Q2", DurationMS: 125434, Format: "flac", Path: "A/q2.flac",
+			Source:     &model.Recipe{Type: "torrent", InfoHash: "abc", Quality: "flac_16_44100"},
+			AltSources: []model.Recipe{{Type: "youtube", VideoID: "v"}},
+		}
+		sum, err := eng.RunPass(context.Background(), []model.Track{track})
+		if err != nil || sum.Done != 1 {
+			t.Fatalf("sum=%+v err=%v", sum, err)
+		}
+		if len(order) != 1 || order[0] != "youtube" {
+			t.Fatalf("ожидался приоритет youtube, получено %v", order)
+		}
+	})
+
+	t.Run("lossless: строгий отказ при отсутствии lossless", func(t *testing.T) {
+		env := newTestEnv(t)
+		env.cfg.QualityPreference = config.QualityLossless
+		var order []string
+		eng := env.newEngine(map[string]executors.Executor{
+			"youtube": makeExec("youtube", false, &order),
+		})
+		track := model.Track{
+			ID: "trk_Q3", ISRC: "Q3", Title: "Q3", DurationMS: 125434, Path: "A/q3.opus",
+			Source: &model.Recipe{Type: "youtube", VideoID: "v"},
+		}
+		sum, err := eng.RunPass(context.Background(), []model.Track{track})
+		if err != nil || sum.NeedsManual != 1 || len(order) != 0 {
+			t.Fatalf("sum=%+v err=%v order=%v", sum, err, order)
+		}
+		if rec := env.store.Get("trk_Q3"); rec == nil || !strings.Contains(rec.LastError, "lossless_unavailable") {
+			t.Fatalf("rec=%+v", rec)
+		}
+	})
+}
+
+func TestEngineForceIgnoresBackoffAndNeedsManual(t *testing.T) {
+	env := newTestEnv(t)
+	env.setProbe("flac", 125434)
+	failNext := true
+	exec := &fakeExec{fn: func(ctx context.Context, track model.Track, recipe model.Recipe, workDir string, progress func(model.Status)) (model.FetchResult, error) {
+		if failNext {
+			return model.FetchResult{}, errors.New("temp error")
+		}
+		_ = os.MkdirAll(workDir, 0o755)
+		p := filepath.Join(workDir, "ok.flac")
+		_ = os.WriteFile(p, []byte("flac"), 0o644)
+		return model.FetchResult{Path: p, SourceType: "http"}, nil
+	}}
+	eng := env.newEngine(map[string]executors.Executor{"http": exec})
+	track := model.Track{
+		ID: "trk_F1", ISRC: "F1", Title: "F1", DurationMS: 125434, Path: "A/f1.flac",
+		Source: &model.Recipe{Type: "http", URL: "https://example.com/f1.flac"},
+	}
+	sum, err := eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.RetryScheduled != 1 {
+		t.Fatalf("первый проход: sum=%+v err=%v", sum, err)
+	}
+	failNext = false
+	// Без Force — пропуск по NextRetryAt.
+	sum, err = eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.Skipped != 1 {
+		t.Fatalf("без force должен быть skipped: sum=%+v err=%v", sum, err)
+	}
+	// С Force — игнорирует NextRetryAt и скачивает.
+	eng.Force = true
+	sum, err = eng.RunPass(context.Background(), []model.Track{track})
+	if err != nil || sum.Done != 1 {
+		t.Fatalf("с force должен скачаться: sum=%+v err=%v", sum, err)
 	}
 }

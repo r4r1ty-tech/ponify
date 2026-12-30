@@ -316,3 +316,23 @@ func TestTaggingDefaultsAndOverrides(t *testing.T) {
 		t.Fatalf("tagging override: %+v", cfg.Tagging)
 	}
 }
+
+func TestQualityPreferenceValidation(t *testing.T) {
+	clearPonifyEnv(t)
+	cfg := Default()
+	if cfg.QualityPreference != QualityBest {
+		t.Fatalf("default quality_preference=%q, want %q", cfg.QualityPreference, QualityBest)
+	}
+	for _, q := range []string{"best", "LOSSLESS", "lossy", ""} {
+		c := Default()
+		c.QualityPreference = q
+		if err := c.Validate(); err != nil {
+			t.Fatalf("Validate(%q): %v", q, err)
+		}
+	}
+	bad := Default()
+	bad.QualityPreference = "ultra"
+	if err := bad.Validate(); err == nil {
+		t.Fatal("ожидалась ошибка некорректного quality_preference")
+	}
+}

@@ -227,3 +227,22 @@ func TestHTTP416ChecksContentRangeTotal(t *testing.T) {
 		}
 	})
 }
+
+func TestHTTPStallTimeout(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1000")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("chunk"))
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		time.Sleep(500 * time.Millisecond)
+	}))
+	defer srv.Close()
+	h := NewHTTP(config.Default().HTTP, config.Default().MaxSizeBytes, nil)
+	h.StallTimeout = 80 * time.Millisecond
+	_, err := h.Fetch(context.Background(), model.Track{ISRC: "STALL"}, model.Recipe{URL: srv.URL + "/stall.flac"}, t.TempDir(), nil)
+	if err == nil || !strings.Contains(err.Error(), "stall") {
+		t.Fatalf("ожидалась stall-ошибка, получено: %v", err)
+	}
+}

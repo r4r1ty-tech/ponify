@@ -43,6 +43,8 @@ type options struct {
 	interval    time.Duration
 	limit       int
 	retryManual bool
+	force       bool
+	quality     string
 	logLevel    string
 	showVersion bool
 }
@@ -112,6 +114,8 @@ func parseArgs(args []string, errOut io.Writer) (string, options, *flag.FlagSet,
 	fs.DurationVar(&o.interval, "interval", 0, "интервал --watch (по умолчанию run.interval из конфига, 5m)")
 	fs.IntVar(&o.limit, "limit", 0, "максимум попыток за проход (0 — без лимита)")
 	fs.BoolVar(&o.retryManual, "retry-manual", false, "перепроверить треки в needs_manual")
+	fs.BoolVar(&o.force, "force", false, "игнорировать backoff (NextRetryAt) и принудительно повторить")
+	fs.StringVar(&o.quality, "quality", "", "политика качества: best | lossless | lossy")
 	fs.StringVar(&o.logLevel, "log-level", "", "уровень логов: debug/info/warn/error")
 	fs.BoolVar(&o.showVersion, "version", false, "показать версию")
 	if err := fs.Parse(args); err != nil {
@@ -205,6 +209,9 @@ func run(args []string) int {
 	if o.logLevel != "" {
 		cfg.Log.Level = o.logLevel
 	}
+	if o.quality != "" {
+		cfg.QualityPreference = o.quality
+	}
 	if err := cfg.Validate(); err != nil {
 		fmt.Fprintln(os.Stderr, "ошибка конфига: "+err.Error())
 		return 2
@@ -253,6 +260,7 @@ func run(args []string) int {
 		Only:        o.only,
 		Limit:       o.limit,
 		RetryManual: o.retryManual,
+		Force:       o.force,
 	}
 	if !o.dryRun {
 		if err := os.MkdirAll(filepath.Join(incoming, ".work"), 0o755); err != nil {
@@ -278,7 +286,8 @@ func run(args []string) int {
 	log.Info("ponify-fetcher запуск",
 		"version", version, "library", library, "incoming", incoming, "state", statePath,
 		"snapshot", o.snapshot != "", "server", o.server != "", "dry_run", o.dryRun,
-		"only", o.only, "limit", o.limit, "watch", o.watch && !o.once)
+		"only", o.only, "limit", o.limit, "force", o.force, "quality", cfg.QualityPreference,
+		"watch", o.watch && !o.once)
 
 	watch := o.watch && !o.once
 	for {

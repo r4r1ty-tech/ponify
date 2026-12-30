@@ -13,6 +13,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
@@ -20,10 +22,13 @@ import (
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/sanitize"
 )
 
+const defaultYTStallTimeout = 120 * time.Second
+
 // YouTube — исполнитель рецептов youtube и soundcloud через общий yt-dlp-раннер.
 type YouTube struct {
-	CFG config.YouTube
-	Log *slog.Logger
+	CFG          config.YouTube
+	Log          *slog.Logger
+	StallTimeout time.Duration
 }
 
 // NewYouTube создаёт исполнителя yt-dlp (youtube/soundcloud).
@@ -167,6 +172,15 @@ func validateYouTubeFormat(format string) error {
 func RecipePromisesLossless(quality string) bool {
 	codec, _ := parseQuality(quality)
 	return codec != "" && losslessCodecs[codec]
+}
+
+// RecipePromisesLossy сообщает, указывает ли quality рецепта явно на lossy-формат/битрейт.
+func RecipePromisesLossy(quality string) bool {
+	codec, bitrate := parseQuality(quality)
+	if codec != "" && lossyCodecs[codec] {
+		return true
+	}
+	return codec == "" && bitrate != ""
 }
 
 func youtubeURL(recipe model.Recipe) (string, error) {
@@ -329,7 +343,8 @@ func (y *YouTube) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 		"--audio-quality", audioQuality,
 		"-f", streamFormat,
 		"--no-playlist",
-		"--no-progress",
+		"--newline",
+		"--progress-template", "download:%(progress._percent_str)s %(progress._speed_str)s %(progress._eta_str)s",
 		"-o", outputTemplate,
 		"--print", "after_move:filepath",
 	}
@@ -344,23 +359,87 @@ func (y *YouTube) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 	if timeout <= 0 {
 		timeout = 15 * time.Minute
 	}
+	stallTimeout := y.StallTimeout
+	if stallTimeout <= 0 {
+		stallTimeout = defaultYTStallTimeout
+	}
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, bin, args...)
 	cmd.WaitDelay = 200 * time.Millisecond
 	cmd.Dir = workDir
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+
+	var lastActivity atomic.Int64
+	lastActivity.Store(time.Now().UnixNano())
+	var stalled atomic.Bool
+	watchDone := make(chan struct{})
+	go func() {
+		checkInterval := stallTimeout / 4
+		if checkInterval < 10*time.Millisecond {
+			checkInterval = 10 * time.Millisecond
+		}
+		if checkInterval > 2*time.Second {
+			checkInterval = 2 * time.Second
+		}
+		ticker := time.NewTicker(checkInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-watchDone:
+				return
+			case <-runCtx.Done():
+				return
+			case <-ticker.C:
+				last := time.Unix(0, lastActivity.Load())
+				if time.Since(last) >= stallTimeout {
+					stalled.Store(true)
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+
+	var logMu sync.Mutex
+	var lastProgressLog time.Time
+	stdoutW := &liveLineWriter{
+		onActivity: func() { lastActivity.Store(time.Now().UnixNano()) },
+		onLine: func(line string) {
+			trimmed := strings.TrimSpace(line)
+			if trimmed != "" && y.Log != nil && (strings.Contains(trimmed, "%") || strings.Contains(trimmed, "ETA")) {
+				logMu.Lock()
+				if time.Since(lastProgressLog) >= 2*time.Second {
+					lastProgressLog = time.Now()
+					logMu.Unlock()
+					y.Log.Info("yt-dlp прогресс", "isrc", track.Label(), "source", kind, "progress", trimmed)
+					return
+				}
+				logMu.Unlock()
+			}
+		},
+	}
+	stderrW := &liveLineWriter{
+		onActivity: func() { lastActivity.Store(time.Now().UnixNano()) },
+	}
+	cmd.Stdout = stdoutW
+	cmd.Stderr = stderrW
 	if y.Log != nil {
 		y.Log.Debug("yt-dlp запуск", "isrc", track.Label(), "source", kind, "format", audioFormat,
 			"quality", audioQuality, "workdir", workDir, "proxy", proxyState)
 	}
 	report(progress, model.StatusDownloading)
 	runErr := cmd.Run()
+	close(watchDone)
+
+	stdoutText := stdoutW.String()
+	stderrText := stderrW.String()
+
 	if runErr != nil {
 		if errors.Is(runErr, exec.ErrNotFound) {
 			return model.FetchResult{}, fmt.Errorf("yt-dlp не найден (%s)", bin)
+		}
+		if stalled.Load() && ctx.Err() == nil {
+			return model.FetchResult{}, fmt.Errorf("yt-dlp: нет прогресса %s (stall)", stallTimeout)
 		}
 		if runCtx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
 			return model.FetchResult{}, fmt.Errorf("yt-dlp: таймаут после %s", timeout)
@@ -368,15 +447,15 @@ func (y *YouTube) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 		if ctx.Err() != nil {
 			return model.FetchResult{}, ctx.Err()
 		}
-		msg := sanitizeYTDLPOutputWithProxy(tailText(stderr.String(), 600), proxy)
+		msg := sanitizeYTDLPOutputWithProxy(tailText(stderrText, 600), proxy)
 		if msg == "" {
-			msg = sanitizeYTDLPOutputWithProxy(tailText(stdout.String(), 600), proxy)
+			msg = sanitizeYTDLPOutputWithProxy(tailText(stdoutText, 600), proxy)
 		}
 		return model.FetchResult{}, fmt.Errorf("yt-dlp завершился с ошибкой: %w: %s", runErr, msg)
 	}
 	// Ищем путь из --print after_move:filepath.
 	var found string
-	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
+	lines := strings.Split(strings.TrimSpace(stdoutText), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		line := strings.TrimSpace(lines[i])
 		if line == "" {
@@ -428,6 +507,46 @@ func tailText(s string, n int) string {
 		s = s[len(s)-n:]
 	}
 	return s
+}
+
+type liveLineWriter struct {
+	mu         sync.Mutex
+	buf        bytes.Buffer
+	lineBuf    strings.Builder
+	onActivity func()
+	onLine     func(string)
+}
+
+func (w *liveLineWriter) Write(p []byte) (int, error) {
+	if len(p) > 0 && w.onActivity != nil {
+		w.onActivity()
+	}
+	var completed []string
+	w.mu.Lock()
+	w.buf.Write(p)
+	for _, b := range p {
+		if b == '\n' || b == '\r' {
+			if w.lineBuf.Len() > 0 {
+				completed = append(completed, w.lineBuf.String())
+				w.lineBuf.Reset()
+			}
+		} else {
+			w.lineBuf.WriteByte(b)
+		}
+	}
+	w.mu.Unlock()
+	if w.onLine != nil {
+		for _, line := range completed {
+			w.onLine(line)
+		}
+	}
+	return len(p), nil
+}
+
+func (w *liveLineWriter) String() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.buf.String()
 }
 
 var _ Executor = (*YouTube)(nil)

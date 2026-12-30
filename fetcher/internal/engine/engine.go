@@ -42,6 +42,7 @@ type Engine struct {
 	Only        string
 	Limit       int
 	RetryManual bool
+	Force       bool
 	Now         func() time.Time
 }
 
@@ -174,14 +175,14 @@ func (e *Engine) RunPass(ctx context.Context, tracks []model.Track) (Summary, er
 			cur.DoneAt = nil
 			e.Log.Info("локальный файл исчез, возвращаю в очередь", "isrc", track.Label())
 		case model.StatusNeedsManual:
-			if !e.RetryManual {
+			if !e.RetryManual && !e.Force {
 				sum.Skipped++
 				e.ensureRecord(&dirty, track, rec, cur)
 				continue
 			}
 			cur = &state.Record{ISRC: track.ISRC, Status: model.StatusPending}
 		case model.StatusFailed:
-			if cur.NextRetryAt.After(now) {
+			if !e.Force && cur.NextRetryAt.After(now) {
 				sum.Skipped++
 				e.ensureRecord(&dirty, track, rec, cur)
 				continue
@@ -191,11 +192,12 @@ func (e *Engine) RunPass(ctx context.Context, tracks []model.Track) (Summary, er
 			cur.Attempts = 0
 			cur.NextRetryAt = time.Time{}
 		case model.StatusPending:
-			if cur.NextRetryAt.After(now) {
+			if !e.Force && cur.NextRetryAt.After(now) {
 				sum.Skipped++
 				e.ensureRecord(&dirty, track, rec, cur)
 				continue
 			}
+			cur.NextRetryAt = time.Time{}
 		default:
 			// searching/downloading/verifying/importing — следы прерванного процесса.
 			cur.Status = model.StatusPending
@@ -211,7 +213,7 @@ func (e *Engine) RunPass(ctx context.Context, tracks []model.Track) (Summary, er
 			continue
 		}
 
-		recipes := track.Recipes()
+		recipes := e.selectRecipes(track)
 		if len(recipes) == 0 {
 			if e.DryRun {
 				e.Log.Info("dry-run: нет рецептов источника", "isrc", track.Label())
@@ -438,14 +440,15 @@ func (e *Engine) processTrack(ctx context.Context, track model.Track, rec *state
 		var attemptErr error
 		fetched := false
 		exec, ok := e.Executors[recipe.Type]
+		pref := e.qualityPreference()
 		switch {
 		case !ok || recipe.Type == "manual":
 			attemptErr = model.Manual("рецепт %q требует ручного разбора", recipe.Type)
-		case isLossyOnlyRecipeType(recipe.Type) && isLosslessFormat(track.Format):
-			// Несовместимость проверяем до запуска yt-dlp и без ретраев.
-			attemptErr = model.Manual("%s: манифест ожидает lossless-формат %q, а источник даёт только lossy", recipe.Type, track.Format)
 		case isLossyOnlyRecipeType(recipe.Type) && executors.RecipePromisesLossless(recipe.Quality):
 			attemptErr = model.Manual("%s: рецепт обещает lossless (%s), но источник только lossy", recipe.Type, recipe.Quality)
+		case pref == config.QualityLossless && (isLossyOnlyRecipeType(recipe.Type) || isLossyRecipe(recipe)):
+			// При строгой политике lossless отклоняем lossy-рецепты до запуска без ретраев.
+			attemptErr = model.Manual("lossless_unavailable: %s даёт только lossy при quality=lossless", recipe.Type)
 		}
 		if attemptErr == nil {
 			e.restoreTorrentHash(exec, track, recipe, rec)
@@ -481,7 +484,11 @@ func (e *Engine) processTrack(ctx context.Context, track model.Track, rec *state
 				if err := e.save(track.ID, rec); err != nil {
 					return "", err
 				}
-				media, verr := e.Verifier.Verify(ctx, track, res.Path)
+				verifyTrack := track
+				if pref != config.QualityLossless && isLossyRecipe(recipe) && isLosslessFormat(track.Format) {
+					verifyTrack.Format = ""
+				}
+				media, verr := e.Verifier.Verify(ctx, verifyTrack, res.Path)
 				if verr != nil {
 					attemptErr = fmt.Errorf("проверка: %w", verr)
 				} else {
@@ -490,11 +497,9 @@ func (e *Engine) processTrack(ctx context.Context, track model.Track, rec *state
 						media.Lossy = true
 					}
 					rel := strings.TrimSpace(track.Path)
-					sourceLosslessFallback := rec.RecipeIndex > 0 && track.Format == "" && track.Source != nil &&
-						executors.RecipePromisesLossless(track.Source.Quality)
-					if sourceLosslessFallback && media.Lossy {
-						attemptErr = model.Manual("источник обещает lossless (%s), но fallback-рецепт дал lossy-кодек %s", track.Source.Quality, media.Codec)
-					} else if executors.RecipePromisesLossless(recipe.Quality) && media.Lossy {
+					if pref == config.QualityLossless && media.Lossy {
+						attemptErr = model.Manual("lossless_unavailable: фактический кодек %s lossy при quality=lossless", media.Codec)
+					} else if pref != config.QualityLossy && executors.RecipePromisesLossless(recipe.Quality) && media.Lossy {
 						attemptErr = fmt.Errorf("рецепт обещает lossless (%s), но фактический кодек %s lossy", recipe.Quality, media.Codec)
 					} else {
 						if rel == "" {
@@ -746,6 +751,56 @@ func isLossyOnlyRecipeType(recipeType string) bool {
 	}
 }
 
+func isLossyRecipe(r model.Recipe) bool {
+	if isLossyOnlyRecipeType(r.Type) {
+		return true
+	}
+	if executors.RecipePromisesLossy(r.Quality) {
+		return true
+	}
+	if executors.RecipePromisesLossless(r.Quality) {
+		return false
+	}
+	if strings.EqualFold(r.Type, "http") && r.URL != "" {
+		lower := strings.ToLower(r.URL)
+		for _, ext := range []string{".mp3", ".opus", ".m4a", ".aac", ".ogg", ".vorbis"} {
+			if strings.Contains(lower, ext) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (e *Engine) qualityPreference() string {
+	switch strings.ToLower(strings.TrimSpace(e.Cfg.QualityPreference)) {
+	case config.QualityLossless:
+		return config.QualityLossless
+	case config.QualityLossy:
+		return config.QualityLossy
+	default:
+		return config.QualityBest
+	}
+}
+
+func (e *Engine) selectRecipes(track model.Track) []model.Recipe {
+	recipes := track.Recipes()
+	if len(recipes) <= 1 {
+		return recipes
+	}
+	switch e.qualityPreference() {
+	case config.QualityBest:
+		sort.SliceStable(recipes, func(i, j int) bool {
+			return !isLossyRecipe(recipes[i]) && isLossyRecipe(recipes[j])
+		})
+	case config.QualityLossy:
+		sort.SliceStable(recipes, func(i, j int) bool {
+			return isLossyRecipe(recipes[i]) && !isLossyRecipe(recipes[j])
+		})
+	}
+	return recipes
+}
+
 func sanitizeWorkName(s string) string {
 	var b strings.Builder
 	for _, r := range s {
@@ -849,7 +904,7 @@ func (e *Engine) checkLocal(ctx context.Context, track model.Track, rec *state.R
 					return false, nil, nil
 				}
 			}
-			if track.Format != "" && !verify.FormatMatches(track.Format, info) {
+			if track.Format != "" && !(recDone && rec.Lossy) && !verify.FormatMatches(track.Format, info) {
 				return false, nil, nil
 			}
 		} else if !errors.Is(verr, verify.ErrToolNotFound) {

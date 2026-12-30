@@ -25,12 +25,15 @@ import (
 	"github.com/r4r1ty-tech/ponify/fetcher/internal/sanitize"
 )
 
+const defaultSlskdStallTimeout = 120 * time.Second
+
 // Slskd — исполнитель рецепта soulseek через slskd REST API (или manual-режим).
 type Slskd struct {
 	CFG          config.Slskd
 	MaxSizeBytes int64
 	Log          *slog.Logger
 	HC           *http.Client
+	StallTimeout time.Duration
 
 	mu    sync.Mutex
 	token string
@@ -289,7 +292,7 @@ func (s *Slskd) Fetch(ctx context.Context, track model.Track, recipe model.Recip
 	if err != nil {
 		return model.FetchResult{}, err
 	}
-	if err := s.waitTransfer(ctx, peer, file.Filename, transferID); err != nil {
+	if err := s.waitTransfer(ctx, track.Label(), peer, file.Filename, transferID); err != nil {
 		return model.FetchResult{}, err
 	}
 	local, err := s.findDownloaded(file, peer)
@@ -490,10 +493,14 @@ func (s *Slskd) enqueueDownload(ctx context.Context, peer string, file remoteFil
 	return "", nil
 }
 
-func (s *Slskd) waitTransfer(ctx context.Context, peer, remote, id string) error {
+func (s *Slskd) waitTransfer(ctx context.Context, label, peer, remote, id string) error {
 	timeout := s.CFG.TransferTimeout.D()
 	if timeout <= 0 {
 		timeout = 20 * time.Minute
+	}
+	stallTimeout := s.StallTimeout
+	if stallTimeout <= 0 {
+		stallTimeout = defaultSlskdStallTimeout
 	}
 	poll := s.CFG.PollInterval.D()
 	if poll <= 0 {
@@ -501,6 +508,9 @@ func (s *Slskd) waitTransfer(ctx context.Context, peer, remote, id string) error
 	}
 	waitCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	lastBytes := int64(-1)
+	lastAdvance := time.Now()
+	lastProgressLog := time.Time{}
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
 	for {
@@ -521,7 +531,7 @@ func (s *Slskd) waitTransfer(ctx context.Context, peer, remote, id string) error
 				return err
 			}
 		}
-		state, ok := findTransferState(data, remote)
+		state, bytesTransferred, totalBytes, ok := findTransferProgress(data, remote)
 		if ok {
 			ls := strings.ToLower(strings.TrimSpace(state))
 			if strings.Contains(ls, "succeeded") && !strings.Contains(ls, "errored") {
@@ -530,6 +540,17 @@ func (s *Slskd) waitTransfer(ctx context.Context, peer, remote, id string) error
 			if strings.Contains(ls, "errored") || strings.Contains(ls, "cancelled") || strings.Contains(ls, "timedout") || strings.Contains(ls, "timed out") || strings.Contains(ls, "failed") || strings.Contains(ls, "denied") {
 				return fmt.Errorf("slskd: трансфер %s завершился состоянием %q", baseNameAny(remote), state)
 			}
+			if bytesTransferred > lastBytes {
+				lastBytes = bytesTransferred
+				lastAdvance = time.Now()
+			}
+		}
+		if time.Since(lastAdvance) >= stallTimeout {
+			return fmt.Errorf("slskd: трансфер %s завис без прогресса %s (state=%q)", baseNameAny(remote), stallTimeout, state)
+		}
+		if s.Log != nil && time.Since(lastProgressLog) >= 5*time.Second {
+			lastProgressLog = time.Now()
+			s.Log.Info("slskd прогресс", "isrc", label, "bytes", bytesTransferred, "total", totalBytes, "state", state)
 		}
 		select {
 		case <-waitCtx.Done():
@@ -643,14 +664,19 @@ func redactPeer(peer string) string {
 
 // findTransferState рекурсивно ищет объект трансфера с filename == remote и возвращает его state.
 func findTransferState(data []byte, remote string) (string, bool) {
+	st, _, _, ok := findTransferProgress(data, remote)
+	return st, ok
+}
+
+func findTransferProgress(data []byte, remote string) (string, int64, int64, bool) {
 	var v any
 	if err := json.Unmarshal(data, &v); err != nil {
-		return "", false
+		return "", 0, 0, false
 	}
 	want := normalizeRemotePath(remote)
 	wantBase := normalizeRemotePath(baseNameAny(remote))
-	var walk func(any) (string, bool)
-	walk = func(x any) (string, bool) {
+	var walk func(any) (string, int64, int64, bool)
+	walk = func(x any) (string, int64, int64, bool) {
 		switch t := x.(type) {
 		case map[string]any:
 			if fn, ok := t["filename"].(string); ok {
@@ -658,25 +684,37 @@ func findTransferState(data []byte, remote string) (string, bool) {
 				norm := normalizeRemotePath(fn)
 				if norm == want || normalizeRemotePath(baseNameAny(fn)) == wantBase {
 					if st != "" {
-						return st, true
+						return st, jsonInt64(t["bytesTransferred"]), jsonInt64(t["size"]), true
 					}
 				}
 			}
 			for _, vv := range t {
-				if s, ok := walk(vv); ok {
-					return s, true
+				if s, b, tot, ok := walk(vv); ok {
+					return s, b, tot, true
 				}
 			}
 		case []any:
 			for _, vv := range t {
-				if s, ok := walk(vv); ok {
-					return s, true
+				if s, b, tot, ok := walk(vv); ok {
+					return s, b, tot, true
 				}
 			}
 		}
-		return "", false
+		return "", 0, 0, false
 	}
 	return walk(v)
+}
+
+func jsonInt64(v any) int64 {
+	switch n := v.(type) {
+	case float64:
+		if n > 0 {
+			return int64(n)
+		}
+	case int64:
+		return n
+	}
+	return 0
 }
 
 func findTransferID(data []byte, remote string) (string, bool) {

@@ -87,3 +87,14 @@ func TestOnlyMatchesRecordAcceptsCommaSeparatedList(t *testing.T) {
 		t.Fatal("пустой список не должен матчить")
 	}
 }
+
+func TestParseArgsForceAndQuality(t *testing.T) {
+	var buf bytes.Buffer
+	_, o, _, err := parseArgs([]string{"sync", "--force", "--quality", "lossless", "--only", "trk_1"}, &buf)
+	if err != nil {
+		t.Fatalf("parseArgs: %v", err)
+	}
+	if !o.force || o.quality != "lossless" || o.only != "trk_1" {
+		t.Fatalf("unexpected opts: %+v", o)
+	}
+}

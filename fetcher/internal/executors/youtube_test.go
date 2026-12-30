@@ -419,3 +419,19 @@ echo "$dir/new.opus"
 		}
 	})
 }
+
+func TestYouTubeStallTimeout(t *testing.T) {
+	writeFakeYTDLP(t, "#!/bin/sh\nsleep 2\n")
+	cfg := config.Default().YouTube
+	cfg.Timeout = config.Duration(5 * time.Second)
+	y := NewYouTube(cfg, nil)
+	y.StallTimeout = 80 * time.Millisecond
+	start := time.Now()
+	_, err := y.Fetch(context.Background(), model.Track{ISRC: "YTSTALL"}, model.Recipe{VideoID: "x"}, t.TempDir(), nil)
+	if err == nil || !strings.Contains(err.Error(), "stall") {
+		t.Fatalf("ожидалась stall-ошибка, получено: %v", err)
+	}
+	if time.Since(start) > time.Second {
+		t.Fatalf("stall-таймаут сработал слишком поздно: %s", time.Since(start))
+	}
+}

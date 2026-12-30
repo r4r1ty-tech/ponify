@@ -51,10 +51,18 @@ func (d Duration) MarshalJSON() ([]byte, error) {
 // D возвращает time.Duration.
 func (d Duration) D() time.Duration { return time.Duration(d) }
 
+// Политики выбора качества аудио.
+const (
+	QualityBest     = "best"
+	QualityLossless = "lossless"
+	QualityLossy    = "lossy"
+)
+
 // Config — корневая конфигурация.
 type Config struct {
-	MaxSizeBytes int64   `json:"max_size_bytes"`
-	QBT          QBT     `json:"qbt"`
+	MaxSizeBytes      int64   `json:"max_size_bytes"`
+	QualityPreference string  `json:"quality_preference"`
+	QBT               QBT     `json:"qbt"`
 	YouTube      YouTube `json:"youtube"`
 	Slskd        Slskd   `json:"slskd"`
 	HTTP         HTTP    `json:"http"`
@@ -150,7 +158,8 @@ type Log struct {
 // Default возвращает конфигурацию со значениями по умолчанию.
 func Default() Config {
 	return Config{
-		MaxSizeBytes: 4 << 30,
+		MaxSizeBytes:      4 << 30,
+		QualityPreference: QualityBest,
 		QBT: QBT{
 			Category:        "ponify",
 			PollInterval:    Duration(2 * time.Second),
@@ -276,6 +285,7 @@ func applyEnv(c *Config) error {
 	envOverride(&c.Slskd.DownloadsDir, "PONIFY_SLSKD_DOWNLOADS_DIR")
 	envOverride(&c.Slskd.Mode, "PONIFY_SLSKD_MODE")
 	envOverride(&c.Log.Level, "PONIFY_LOG_LEVEL")
+	envOverride(&c.QualityPreference, "PONIFY_QUALITY_PREFERENCE")
 	if v := os.Getenv("PONIFY_YOUTUBE_TIMEOUT"); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil {
@@ -413,6 +423,16 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("slskd.mode должен быть auto или manual, получено %q", c.Slskd.Mode)
 	}
 	c.Slskd.Mode = mode
+	switch strings.ToLower(strings.TrimSpace(c.QualityPreference)) {
+	case "", QualityBest:
+		c.QualityPreference = QualityBest
+	case QualityLossless:
+		c.QualityPreference = QualityLossless
+	case QualityLossy:
+		c.QualityPreference = QualityLossy
+	default:
+		return fmt.Errorf("неизвестная политика качества quality_preference %q (допустимо: best, lossless, lossy)", c.QualityPreference)
+	}
 	switch strings.ToLower(c.Log.Level) {
 	case "", "debug", "info", "warn", "error":
 	default:
