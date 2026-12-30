@@ -115,8 +115,8 @@ func TestHealthAndTimeWithoutAuth(t *testing.T) {
 		t.Fatalf("healthz protocol=%v, want 2: %s", h["protocol"], body)
 	}
 	features, ok := h["features"].([]any)
-	if !ok || len(features) != 3 || features[0] != "album_completion" || features[1] != "artwork" || features[2] != "lyrics" {
-		t.Fatalf("healthz features=%v, want [album_completion artwork lyrics]: %s", h["features"], body)
+	if !ok || len(features) != 4 || features[0] != "album_completion" || features[1] != "artwork" || features[2] != "lyrics" || features[3] != "synced_lyrics" {
+		t.Fatalf("healthz features=%v, want [album_completion artwork lyrics synced_lyrics]: %s", h["features"], body)
 	}
 	resp, body = e.request("GET", "/v1/time", "", nil)
 	if resp.StatusCode != 200 {
@@ -901,7 +901,8 @@ func TestSnapshotContainsArtworkAndLyrics(t *testing.T) {
 		{"op_id":"op-meta-1","track_id":"trk_META1","ts":"2026-12-29T12:00:00.000Z","set":{"add":{
 			"title":"Meta Track","artists":["Artist"],"label":"Label X",
 			"artwork_url":"https://cdn-images.dzcdn.net/images/cover/a/500x500.jpg",
-			"lyrics":"line1\nline2"
+			"lyrics":"line1\nline2",
+			"synced_lyrics":"[00:01.00] line1\n[00:02.00] line2"
 		}}}
 	]}`
 	resp, body := e.request("POST", "/v1/ops", e.token, []byte(batch))
@@ -928,6 +929,9 @@ func TestSnapshotContainsArtworkAndLyrics(t *testing.T) {
 	if tr["lyrics"] != "line1\nline2" {
 		t.Fatalf("lyrics=%v", tr["lyrics"])
 	}
+	if tr["synced_lyrics"] != "[00:01.00] line1\n[00:02.00] line2" {
+		t.Fatalf("synced_lyrics=%v", tr["synced_lyrics"])
+	}
 	if tr["label"] != "Label X" {
 		t.Fatalf("label=%v", tr["label"])
 	}
@@ -940,7 +944,47 @@ func TestSnapshotContainsArtworkAndLyrics(t *testing.T) {
 	if resp.StatusCode != 200 {
 		t.Fatalf("snapshot2: %d %s", resp.StatusCode, body)
 	}
-	if !strings.Contains(string(body), `"artwork_url":null`) || !strings.Contains(string(body), `"lyrics":null`) {
-		t.Fatalf("snapshot must include null artwork_url/lyrics: %s", body)
+	if !strings.Contains(string(body), `"artwork_url":null`) || !strings.Contains(string(body), `"lyrics":null`) || !strings.Contains(string(body), `"synced_lyrics":null`) {
+		t.Fatalf("snapshot must include null artwork_url/lyrics/synced_lyrics: %s", body)
+	}
+}
+
+func TestSyncedLyricsOpsUpdateClearAndInvalid(t *testing.T) {
+	e := newEnv(t)
+	batch := `{"ops":[{"op_id":"op-sl-1","track_id":"trk_SL1","ts":"2026-12-29T12:00:00.000Z","set":{"add":{"title":"Synced","synced_lyrics":"[00:01.00] hello\n[00:02.00] world"}}}]}`
+	resp, body := e.request("POST", "/v1/ops", e.token, []byte(batch))
+	if resp.StatusCode != 200 {
+		t.Fatalf("add synced_lyrics: %d %s", resp.StatusCode, body)
+	}
+	resp, body = e.request("GET", "/v1/snapshot", e.token, nil)
+	if resp.StatusCode != 200 || !strings.Contains(string(body), `"synced_lyrics":"[00:01.00] hello\n[00:02.00] world"`) {
+		t.Fatalf("snapshot missing synced_lyrics: %d %s", resp.StatusCode, body)
+	}
+	resp, body = e.request("GET", "/v1/ops", e.token, nil)
+	if resp.StatusCode != 200 || !strings.Contains(string(body), `"synced_lyrics":"[00:01.00] hello\n[00:02.00] world"`) {
+		t.Fatalf("ops missing synced_lyrics: %d %s", resp.StatusCode, body)
+	}
+	// Invalid synced_lyrics is rejected atomically with 400 invalid_op.
+	seqBefore, err := e.st.MaxSeq()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := `{"ops":[{"op_id":"op-sl-bad","track_id":"trk_SL1","ts":"2026-12-29T12:00:01.000Z","set":{"update":{"synced_lyrics":"a\u0000b"}}}]}`
+	resp, body = e.request("POST", "/v1/ops", e.token, []byte(bad))
+	if resp.StatusCode != 400 || !strings.Contains(string(body), "invalid_op") {
+		t.Fatalf("invalid synced_lyrics: expected 400 invalid_op, got %d %s", resp.StatusCode, body)
+	}
+	if seqAfter, err := e.st.MaxSeq(); err != nil || seqAfter != seqBefore {
+		t.Fatalf("invalid synced_lyrics must not change seq: before=%d after=%d err=%v", seqBefore, seqAfter, err)
+	}
+	// Newer null clears synced_lyrics.
+	clr := `{"ops":[{"op_id":"op-sl-2","track_id":"trk_SL1","ts":"2026-12-29T12:00:02.000Z","set":{"update":{"synced_lyrics":null}}}]}`
+	resp, body = e.request("POST", "/v1/ops", e.token, []byte(clr))
+	if resp.StatusCode != 200 {
+		t.Fatalf("clear synced_lyrics: %d %s", resp.StatusCode, body)
+	}
+	resp, body = e.request("GET", "/v1/snapshot", e.token, nil)
+	if resp.StatusCode != 200 || !strings.Contains(string(body), `"synced_lyrics":null`) {
+		t.Fatalf("synced_lyrics not cleared: %d %s", resp.StatusCode, body)
 	}
 }

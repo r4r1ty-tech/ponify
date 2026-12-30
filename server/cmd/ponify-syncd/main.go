@@ -25,7 +25,7 @@ import (
 	"github.com/r4r1ty-tech/ponify/server/internal/store"
 )
 
-const version = "0.3.0"
+const version = "0.3.1"
 
 const defaultDB = "/var/lib/ponify/manifest.db"
 

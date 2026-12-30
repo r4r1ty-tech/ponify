@@ -30,6 +30,7 @@ type CatalogRow struct {
 	TopRank        *int64          `json:"top_rank"`
 	ArtworkURL     json.RawMessage `json:"artwork_url"`
 	Lyrics         json.RawMessage `json:"lyrics"`
+	SyncedLyrics   json.RawMessage `json:"synced_lyrics"`
 }
 
 // CatalogAlias is an alternate Spotify row merged by ISRC in catalog.jsonl.
@@ -158,6 +159,15 @@ func ParseCatalog(r io.Reader) ([]CatalogTrack, CatalogStats, error) {
 			}
 			if v != nil {
 				fields["lyrics"] = v
+			}
+		}
+		if raw, present := row.SyncedLyrics, len(bytes.TrimSpace(row.SyncedLyrics)) > 0; present {
+			v, err := validateField("synced_lyrics", raw)
+			if err != nil {
+				return nil, stats, fmt.Errorf("line %d (%s): field synced_lyrics: %v", lineNo, row.ID, err)
+			}
+			if v != nil {
+				fields["synced_lyrics"] = v
 			}
 		}
 		rawSet, err := json.Marshal(map[string]any{"add": fields})

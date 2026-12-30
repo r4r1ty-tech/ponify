@@ -26,7 +26,7 @@ const TSFormat = "2006-01-02T15:04:05.000Z"
 const ProtocolVersion = 2
 
 // ProtocolFeatures lists optional protocol capabilities reported by GET /healthz.
-var ProtocolFeatures = []string{"album_completion", "artwork", "lyrics"}
+var ProtocolFeatures = []string{"album_completion", "artwork", "lyrics", "synced_lyrics"}
 
 // MaxFutureSkew limits how far in the future an accepted ts/deleted_at may be.
 // Past timestamps are accepted so offline outboxes can sync later.
@@ -101,6 +101,7 @@ type Track struct {
 	AlbumCompletion *AlbumCompletion   `json:"album_completion"`
 	ArtworkURL      *string            `json:"artwork_url"`
 	Lyrics          *string            `json:"lyrics"`
+	SyncedLyrics    *string            `json:"synced_lyrics"`
 	Deleted         bool               `json:"deleted"`
 	DeletedAt       *string            `json:"deleted_at"`
 	UpdatedAt       string             `json:"updated_at"`
@@ -492,7 +493,9 @@ func validateField(name string, raw json.RawMessage) (any, error) {
 	case "artwork_url":
 		return parseArtworkURL(raw)
 	case "lyrics":
-		return parseLyrics(raw)
+		return parseLyrics(raw, "lyrics")
+	case "synced_lyrics":
+		return parseLyrics(raw, "synced_lyrics")
 	default:
 		return nil, verr("unknown field %q", name)
 	}
@@ -543,11 +546,12 @@ func parseArtworkURL(raw json.RawMessage) (any, error) {
 	return s, nil
 }
 
-// parseLyrics validates lyrics: null clears the field, otherwise a UTF-8 string
-// up to 65536 bytes with no NUL and no control characters except newline, CR
-// and tab. The value is stored verbatim; an empty string is valid and distinct
-// from null (use null for clearing).
-func parseLyrics(raw json.RawMessage) (any, error) {
+// parseLyrics validates a lyrics-like field (lyrics, synced_lyrics): null
+// clears the field, otherwise a UTF-8 string up to 65536 bytes with no NUL and
+// no control characters except newline, CR and tab. The value is stored
+// verbatim; an empty string is valid and distinct from null (use null for
+// clearing).
+func parseLyrics(raw json.RawMessage, field string) (any, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if string(trimmed) == "null" {
 		return nil, nil
@@ -567,7 +571,7 @@ func parseLyrics(raw json.RawMessage) (any, error) {
 			continue
 		}
 		if r == 0 || unicode.IsControl(r) {
-			return nil, verr("control character in lyrics")
+			return nil, verr("control character in %s", field)
 		}
 	}
 	return s, nil

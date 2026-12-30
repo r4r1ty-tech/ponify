@@ -7,7 +7,8 @@
 
 Скрипт читает `catalog.jsonl`, для каждого трека ищет текст, кеширует
 результаты в JSON-кеше (resume) и пишет найденное в `lyrics.jsonl`.
-Флаг `--apply` атомарно добавляет/обновляет поле `lyrics` в `catalog.jsonl`.
+Флаг `--apply` атомарно добавляет/обновляет поля `lyrics` и `synced_lyrics`
+(LRC с временными метками) в `catalog.jsonl`.
 
 Сами тексты песен в логи не попадают — только длины и статусы.
 """
@@ -831,22 +832,34 @@ def log_stats(stats: dict[str, Any]) -> None:
 
 
 def apply_lyrics_to_catalog(catalog_path: Path, lyrics_path: Path) -> dict[str, int]:
-    """Атомарно добавить/обновить поле `lyrics` в catalog.jsonl из lyrics.jsonl."""
+    """Атомарно добавить/обновить поля `lyrics` и `synced_lyrics` в catalog.jsonl.
+
+    Значения берутся из lyrics.jsonl: `lyrics` (простой текст) и
+    `synced_lyrics` (LRC, если non-null непустая строка). null/отсутствие
+    synced_lyrics не добавляет поле и не меняет существующее. Строки каталога
+    без фактических изменений остаются байт-в-байт; запись атомарная
+    (tmp + fsync + os.replace в том же каталоге).
+    """
     if not catalog_path.exists():
         raise FileNotFoundError(f"Каталог не найден: {catalog_path}")
     if not lyrics_path.exists():
         raise FileNotFoundError(f"Файл текстов не найден: {lyrics_path}")
 
-    lyrics_map: dict[str, str] = {}
+    lyrics_map: dict[str, tuple[str | None, str | None]] = {}
     for record in read_jsonl(lyrics_path):
         track_id = record.get("id")
         lyrics = record.get("lyrics")
-        if isinstance(track_id, str) and isinstance(lyrics, str) and lyrics.strip():
-            lyrics_map[track_id] = lyrics
+        synced = record.get("synced_lyrics")
+        lyrics_value = lyrics if isinstance(lyrics, str) and lyrics.strip() else None
+        synced_value = synced if isinstance(synced, str) and synced.strip() else None
+        if isinstance(track_id, str) and (lyrics_value is not None or synced_value is not None):
+            lyrics_map[track_id] = (lyrics_value, synced_value)
 
     raw_lines = catalog_path.read_text(encoding="utf-8").splitlines(keepends=True)
     output_lines: list[str] = []
     updated = 0
+    updated_lyrics = 0
+    updated_synced = 0
     unchanged = 0
     for raw_line in raw_lines:
         stripped = raw_line.strip()
@@ -865,23 +878,50 @@ def apply_lyrics_to_catalog(catalog_path: Path, lyrics_path: Path) -> dict[str, 
             continue
         track_id = item.get("id")
         if isinstance(track_id, str) and track_id in lyrics_map:
-            item["lyrics"] = lyrics_map[track_id]
-            newline = "\n" if raw_line.endswith("\n") else ""
-            output_lines.append(json.dumps(item, ensure_ascii=False) + newline)
-            updated += 1
+            lyrics_value, synced_value = lyrics_map[track_id]
+            changed = False
+            if lyrics_value is not None and item.get("lyrics") != lyrics_value:
+                item["lyrics"] = lyrics_value
+                updated_lyrics += 1
+                changed = True
+            if synced_value is not None and item.get("synced_lyrics") != synced_value:
+                item["synced_lyrics"] = synced_value
+                updated_synced += 1
+                changed = True
+            if changed:
+                newline = "\n" if raw_line.endswith("\n") else ""
+                output_lines.append(json.dumps(item, ensure_ascii=False) + newline)
+                updated += 1
+            else:
+                output_lines.append(raw_line)
+                unchanged += 1
         else:
             output_lines.append(raw_line)
             unchanged += 1
 
     atomic_write_text(catalog_path, "".join(output_lines))
+    lyrics_total = sum(1 for lyrics_value, _ in lyrics_map.values() if lyrics_value is not None)
+    synced_total = sum(1 for _, synced_value in lyrics_map.values() if synced_value is not None)
     LOGGER.info(
-        "Применено текстов к %s: обновлено=%d, без изменений=%d, в lyrics=%d",
+        "Применено текстов к %s: обновлено строк=%d (lyrics=%d, synced_lyrics=%d), "
+        "без изменений=%d, в lyrics=%d (lyrics=%d, synced=%d)",
         catalog_path,
         updated,
+        updated_lyrics,
+        updated_synced,
         unchanged,
         len(lyrics_map),
+        lyrics_total,
+        synced_total,
     )
-    return {"updated": updated, "unchanged": unchanged, "lyrics_total": len(lyrics_map)}
+    return {
+        "updated": updated,
+        "updated_lyrics": updated_lyrics,
+        "updated_synced": updated_synced,
+        "unchanged": unchanged,
+        "lyrics_total": lyrics_total,
+        "synced_total": synced_total,
+    }
 
 
 def select_tracks(
@@ -1090,7 +1130,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Атомарно применить lyrics из --out к --catalog",
+        help="Атомарно применить lyrics и synced_lyrics из --out к --catalog",
     )
     parser.add_argument(
         "--only",
@@ -1152,6 +1192,10 @@ def main(argv: list[str] | None = None) -> int:
             stats = apply_lyrics_to_catalog(Path(args.catalog), Path(args.out))
             if args.stats_json == "-" or args.json:
                 print(json.dumps(stats, ensure_ascii=False, indent=2))
+            elif args.stats_json:
+                atomic_write_text(
+                    Path(args.stats_json), json.dumps(stats, ensure_ascii=False, indent=2) + "\n"
+                )
             return 0
         return run_fetch(args)
     except FileNotFoundError as exc:

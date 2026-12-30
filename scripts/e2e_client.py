@@ -138,6 +138,7 @@ def normalize_track(raw: dict[str, Any]) -> dict[str, Any]:
     out.setdefault("album_completion", None)
     out.setdefault("artwork_url", None)
     out.setdefault("lyrics", None)
+    out.setdefault("synced_lyrics", None)
     out["deleted"] = bool(out.get("deleted", False))
     for key in ("artists", "contexts", "aliases", "alt_sources"):
         if not isinstance(out.get(key), list):

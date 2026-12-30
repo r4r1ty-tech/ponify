@@ -153,14 +153,14 @@ func TestParseCatalogArtworkAndLyrics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(tracks[0].Set), `"artwork_url"`) || strings.Contains(string(tracks[0].Set), `"lyrics"`) {
+	if strings.Contains(string(tracks[0].Set), `"artwork_url"`) || strings.Contains(string(tracks[0].Set), `"lyrics"`) || strings.Contains(string(tracks[0].Set), `"synced_lyrics"`) {
 		t.Fatalf("absent optional fields must not appear in add: %s", tracks[0].Set)
 	}
 	// Present non-null values are validated and included.
-	row := base + `,"artwork_url":"https://cdn-images.dzcdn.net/cover/500x500.jpg","lyrics":"line1\nline2"}`
+	row := base + `,"artwork_url":"https://cdn-images.dzcdn.net/cover/500x500.jpg","lyrics":"line1\nline2","synced_lyrics":"[00:01.00] line1\n[00:02.00] line2"}`
 	tracks, _, err = ParseCatalog(strings.NewReader(row))
 	if err != nil {
-		t.Fatalf("row with artwork_url/lyrics rejected: %v", err)
+		t.Fatalf("row with artwork_url/lyrics/synced_lyrics rejected: %v", err)
 	}
 	setJSON := string(tracks[0].Set)
 	if !strings.Contains(setJSON, `"artwork_url":"https://cdn-images.dzcdn.net/cover/500x500.jpg"`) {
@@ -169,9 +169,12 @@ func TestParseCatalogArtworkAndLyrics(t *testing.T) {
 	if !strings.Contains(setJSON, `"lyrics":"line1\nline2"`) {
 		t.Fatalf("lyrics missing in add: %s", setJSON)
 	}
+	if !strings.Contains(setJSON, `"synced_lyrics":"[00:01.00] line1\n[00:02.00] line2"`) {
+		t.Fatalf("synced_lyrics missing in add: %s", setJSON)
+	}
 	// artwork_url:null и lyrics:null принимаются, но симметрично опускаются из add
 	// (явный null в строке каталога не должен менять состояние add-операцией).
-	tracks, _, err = ParseCatalog(strings.NewReader(base + `,"artwork_url":null,"lyrics":null}`))
+	tracks, _, err = ParseCatalog(strings.NewReader(base + `,"artwork_url":null,"lyrics":null,"synced_lyrics":null}`))
 	if err != nil {
 		t.Fatalf("null optional fields rejected: %v", err)
 	}
@@ -180,6 +183,9 @@ func TestParseCatalogArtworkAndLyrics(t *testing.T) {
 	}
 	if strings.Contains(string(tracks[0].Set), `"lyrics"`) {
 		t.Fatalf("lyrics:null must be omitted from add: %s", tracks[0].Set)
+	}
+	if strings.Contains(string(tracks[0].Set), `"synced_lyrics"`) {
+		t.Fatalf("synced_lyrics:null must be omitted from add: %s", tracks[0].Set)
 	}
 	// Invalid values rejected with line/field context.
 	bad := []struct{ extra, want string }{
@@ -190,6 +196,9 @@ func TestParseCatalogArtworkAndLyrics(t *testing.T) {
 		{`,"lyrics":1`, "field lyrics"},
 		{`,"lyrics":"a\u0000b"`, "field lyrics"},
 		{`,"lyrics":"a\u0001b"`, "field lyrics"},
+		{`,"synced_lyrics":1`, "field synced_lyrics"},
+		{`,"synced_lyrics":"a\u0000b"`, "field synced_lyrics"},
+		{`,"synced_lyrics":"a\u0001b"`, "field synced_lyrics"},
 	}
 	for _, tc := range bad {
 		if _, _, err := ParseCatalog(strings.NewReader(base + tc.extra + "}")); err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -199,7 +208,7 @@ func TestParseCatalogArtworkAndLyrics(t *testing.T) {
 }
 
 func TestParseCatalogLabelArtworkLyricsReachSnapshot(t *testing.T) {
-	row := `{"id":"trk_AB12CD34EF56","isrc":"AB12CD34EF56","title":"T","artists":["A"],"album":"B","release_date":"","duration_ms":1,"label":"Label X","spotify_uri":"spotify:track:x","spotify_track_id":"x","added_at":"2026-12-29T05:08:19Z","contexts":[],"aliases":[],"top_rank":null,"artwork_url":"https://cdn-images.dzcdn.net/x/500x500.jpg","lyrics":"line1\nline2"}`
+	row := `{"id":"trk_AB12CD34EF56","isrc":"AB12CD34EF56","title":"T","artists":["A"],"album":"B","release_date":"","duration_ms":1,"label":"Label X","spotify_uri":"spotify:track:x","spotify_track_id":"x","added_at":"2026-12-29T05:08:19Z","contexts":[],"aliases":[],"top_rank":null,"artwork_url":"https://cdn-images.dzcdn.net/x/500x500.jpg","lyrics":"line1\nline2","synced_lyrics":"[00:01.00] line1\n[00:02.00] line2"}`
 	tracks, _, err := ParseCatalog(strings.NewReader(row))
 	if err != nil {
 		t.Fatal(err)
@@ -223,5 +232,8 @@ func TestParseCatalogLabelArtworkLyricsReachSnapshot(t *testing.T) {
 	}
 	if tr.Lyrics == nil || *tr.Lyrics != "line1\nline2" {
 		t.Fatalf("lyrics lost: %v", tr.Lyrics)
+	}
+	if tr.SyncedLyrics == nil || *tr.SyncedLyrics != "[00:01.00] line1\n[00:02.00] line2" {
+		t.Fatalf("synced_lyrics lost: %v", tr.SyncedLyrics)
 	}
 }

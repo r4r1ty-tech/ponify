@@ -174,6 +174,7 @@ def test_build_manifest_record_schema() -> None:
         "top_rank",
         "artwork_url",
         "lyrics",
+        "synced_lyrics",
         "deleted",
         "deleted_at",
         "updated_at",
@@ -204,6 +205,7 @@ def test_build_manifest_record_schema() -> None:
         }
     ]
     assert manifest["artwork_url"] is None and manifest["lyrics"] is None
+    assert manifest["synced_lyrics"] is None
     assert manifest["deleted"] is False
     assert manifest["deleted_at"] is None
     assert manifest["updated_by"] == "seed"
@@ -236,7 +238,7 @@ def test_build_add_payload_strips_service_and_none_fields() -> None:
         assert banned not in payload
     # Все None-поля верхнего уровня и вложенных структур вычищены.
     assert all(value is not None for value in payload.values())
-    for field in ("format", "size_bytes", "sha256", "source", "track_no", "disc_no", "top_rank", "artwork_url", "lyrics"):
+    for field in ("format", "size_bytes", "sha256", "source", "track_no", "disc_no", "top_rank", "artwork_url", "lyrics", "synced_lyrics"):
         assert field not in payload
     assert payload["ids"] == {
         "spotify_track_id": "main",
@@ -266,17 +268,19 @@ def test_build_add_payload_strips_service_and_none_fields() -> None:
     assert filled_payload["format"] == "flac"
     assert filled_payload["size_bytes"] == 123
     assert filled_payload["sha256"] == "a" * 64
-    # artwork_url и lyrics переносятся, если non-null, и вычищаются из add при null.
+    # artwork_url, lyrics и synced_lyrics переносятся, если non-null, и вычищаются из add при null.
     enriched = bm.build_manifest_record(
         catalog_record(
             artwork_url="https://cdn-images.dzcdn.net/images/cover/x/500x500.jpg",
             lyrics="line1\nline2",
+            synced_lyrics="[00:01.00] line1\n[00:02.00] line2",
         ),
         set(),
     )
     enriched_payload = bm.build_add_payload(enriched)
     assert enriched_payload["artwork_url"] == "https://cdn-images.dzcdn.net/images/cover/x/500x500.jpg"
     assert enriched_payload["lyrics"] == "line1\nline2"
+    assert enriched_payload["synced_lyrics"] == "[00:01.00] line1\n[00:02.00] line2"
 
 
 def test_build_filename_bounds_and_ext_sanitization() -> None:
@@ -526,6 +530,7 @@ def test_real_catalog_snapshot_matches_catalog_fields(tmp_path: Path) -> None:
         assert row["ids"]["spotify_uri"] == src["spotify_uri"]
         assert row["artwork_url"] == src.get("artwork_url")
         assert row["lyrics"] == src.get("lyrics")
+        assert row["synced_lyrics"] == src.get("synced_lyrics")
     ops = bm.build_initial_ops(manifest)
     bm.write_outputs(tmp_path, manifest, ops)
     chunks = sorted(tmp_path.glob("initial-ops-*.json"))

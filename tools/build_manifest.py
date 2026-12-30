@@ -968,6 +968,7 @@ def build_manifest_record(
         "top_rank": catalog_record.get("top_rank"),
         "artwork_url": catalog_record.get("artwork_url"),
         "lyrics": catalog_record.get("lyrics"),
+        "synced_lyrics": catalog_record.get("synced_lyrics"),
         "deleted": False,
         "deleted_at": None,
         "updated_at": seed_ts,

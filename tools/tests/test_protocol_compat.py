@@ -118,7 +118,7 @@ func TestToolsInitialOpsCompat(t *testing.T) {
 	catalogKeys := []string{
 		"isrc", "title", "artists", "album", "release_date", "duration_ms",
 		"label", "added_at", "contexts", "top_rank", "aliases", "ids",
-		"artwork_url", "lyrics",
+		"artwork_url", "lyrics", "synced_lyrics",
 	}
 	for _, ct := range catTracks {
 		catAdd := canonicalSetFields(t, string(ct.Set), "add")
@@ -129,7 +129,7 @@ func TestToolsInitialOpsCompat(t *testing.T) {
 		for _, key := range catalogKeys {
 			catRaw, catHas := catAdd[key]
 			ourRaw, ourHas := ourAdd[key]
-			if key == "top_rank" || key == "artwork_url" || key == "lyrics" {
+			if key == "top_rank" || key == "artwork_url" || key == "lyrics" || key == "synced_lyrics" {
 				catNull := !catHas || string(catRaw) == "null"
 				ourNull := !ourHas || string(ourRaw) == "null"
 				if catNull && ourNull {

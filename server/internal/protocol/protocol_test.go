@@ -248,11 +248,167 @@ func TestAlbumCompletionCanonicalJSONAndTrackOrder(t *testing.T) {
 	}
 }
 
+func TestSyncedLyricsValidation(t *testing.T) {
+	valid := []string{
+		`{"update":{"synced_lyrics":null}}`,
+		`{"add":{"title":"X","synced_lyrics":null}}`,
+		`{"update":{"synced_lyrics":""}}`,
+		`{"update":{"synced_lyrics":"[00:00.04] Не полночь\n[00:01.22] Что будет потом\r\n\t[00:02.75] Припев"}}`,
+		`{"update":{"synced_lyrics":"` + strings.Repeat("я", 30000) + `"}}`,
+		`{"update":{"synced_lyrics":"just plain text without LRC tags"}}`,
+	}
+	for _, set := range valid {
+		if _, err := ParseSet(json.RawMessage(set)); err != nil {
+			t.Errorf("expected valid %s, got %v", set, err)
+		}
+	}
+	invalid := []string{
+		`{"update":{"synced_lyrics":123}}`,
+		`{"update":{"synced_lyrics":true}}`,
+		`{"update":{"synced_lyrics":[]}}`,
+		`{"update":{"synced_lyrics":"a\u0000b"}}`,
+		`{"update":{"synced_lyrics":"a\u0001b"}}`,
+		`{"update":{"synced_lyrics":"a\u000bb"}}`,
+		`{"update":{"synced_lyrics":"a\u007fb"}}`,
+		`{"update":{"synced_lyrics":"` + strings.Repeat("a", 65537) + `"}}`,
+	}
+	for _, set := range invalid {
+		if _, err := ParseSet(json.RawMessage(set)); err == nil {
+			t.Errorf("expected error for %s", set)
+		}
+	}
+	// Value stored verbatim; empty string stays "" and differs from null.
+	ps, err := ParseSet(json.RawMessage(`{"update":{"synced_lyrics":"[00:01.00]  line \n"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := ps.Fields["synced_lyrics"].(string); !ok || got != "[00:01.00]  line \n" {
+		t.Fatalf("synced_lyrics not stored verbatim: %#v", ps.Fields["synced_lyrics"])
+	}
+	ps, err = ParseSet(json.RawMessage(`{"update":{"synced_lyrics":""}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := ps.Fields["synced_lyrics"].(string); !ok || got != "" {
+		t.Fatalf("empty synced_lyrics should stay empty string: %#v", ps.Fields["synced_lyrics"])
+	}
+	ps, err = ParseSet(json.RawMessage(`{"update":{"synced_lyrics":null}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := ps.Fields["synced_lyrics"]; !ok || v != nil {
+		t.Fatalf("null synced_lyrics should be stored as nil: %#v", ps.Fields["synced_lyrics"])
+	}
+}
+
+func TestSyncedLyricsLWWCanonicalJSONAndTrackOrder(t *testing.T) {
+	ps, err := ParseSet(json.RawMessage(`{"update":{"synced_lyrics":"[00:01.00] b","lyrics":"a","artwork_url":"https://cdn.example/c.jpg"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	canon, err := ps.Canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"update":{"artwork_url":"https://cdn.example/c.jpg","lyrics":"a","synced_lyrics":"[00:01.00] b"}}`
+	if string(canon) != want {
+		t.Fatalf("canonical mismatch:\n got: %s\nwant: %s", canon, want)
+	}
+	ps, err = ParseSet(json.RawMessage(`{"update":{"synced_lyrics":null}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	canon, err = ps.Canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(canon) != `{"update":{"synced_lyrics":null}}` {
+		t.Fatalf("canonical null mismatch: %s", canon)
+	}
+
+	ops := []StoredOp{
+		{Seq: 1, OpID: "op-1", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"add":{"title":"T","lyrics":"old","synced_lyrics":"[00:01.00] old"}}`)},
+		{Seq: 2, OpID: "op-2", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:01.000Z",
+			Set: json.RawMessage(`{"update":{"synced_lyrics":"[00:02.00] new"}}`)},
+		// Older ts loses despite later seq.
+		{Seq: 3, OpID: "op-3", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T11:59:59.000Z",
+			Set: json.RawMessage(`{"update":{"synced_lyrics":"[00:00.00] stale"}}`)},
+		// Same ts, bigger device wins (clears synced_lyrics only).
+		{Seq: 4, OpID: "op-4", DeviceID: "b", TrackID: "trk_A", TS: "2026-12-29T12:00:02.000Z",
+			Set: json.RawMessage(`{"update":{"synced_lyrics":null}}`)},
+		// delete/restore do not touch lyrics/synced_lyrics.
+		{Seq: 5, OpID: "op-5", DeviceID: "c", TrackID: "trk_A", TS: "2026-12-29T12:00:03.000Z",
+			Set: json.RawMessage(`{"deleted":true}`)},
+		{Seq: 6, OpID: "op-6", DeviceID: "d", TrackID: "trk_A", TS: "2026-12-29T12:00:04.000Z",
+			Set: json.RawMessage(`{"restore":true}`)},
+	}
+	snap, err := Reduce(ops)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := snap.Tracks[0]
+	if tr.SyncedLyrics != nil {
+		t.Fatalf("synced_lyrics should be cleared by newer null, got %q", *tr.SyncedLyrics)
+	}
+	if tr.Lyrics == nil || *tr.Lyrics != "old" {
+		t.Fatalf("lyrics must stay independent of synced_lyrics, got %v", tr.Lyrics)
+	}
+	if tr.Deleted {
+		t.Fatalf("track should be restored")
+	}
+	// Old null must not clear a newer value.
+	ops2 := []StoredOp{
+		{Seq: 1, OpID: "op-1", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:01.000Z",
+			Set: json.RawMessage(`{"update":{"synced_lyrics":"[00:03.00] fresh"}}`)},
+		{Seq: 2, OpID: "op-2", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"update":{"synced_lyrics":null}}`)},
+	}
+	snap2, err := Reduce(ops2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr2 := snap2.Tracks[0]; tr2.SyncedLyrics == nil || *tr2.SyncedLyrics != "[00:03.00] fresh" {
+		t.Fatalf("old null overwrote newer synced_lyrics: %+v", tr2)
+	}
+	// Tie-break by op_id when ts and device_id are equal.
+	tieOps := []StoredOp{
+		{Seq: 1, OpID: "op-a1", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"update":{"synced_lyrics":"[00:01.00] one"}}`)},
+		{Seq: 2, OpID: "op-a2", DeviceID: "a", TrackID: "trk_A", TS: "2026-12-29T12:00:00.000Z",
+			Set: json.RawMessage(`{"update":{"synced_lyrics":"[00:02.00] two"}}`)},
+	}
+	tieSnap, err := Reduce(tieOps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr := tieSnap.Tracks[0]; tr.SyncedLyrics == nil || *tr.SyncedLyrics != "[00:02.00] two" {
+		t.Fatalf("tie-break op_id wrong: %v", tr.SyncedLyrics)
+	}
+	// Track JSON always has synced_lyrics key (null if unset) and canonical order.
+	var bare Track
+	b, err := json.Marshal(bare)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"lyrics":null,"synced_lyrics":null,"deleted":false`) {
+		t.Fatalf("bare track must include synced_lyrics:null after lyrics: %s", b)
+	}
+	full := Track{ID: "trk_A", ArtworkURL: StringPtr("https://cdn.example/c.jpg"), Lyrics: StringPtr("text"), SyncedLyrics: StringPtr("[00:01.00] lrc")}
+	b, err = json.Marshal(full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"artwork_url":"https://cdn.example/c.jpg","lyrics":"text","synced_lyrics":"[00:01.00] lrc","deleted":false`) {
+		t.Fatalf("unexpected canonical track JSON: %s", b)
+	}
+}
+
 func TestProtocolConstants(t *testing.T) {
 	if ProtocolVersion != 2 {
 		t.Fatalf("ProtocolVersion=%d, want 2", ProtocolVersion)
 	}
-	want := []string{"album_completion", "artwork", "lyrics"}
+	want := []string{"album_completion", "artwork", "lyrics", "synced_lyrics"}
 	if len(ProtocolFeatures) != len(want) {
 		t.Fatalf("unexpected ProtocolFeatures: %v", ProtocolFeatures)
 	}
@@ -629,7 +785,7 @@ func TestArtworkAndLyricsLWNAndCanonicalJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(b), `"album_completion":{`) ||
-		!strings.Contains(string(b), `"artwork_url":"https://cdn.example/c.jpg","lyrics":"text","deleted":false`) {
+		!strings.Contains(string(b), `"artwork_url":"https://cdn.example/c.jpg","lyrics":"text","synced_lyrics":null,"deleted":false`) {
 		t.Fatalf("unexpected canonical track JSON: %s", b)
 	}
 }

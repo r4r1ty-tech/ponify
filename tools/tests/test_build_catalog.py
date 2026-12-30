@@ -209,7 +209,7 @@ def test_real_csv_stats_and_match_existing_catalog(tmp_path: Path) -> None:
     built_bytes = out_path.read_bytes()
     if REAL_CATALOG.is_file():
         # Реальный catalog.jsonl может быть обогащён опциональными полями
-        # artwork_url/lyrics (tools/fetch_artwork.py, tools/fetch_lyrics.py);
+        # artwork_url/lyrics/synced_lyrics (tools/fetch_artwork.py, tools/fetch_lyrics.py);
         # build_catalog.py из CSV их не генерирует, поэтому сравниваем без них.
         real_records = [
             json.loads(line)
@@ -219,6 +219,7 @@ def test_real_csv_stats_and_match_existing_catalog(tmp_path: Path) -> None:
         for row in real_records:
             row.pop("artwork_url", None)
             row.pop("lyrics", None)
+            row.pop("synced_lyrics", None)
         stripped = "".join(bc.serialize_line(row) + "\n" for row in real_records).encode("utf-8")
         assert built_bytes == stripped
 

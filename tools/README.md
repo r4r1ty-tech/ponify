@@ -231,7 +231,7 @@ python3 tools/build_manifest.py --sources sources/sources.jsonl --dry-run --stat
 скаляры и непустой `artists` побеждают, `contexts` объединяются; итог
 сортируется по `spotify_uri`), `added_at`, `contexts`, `top_rank`,
 `artwork_url` (из `catalog.jsonl` или `null`), `lyrics` (из `catalog.jsonl`
-или `null`), `deleted: false`,
+или `null`), `synced_lyrics` (LRC из `catalog.jsonl` или `null`), `deleted: false`,
 `deleted_at: null`, `updated_at` (фиксированный
 `2026-12-29T00:00:00.000Z`), `updated_by: "seed"`.
 
@@ -574,7 +574,10 @@ instrumental-результаты кешируются по `track_id` и не �
 `confidence` (`high`/`medium`/`low`, также плоские `high`/`medium`/`low`),
 `missing`, `instrumental_missing`, `errors`, `cached`, `fetched`, `pending`,
 `dry_run`. `--apply` читает `lyrics.jsonl` и атомарно (tmp + fsync +
-`os.replace` в том же каталоге) добавляет/обновляет строковое поле `lyrics`
-в соответствующих строках `catalog.jsonl`, сохраняя остальные поля, порядок
-строк и неизменённые строки байт-в-байт. Коды возврата: `0` — успех,
+`os.replace` в том же каталоге) добавляет/обновляет строковые поля `lyrics`
+и `synced_lyrics` (LRC, если non-null непустая строка; `null`/отсутствие не
+добавляет поле) в соответствующих строках `catalog.jsonl`, сохраняя
+остальные поля, порядок строк и неизменённые строки байт-в-байт; повторный
+`--apply` идемпотентен. Статистика `--apply`: `updated`, `updated_lyrics`,
+`updated_synced`, `unchanged`, `lyrics_total`, `synced_total`. Коды возврата: `0` — успех,
 `2` — ошибка входных данных/отсутствует файл, `130` — прерывание.

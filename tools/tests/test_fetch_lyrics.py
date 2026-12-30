@@ -673,7 +673,14 @@ def test_apply_updates_catalog_preserves_fields_order_and_is_atomic(tmp_path: Pa
     )
 
     stats = fl.apply_lyrics_to_catalog(catalog, lyrics)
-    assert stats == {"updated": 2, "unchanged": 1, "lyrics_total": 2}
+    assert stats == {
+        "updated": 2,
+        "updated_lyrics": 2,
+        "updated_synced": 0,
+        "unchanged": 1,
+        "lyrics_total": 2,
+        "synced_total": 0,
+    }
 
     new_lines = catalog.read_text(encoding="utf-8").splitlines()
     assert len(new_lines) == 3
@@ -738,6 +745,106 @@ def test_apply_via_cli_and_failed_replace_keeps_original(
     item = json.loads(catalog.read_text(encoding="utf-8").strip())
     assert item["lyrics"] == "applied"
     assert item["title"] == "One"
+
+
+def test_apply_writes_synced_lyrics_preserves_artwork_and_is_idempotent(tmp_path: Path) -> None:
+    catalog = tmp_path / "catalog.jsonl"
+    t1 = make_track("trk_1", "One", ["Art"])
+    t1["artwork_url"] = "https://cdn-images.dzcdn.net/x/500x500.jpg"
+    t2 = make_track("trk_2", "Two", ["Art"])
+    t2["artwork_url"] = "https://cdn-images.dzcdn.net/y/500x500.jpg"
+    t2["lyrics"] = "old plain"
+    t3 = make_track("trk_3", "Three", ["Art"])
+    original_lines = [json.dumps(t, ensure_ascii=False) for t in (t1, t2, t3)]
+    catalog.write_text("\n".join(original_lines) + "\n", encoding="utf-8")
+
+    lyrics = tmp_path / "lyrics.jsonl"
+    lyrics.write_text(
+        json.dumps(
+            {
+                "id": "trk_1",
+                "lyrics": "plain one",
+                "synced_lyrics": "[00:01.00] plain one\n[00:02.50] second",
+            },
+            ensure_ascii=False,
+        )
+        + "\n"
+        + json.dumps(
+            {"id": "trk_2", "lyrics": "plain two", "synced_lyrics": None},
+            ensure_ascii=False,
+        )
+        + "\n"
+        + json.dumps(
+            {"id": "trk_3", "lyrics": None, "synced_lyrics": "[00:00.50] only synced"},
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    stats = fl.apply_lyrics_to_catalog(catalog, lyrics)
+    assert stats["updated"] == 3
+    assert stats["updated_lyrics"] == 2
+    assert stats["updated_synced"] == 2
+    assert stats["lyrics_total"] == 2
+    assert stats["synced_total"] == 2
+
+    new_lines = catalog.read_text(encoding="utf-8").splitlines()
+    assert len(new_lines) == 3
+    item1, item2, item3 = (json.loads(line) for line in new_lines)
+    assert item1["lyrics"] == "plain one"
+    assert item1["synced_lyrics"] == "[00:01.00] plain one\n[00:02.50] second"
+    assert item1["artwork_url"] == "https://cdn-images.dzcdn.net/x/500x500.jpg"
+    # synced_lyrics:null в lyrics.jsonl не добавляет поле и не портит artwork_url.
+    assert item2["lyrics"] == "plain two"
+    assert "synced_lyrics" not in item2
+    assert item2["artwork_url"] == "https://cdn-images.dzcdn.net/y/500x500.jpg"
+    # Строка только с synced_lyrics получает synced, lyrics не появляется.
+    assert item3["synced_lyrics"] == "[00:00.50] only synced"
+    assert "lyrics" not in item3
+    # Порядок ключей: новые поля добавлены в конец, исходные сохранены.
+    assert list(item1.keys())[: len(t1)] == list(t1.keys())
+    assert list(item1.keys())[-2:] == ["lyrics", "synced_lyrics"]
+
+    # Повторный --apply идемпотентен: 0 обновлений, файл байт-в-байт.
+    before = catalog.read_text(encoding="utf-8")
+    again = fl.apply_lyrics_to_catalog(catalog, lyrics)
+    assert again["updated"] == 0
+    assert again["updated_lyrics"] == 0
+    assert again["updated_synced"] == 0
+    assert catalog.read_text(encoding="utf-8") == before
+    assert list(tmp_path.glob(".*.tmp*")) == []
+
+
+def test_apply_cli_pair_without_synced_and_record_without_fields(tmp_path: Path) -> None:
+    catalog = tmp_path / "catalog.jsonl"
+    catalog.write_text(
+        json.dumps(make_track("trk_1", "One", ["Art"]), ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    lyrics = tmp_path / "lyrics.jsonl"
+    lyrics.write_text(
+        json.dumps(
+            {"id": "trk_1", "lyrics": "[00:01.00] derived plain", "synced_lyrics": "[00:01.00] derived plain"},
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    assert (
+        fl.main(["--apply", "--catalog", str(catalog), "--out", str(lyrics), "--json"]) == 0
+    )
+    item = json.loads(catalog.read_text(encoding="utf-8").strip())
+    assert item["lyrics"] == "[00:01.00] derived plain"
+    assert item["synced_lyrics"] == "[00:01.00] derived plain"
+    # Записи без lyrics/synced_lyrics (например, битые) не ломают --apply.
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(
+        json.dumps({"id": "trk_1"}) + "\n" + "not json\n", encoding="utf-8"
+    )
+    assert fl.main(["--apply", "--catalog", str(catalog), "--out", str(bad), "--json"]) == 0
+    item2 = json.loads(catalog.read_text(encoding="utf-8").strip())
+    assert item2 == item
 
 
 def test_apply_missing_files_returns_error(tmp_path: Path) -> None:

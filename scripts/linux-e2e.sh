@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ponify Linux L3 live E2E: local ponify-syncd 0.3.0 + production JVM CLI (app-image launcher)
+# Ponify Linux L3 live E2E: local ponify-syncd 0.3.1 + production JVM CLI (app-image launcher)
 # two/three clients, fixtures 20 FLAC + 5 Opus, exact clocks, wanted/mock-fetcher, M3U,
 # tombstone -> trash (no resurrection, fresh client C), restore, 429 Retry-After, offline outbox,
 # 401 no-retry, secret scan and report. Hermetic: tmp port/DB/XDG dirs, no external network.
@@ -202,11 +202,11 @@ start_main_server() {
 }
 
 # --------------------------------------------------------------------------------------------
-log "L3 E2E: сборка ponify-syncd 0.3.0 и фикстуры"
+log "L3 E2E: сборка ponify-syncd 0.3.1 и фикстуры"
 CUR_STEP="build"
 ( cd "$ROOT/server" && go build -o "$SYNCD" ./cmd/ponify-syncd ) >"$ART/build-server.log" 2>&1 || fail "сборка server/ponify-syncd"
 "$SYNCD" --version >"$ART/syncd-version.txt" 2>&1 || fail "ponify-syncd --version"
-[ "$(cat "$ART/syncd-version.txt")" = "0.3.0" ] || fail "ожидался ponify-syncd 0.3.0, получено $(cat "$ART/syncd-version.txt")"
+[ "$(cat "$ART/syncd-version.txt")" = "0.3.1" ] || fail "ожидался ponify-syncd 0.3.1, получено $(cat "$ART/syncd-version.txt")"
 "$PY" "$FIXTURES" --root "$ROOT" --tmp "$TMP" >"$ART/fixtures.out" 2>"$ART/fixtures.log" || fail "генерация фикстур"
 LIB_A="$TMP/library-A"
 LIB_B="$TMP/library-B"
@@ -234,7 +234,7 @@ assert sum(1 for t in meta["tracks"] if t["format"] == "opus") == 5
 for t in meta["tracks"]:
     assert (lib / t["path"]).is_file(), t["path"]
 PY
-ok "ponify-syncd 0.3.0 собран в tmp ($SYNCD)"
+ok "ponify-syncd 0.3.1 собран в tmp ($SYNCD)"
 
 # --------------------------------------------------------------------------------------------
 log "L3 E2E: импорт каталога (25), токены 0600 и запуск сервера"
@@ -267,21 +267,21 @@ BASE="http://127.0.0.1:$PORT"
 start_main_server
 SNAP0="$ART/snapshot-initial.json"
 snapshot_to_file "$BASE" "$TOK_A" "$SNAP0"
-py_assert "сервер 0.3.0: snapshot 25 треков каталога, path/format/sha256 ещё null" - "$SNAP0" "$ART/healthz.json" <<'PY'
+py_assert "сервер 0.3.1: snapshot 25 треков каталога, path/format/sha256 ещё null" - "$SNAP0" "$ART/healthz.json" <<'PY'
 import json, sys, urllib.request
 snap = json.load(open(sys.argv[1], encoding="utf-8"))
 assert len(snap["tracks"]) == 25 and snap["seq"] >= 25
 assert all(t["path"] is None and t["sha256"] is None and not t.get("deleted") for t in snap["tracks"])
 PY
 curl -fsS "$BASE/healthz" -o "$ART/healthz.json"
-py_assert "GET /healthz: protocol=2, features содержит album_completion/artwork/lyrics, version 0.3.0" - "$ART/healthz.json" <<'PY'
+py_assert "GET /healthz: protocol=2, features содержит album_completion/artwork/lyrics/synced_lyrics, version 0.3.1" - "$ART/healthz.json" <<'PY'
 import json, sys
 h = json.load(open(sys.argv[1], encoding="utf-8"))
-assert h["status"] == "ok" and h["version"] == "0.3.0" and h["protocol"] == 2
-for feature in ("album_completion", "artwork", "lyrics"):
+assert h["status"] == "ok" and h["version"] == "0.3.1" and h["protocol"] == 2
+for feature in ("album_completion", "artwork", "lyrics", "synced_lyrics"):
     assert feature in h.get("features", []), h.get("features")
 PY
-ok "ponify-syncd 0.3.0 на 127.0.0.1:$PORT, tmp-БД, 3 токена 0600"
+ok "ponify-syncd 0.3.1 на 127.0.0.1:$PORT, tmp-БД, 3 токена 0600"
 
 # --------------------------------------------------------------------------------------------
 log "L3 E2E: клиент A (linux-a) — первый синк snapshot?include_deleted=1 + replay + скан 25 файлов"
@@ -836,7 +836,7 @@ lines = [
     f"- Длительность: {duration}s",
     f"- Проверок: PASS={pass_count}, FAIL={fail_count}",
     f"- CLI: `{cli}`",
-    "- Сервер: локальный `ponify-syncd 0.3.0` (127.0.0.1, tmp SQLite), герметично без внешней сети.",
+    "- Сервер: локальный `ponify-syncd 0.3.1` (127.0.0.1, tmp SQLite), герметично без внешней сети.",
     "- Сценарии: import-catalog 25 (идемпотентно), токены 0600; клиент A (25 файлов, snapshot?include_deleted=1,",
     "  replay 25 ops -> exact per-field clocks, push 25 update, M3U 25/25/5, wanted=0); клиент B (пустая библиотека,",
     "  wanted=25, mock-fetcher -> X, wanted=24, M3U liked=1; локально 2 файла); tombstone Z на A после grace 2 сканов ->",

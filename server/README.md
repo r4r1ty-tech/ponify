@@ -2,7 +2,7 @@
 
 Тонкий сервис синхронизации манифеста Ponify: Go 1.27 + SQLite (`modernc.org/sqlite`, pure Go без cgo), один бинарник. Аудио на сервере нет — только журнал операций и материализованный снимок.
 
-Протокол и тест-векторы: `../docs/protocol.md`, `../docs/protocol-test-vectors.json` (v1), `../docs/protocol-test-vectors-v2.json` (v2, `album_completion`). Версия сервера `0.3.0`, протокол v2 (`protocol: 2`, features `["album_completion","artwork","lyrics"]`), обратная совместимость с v1 сохранена.
+Протокол и тест-векторы: `../docs/protocol.md`, `../docs/protocol-test-vectors.json` (v1), `../docs/protocol-test-vectors-v2.json` (v2, `album_completion`). Версия сервера `0.3.1`, протокол v2 (`protocol: 2`, features `["album_completion","artwork","lyrics","synced_lyrics"]`), обратная совместимость с v1 сохранена.
 
 ## Сборка и проверки
 
@@ -65,7 +65,7 @@ ponify-syncd token revoke <device_id> [--db PATH]
 ponify-syncd import-catalog <catalog.jsonl> [--db PATH]
 ponify-syncd import-album-completion <album-completion.jsonl> [--db PATH]
 ponify-syncd backup <dest.db> [--db PATH]           # VACUUM INTO для ежедневного бэкапа
-ponify-syncd --version                              # 0.3.0
+ponify-syncd --version                              # 0.3.1
 ```
 
 Env-аналоги: `PONIFY_RATE_LIMIT_UNAUTH_PER_MIN`, `PONIFY_RATE_LIMIT_DEVICE_PER_MIN`, `PONIFY_RATE_LIMIT_BURST`, `PONIFY_RATE_LIMIT_UNAUTH_BURST`, `PONIFY_RATE_LIMIT_DEVICE_BURST`, `PONIFY_TRUSTED_PROXIES`. `0` в `*-per-min` отключает соответствующий лимитер; отрицательные значения — ошибка запуска; `burst=0` трактуется как `1`; `--trusted-proxies none` — не доверять XFF никому.
@@ -76,7 +76,7 @@ Env-аналоги: `PONIFY_RATE_LIMIT_UNAUTH_PER_MIN`, `PONIFY_RATE_LIMIT_DEVIC
 
 | Метод | Путь | Авторизация | Ответ |
 |---|---|---|---|
-| GET | `/healthz` | нет | `{status, version, max_seq, protocol: 2, features: ["album_completion","artwork","lyrics"]}` |
+| GET | `/healthz` | нет | `{status, version, max_seq, protocol: 2, features: ["album_completion","artwork","lyrics","synced_lyrics"]}` |
 | GET | `/v1/time` | нет | `{time, unix_ms}` для HLC |
 | POST | `/v1/ops` | Bearer | `{accepted, duplicates, max_seq}`; ≤500 оп, ≤1 MiB, идемпотентно по `op_id` |
 | GET | `/v1/ops?since=<seq>&limit=500` | Bearer | `{ops, next_seq, has_more}` |
@@ -98,11 +98,11 @@ Rate limiting включён по умолчанию: токен-bucket в па�
 
 Изменённая строка каталога получает новый `op_id` и `ts` больше прошлых `catalog`-операций (перезаписывает поля при следующем импорте).
 
-`import-catalog` остаётся строго v1: расширенные поля (`album_artist`, `track_no`, `disc_no`, `path`, `format`, `size_bytes`, `sha256`, `source`, `alt_sources`, `album_completion`) и `trk_<ULID>` им отклоняются.
+`import-catalog` остаётся строго v1: расширенные поля (`album_artist`, `track_no`, `disc_no`, `path`, `format`, `size_bytes`, `sha256`, `source`, `alt_sources`, `album_completion`) и `trk_<ULID>` им отклоняются; необязательные `artwork_url`, `lyrics` и `synced_lyrics` (с 0.3.1) принимаются и валидируются.
 
 ## Протокол v2 (`album_completion`) и `import-album-completion`
 
-Сервер `0.3.0` реализует v2 (с 0.2.0): в `/healthz` добавлены `"protocol": 2` и feature `album_completion`; с 0.3.0 — features `"artwork"`/`"lyrics"` и nullable-поля Track `artwork_url` (`http`/`https` URL ≤2048 байт без userinfo, LWW/`null`) и `lyrics` (UTF-8 ≤65536 байт, управляющие только `\n`/`\r`/`\t`, `""` допустима, LWW/`null`), поддержка обоих полей в `import-catalog` (валидируются; в `add` только non-null, `null`/отсутствие опускаются) и `import-album-completion`; в модели Track появилось nullable-поле `album_completion` (`{album, album_artist, complete, expected_total, expected_track_ids}`, фиксированный порядок ключей, `expected_track_ids` сортируются/дедуплицируются, `len == expected_total`; `album_artist` — непустая строка или `null`; `album` — непустая строка ≤1024 байт NFC; `complete` — строго bool; `expected_total` — 1..500; ровно 5 обязательных ключей). Поле участвует в LWW как единый скаляр `(ts, device_id, op_id)`, `null` очищает поле по LWW, `delete`/`restore` его не трогают; `add`/`update` с полем принимаются в `POST /v1/ops`. В снимке поле присутствует всегда (`null`, если не задано); v1-запросы и векторы работают без изменений.
+Сервер `0.3.1` реализует v2 (с 0.2.0): в `/healthz` добавлены `"protocol": 2` и feature `album_completion`; с 0.3.0 — features `"artwork"`/`"lyrics"` и nullable-поля Track `artwork_url` (`http`/`https` URL ≤2048 байт без userinfo, LWW/`null`) и `lyrics` (UTF-8 ≤65536 байт, управляющие только `\n`/`\r`/`\t`, `""` допустима, LWW/`null`); с 0.3.1 — feature `"synced_lyrics"` и nullable-поле Track `synced_lyrics` (LRC-текст с временными метками, та же валидация, что у `lyrics`: UTF-8 ≤65536 байт, управляющие только `\n`/`\r`/`\t`, `""` допустима, строгий LRC-синтаксис не требуется, обычное скалярное LWW-поле, `null` очищает, `delete`/`restore` не трогают, независимо от `lyrics`), поддержка полей в `import-catalog` (валидируются; в `add` только non-null, `null`/отсутствие опускаются) и `import-album-completion`; в модели Track появилось nullable-поле `album_completion` (`{album, album_artist, complete, expected_total, expected_track_ids}`, фиксированный порядок ключей, `expected_track_ids` сортируются/дедуплицируются, `len == expected_total`; `album_artist` — непустая строка или `null`; `album` — непустая строка ≤1024 байт NFC; `complete` — строго bool; `expected_total` — 1..500; ровно 5 обязательных ключей). Поле участвует в LWW как единый скаляр `(ts, device_id, op_id)`, `null` очищает поле по LWW, `delete`/`restore` его не трогают; `add`/`update` с полем принимаются в `POST /v1/ops`. В снимке поле присутствует всегда (`null`, если не задано); v1-запросы и векторы работают без изменений.
 
 `import-album-completion <file.jsonl> [--db PATH]` читает JSONL строк `{"track_id":"trk_...","set":{"add":{...}}}` / `{"set":{"update":{...}}}` (стройный `DecodeStrict`, только `add`/`update`, дубли `track_id` — ошибка с номером строки; весь файл валидируется до записи). Для `add` с `isrc` ISRC нормализуется (`TrimSpace`+upper) и требуется `track_id == trk_<ISRC>`; `add` без `isrc` требует `track_id` вида `^trk_[0-9A-HJKMNP-TV-Z]{26}$` (ULID-подобный Crockford base32); явный `"isrc": null` запрещён. `update` допускает любой валидный `trk_*` и непустой набор полей. Используется `device_id = "catalog"` и та же монотонная цепочка `ts = max(now, max(ts прошлых catalog-операций)+1ms)` без клампа (с предупреждением `catalog_last_ts_future`), `op_id = "album-completion:<track_id>:<sha256(canonical set)[:16]>"` (идемпотентно), запись чанками ≤500, в stdout JSON `{coverage, records, adds, updates, accepted, duplicates, max_seq}`, в лог — `album_completion_imported`. Ошибки: `line N (track_id): field ...`.
 
@@ -113,7 +113,7 @@ Rate limiting включён по умолчанию: токен-bucket в па�
 ## Тесты
 
 `go test ./...` и `go test -race ./...` (httptest + unit):
-- `internal/protocol`: валидация `set`/полей/путей/секретных ключей, HLC, тест-векторы v1 `docs/protocol-test-vectors.json` и v2 `docs/protocol-test-vectors-v2.json` (включая независимость от порядка операций), валидация/канонизация/JSON-порядок `album_completion` (null, tie-break, очистка), разбор `import-album-completion` (add/update, ISRC/ULID, дубли, trailing, delete/restore reject), парсинг реального `catalog.jsonl` и `album-completion.jsonl`, отклонение v2-полей `ParseCatalog`;
+- `internal/protocol`: валидация `set`/полей/путей/секретных ключей, HLC, тест-векторы v1 `docs/protocol-test-vectors.json` и v2 `docs/protocol-test-vectors-v2.json` (включая независимость от порядка операций), валидация/канонизация/JSON-порядок `album_completion` (null, tie-break, очистка), валидация/LWW `artwork_url`/`lyrics`/`synced_lyrics`, разбор `import-album-completion` (add/update, ISRC/ULID, дубли, trailing, delete/restore reject), парсинг реального `catalog.jsonl` и `album-completion.jsonl`, отклонение v2-полей `ParseCatalog`;
 - `internal/store`: токены (ротация/отзыв/персистентность), идемпотентность `op_id`, пагинация `since/limit`, `AllOpsWithSeq`, backup;
 - `internal/api`: `/healthz` (`protocol: 2`, `features`), `/v1/time`, auth (401/403, отзыв, device_id из токена и mismatch), идемпотентность батча и дубли `op_id` внутри батча, атомарность батча, пагинация, валидация (400, trailing JSON, будущий `ts`/`deleted_at` → 400), `POST /v1/ops` с `album_completion`/`null` и отклонением невалидных 400 atomic, лимиты (500 оп / 1 MiB → 413, в т.ч. chunked), snapshot (включая `"album_completion": null`)/delete/restore/конфликты, `include_deleted=1`, кэш снимка по `max_seq`, `last_seen_at` на GET, HTTP-логи без токенов; rate limiter (429 + `Retry-After`, раздельные IP/device bucket'ы, восстановление по окну, отключение `0`, eviction/cleanup, конкурентность, XFF trusted/untrusted и разбор цепочки);
 - `cmd`: идемпотентный импорт каталога и `import-album-completion`, монотонный `ts` (общая цепочка `catalog`, legacy future), `import-catalog` отвергает v2-вход, `ts` импорта не в будущем, revoke → рестарт с bootstrap-токенами остаётся 403, лишние аргументы `token list/revoke`.
@@ -539,7 +539,7 @@ slirp4netns/собственном netns, port-driver `builtin`; Caddy-блок 
 
 1. **id/version**: `docker exec ponify-syncd id` → `uid=10001(ponify)
    gid=10001(ponify)`; `docker exec ponify-syncd /opt/ponify/ponify-syncd
-   --version` → `0.3.0`; `docker ps` → `Up ... (healthy)`.
+   --version` → `0.3.1`; `docker ps` → `Up ... (healthy)`.
 2. **volume**: `docker exec ponify-syncd ls -ldn /var/lib/ponify
    /var/lib/ponify/backups` → `10001 10001`; `docker exec ponify-syncd sh -c
    'touch /var/lib/ponify/.w && rm -f /var/lib/ponify/.w'` без ошибок; если
