@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-29T19:03:18Z",
+ "generated_at": "2026-12-30T07:35:06Z",
  "catalog_tracks": 1745,
  "data_sources": {
   "apibay": {
-   "releases_scanned_hits": 1372,
-   "releases_with_filelist": 511,
-   "matched_releases": 64,
-   "matched_tracks": 113
+   "releases_scanned_hits": 1377,
+   "releases_with_filelist": 516,
+   "matched_releases": 69,
+   "matched_tracks": 116
   },
   "deezer": {
    "isrc_metadata_found": 1733,
@@ -15,10 +15,10 @@
    "albums_total": 1106
   },
   "youtube": {
-   "verified_tracks": 1596,
-   "unverified_candidate_tracks": 65,
-   "no_video_candidate_tracks": 84,
-   "no_verified_video": 149,
+   "verified_tracks": 1672,
+   "unverified_candidate_tracks": 36,
+   "no_video_candidate_tracks": 37,
+   "no_verified_video": 73,
    "strict_rule": "verified = duration_ok_3s (|delta|<=3000ms) AND title_ratio>=0.5; иначе low/search_only + needs_manual",
    "methods": [
     "youtube_innertube_api (основной, ~1700 запросов)",
@@ -30,45 +30,45 @@
   "matches_file": "/home/alex/dev/spotik/sources/work/matches_v2.json"
  },
  "coverage": {
-  "lossless": 2,
-  "lossy": 1522,
+  "lossless": 5,
+  "lossy": 1590,
   "needs_account": 79,
-  "unresolved": 142,
-  "needs_account_only_no_public_fallback": 6,
+  "unresolved": 71,
+  "needs_account_only_no_public_fallback": 1,
   "needs_account_lossless": 41,
   "needs_account_lossless_unknown": 38,
-  "needs_manual": 142,
+  "needs_manual": 71,
   "by_detail": {
-   "youtube_verified": 1411,
-   "unresolved": 142,
+   "youtube_verified": 1479,
    "lossy_torrent": 111,
    "needs_account_topic": 79,
-   "lossless_torrent": 2
+   "unresolved": 71,
+   "lossless_torrent": 5
   },
   "by_quality": {
-   "opus_128_160": 1411,
-   "none": 142,
+   "opus_128_160": 1479,
    "mp3_320": 107,
    "unknown (дискография, 8 альбомов; проверить после входа)": 29,
-   "flac": 36,
+   "none": 71,
+   "flac": 39,
    "unknown (проверить после входа; вероятно FLAC/MP3)": 9,
    "alac": 7,
    "mp3_192": 2,
    "mp3_vbr0": 2
   },
-  "with_public_found_source": 1524,
-  "with_torrent_match": 113,
-  "with_youtube_verified": 1596,
-  "with_youtube_unverified_candidate": 65,
-  "unresolved_with_unverified_youtube": 62,
+  "with_public_found_source": 1595,
+  "with_torrent_match": 116,
+  "with_youtube_verified": 1672,
+  "with_youtube_unverified_candidate": 36,
+  "unresolved_with_unverified_youtube": 36,
   "with_deezer_metadata": 1733,
   "with_soulseek_query": 1745,
   "with_account_search_query": 1745
  },
  "torrents": {
-  "matched_releases": 64,
-  "matched_tracks": 113,
-  "lossless_tracks": 2,
+  "matched_releases": 69,
+  "matched_tracks": 116,
+  "lossless_tracks": 5,
   "lossy_tracks": 111,
   "top_releases": [
    {
@@ -7427,91 +7427,6 @@
  },
  "unresolved_tracks": [
   {
-   "id": "trk_QTAJM2641160",
-   "isrc": "QTAJM2641160",
-   "title": "elevated",
-   "artists": [
-    "WHITENER"
-   ],
-   "album": "mallratz mixtape",
-   "duration_ms": 82285,
-   "deezer_id": 4486572442
-  },
-  {
-   "id": "trk_QTAJM2641148",
-   "isrc": "QTAJM2641148",
-   "title": "contracts",
-   "artists": [
-    "WHITENER"
-   ],
-   "album": "mallratz mixtape",
-   "duration_ms": 118356,
-   "deezer_id": 4486572412
-  },
-  {
-   "id": "trk_US3DF1813109",
-   "isrc": "US3DF1813109",
-   "title": "Crush",
-   "artists": [
-    "Tessa Violet"
-   ],
-   "album": "Bad Ideas",
-   "duration_ms": 216266,
-   "deezer_id": 953857532
-  },
-  {
-   "id": "trk_RUAGW2651620",
-   "isrc": "RUAGW2651620",
-   "title": "схожу с ума",
-   "artists": [
-    "страх одиночества"
-   ],
-   "album": "схожу с ума",
-   "duration_ms": 111725,
-   "deezer_id": 4465176582
-  },
-  {
-   "id": "trk_AEA2Z2670193",
-   "isrc": "AEA2Z2670193",
-   "title": "speak2me",
-   "artists": [
-    "WHITENER",
-    "benjamingotbenz"
-   ],
-   "album": "iPod Muzik",
-   "duration_ms": 153214,
-   "deezer_id": 3600810282
-  },
-  {
-   "id": "trk_FR2X42545130",
-   "isrc": "FR2X42545130",
-   "title": "Молотилка",
-   "artists": [
-    "Ежемесячные",
-    "98",
-    "АнальгиН",
-    "radiant",
-    "Eeugene speed",
-    "YA DIGG KAPUSTU!",
-    "Колян Борян",
-    "human Being"
-   ],
-   "album": "Короли Абстракта VI - Мультивселенная ЕЖЕ",
-   "duration_ms": 528131,
-   "deezer_id": 3230194671
-  },
-  {
-   "id": "trk_QZZ4J2600429",
-   "isrc": "QZZ4J2600429",
-   "title": "I Wanna Be Honest - OG Speed",
-   "artists": [
-    "noimpurity"
-   ],
-   "album": "I Wanna Be Honest (Demos)",
-   "duration_ms": 151272,
-   "deezer_id": 4330076442
-  },
-  {
    "id": "trk_FR6V81480872",
    "isrc": "FR6V81480872",
    "title": "Мурка",
@@ -7548,17 +7463,6 @@
    "deezer_id": 598573232
   },
   {
-   "id": "trk_USKRS0329404",
-   "isrc": "USKRS0329404",
-   "title": "Burnout",
-   "artists": [
-    "Bangs"
-   ],
-   "album": "Tiger Beat",
-   "duration_ms": 171466,
-   "deezer_id": 30507901
-  },
-  {
    "id": "trk_FRX202130643",
    "isrc": "FRX202130643",
    "title": "Кассир во Fred Perry",
@@ -7572,17 +7476,6 @@
    "deezer_id": 1393738582
   },
   {
-   "id": "trk_FR6V81782060",
-   "isrc": "FR6V81782060",
-   "title": "Поворот",
-   "artists": [
-    "Mashina Vremeni"
-   ],
-   "album": "Десять Лет Спустя",
-   "duration_ms": 220893,
-   "deezer_id": 68030082
-  },
-  {
    "id": "trk_RUAH62400622",
    "isrc": "RUAH62400622",
    "title": "@ilymeedy flow",
@@ -7592,18 +7485,6 @@
    "album": "@ilymeedy flow",
    "duration_ms": 132765,
    "deezer_id": 3118490911
-  },
-  {
-   "id": "trk_RUA1D2654643",
-   "isrc": "RUA1D2654643",
-   "title": "агентство насилия™",
-   "artists": [
-    "gotlibgotlibgotlib",
-    "Sabu"
-   ],
-   "album": "агентство насилия™",
-   "duration_ms": 135000,
-   "deezer_id": 3918236061
   },
   {
    "id": "trk_TCADE1717870",
@@ -7617,29 +7498,6 @@
    "deezer_id": 701896412
   },
   {
-   "id": "trk_DGA0S2457676",
-   "isrc": "DGA0S2457676",
-   "title": "Зарубежный",
-   "artists": [
-    "n01r",
-    "kugakrewceo"
-   ],
-   "album": "Зарубежный",
-   "duration_ms": 72689,
-   "deezer_id": 3129870011
-  },
-  {
-   "id": "trk_FRX762328735",
-   "isrc": "FRX762328735",
-   "title": "Nympho",
-   "artists": [
-    "AQUAKEY"
-   ],
-   "album": "g33k glam, Vol. 1",
-   "duration_ms": 145528,
-   "deezer_id": 2941342611
-  },
-  {
    "id": "trk_QT6G62553076",
    "isrc": "QT6G62553076",
    "title": "BOO",
@@ -7649,29 +7507,6 @@
    "album": "BOO",
    "duration_ms": 138668,
    "deezer_id": 3776326272
-  },
-  {
-   "id": "trk_USUYG1788573",
-   "isrc": "USUYG1788573",
-   "title": "jester",
-   "artists": [
-    "overtonight",
-    "KXLLSWXTCH"
-   ],
-   "album": "jester",
-   "duration_ms": 141349,
-   "deezer_id": 3812123012
-  },
-  {
-   "id": "trk_RUA1H1509683",
-   "isrc": "RUA1H1509683",
-   "title": "ENTER",
-   "artists": [
-    "OBLADAET"
-   ],
-   "album": "HOME RUN",
-   "duration_ms": 130611,
-   "deezer_id": 352961051
   },
   {
    "id": "trk_DGA072519688",
@@ -7697,28 +7532,6 @@
    "deezer_id": 4254862551
   },
   {
-   "id": "trk_RUA599800018",
-   "isrc": "RUA599800018",
-   "title": "Любочка",
-   "artists": [
-    "Masha i Medvedi"
-   ],
-   "album": "Солнцеклеш",
-   "duration_ms": 261546,
-   "deezer_id": 141353251
-  },
-  {
-   "id": "trk_FR96X2303520",
-   "isrc": "FR96X2303520",
-   "title": "Кто за?",
-   "artists": [
-    "Metox"
-   ],
-   "album": "Полдень трудного дня",
-   "duration_ms": 158823,
-   "deezer_id": 2178030537
-  },
-  {
    "id": "trk_RUA1D2013310",
    "isrc": "RUA1D2013310",
    "title": "Закон",
@@ -7731,17 +7544,6 @@
    "deezer_id": 930337292
   },
   {
-   "id": "trk_USLD91770442",
-   "isrc": "USLD91770442",
-   "title": "When I see u",
-   "artists": [
-    "Heymylan"
-   ],
-   "album": "Psychopath the Mylancore",
-   "duration_ms": 108913,
-   "deezer_id": 4279727952
-  },
-  {
    "id": "trk_FRX872375717",
    "isrc": "FRX872375717",
    "title": "ON DA MAP",
@@ -7751,50 +7553,6 @@
    "album": "SKYWALKER",
    "duration_ms": 120944,
    "deezer_id": 2330048485
-  },
-  {
-   "id": "trk_USRH10901856",
-   "isrc": "USRH10901856",
-   "title": "Wargasm",
-   "artists": [
-    "L7"
-   ],
-   "album": "Bricks Are Heavy",
-   "duration_ms": 162440,
-   "deezer_id": 5195704
-  },
-  {
-   "id": "trk_FRX202188332",
-   "isrc": "FRX202188332",
-   "title": "Вверх",
-   "artists": [
-    "Showbiz School"
-   ],
-   "album": "Chronic Affect",
-   "duration_ms": 157620,
-   "deezer_id": 1415910332
-  },
-  {
-   "id": "trk_RUB421308830",
-   "isrc": "RUB421308830",
-   "title": "Выбирать чудо",
-   "artists": [
-    "NYUSHA"
-   ],
-   "album": "Выбирать чудо",
-   "duration_ms": 266400,
-   "deezer_id": 122174542
-  },
-  {
-   "id": "trk_FRX202188335",
-   "isrc": "FRX202188335",
-   "title": "Все Сам",
-   "artists": [
-    "Showbiz School"
-   ],
-   "album": "Chronic Affect",
-   "duration_ms": 168648,
-   "deezer_id": 1415910362
   },
   {
    "id": "trk_FRX202559549",
@@ -7843,28 +7601,6 @@
    "deezer_id": 2706928472
   },
   {
-   "id": "trk_TCADT1841023",
-   "isrc": "TCADT1841023",
-   "title": "Princess Bubblegum",
-   "artists": [
-    "ilyTOMMY"
-   ],
-   "album": "Princess Bubblegum",
-   "duration_ms": 95708,
-   "deezer_id": 3689674202
-  },
-  {
-   "id": "trk_RUB422303301",
-   "isrc": "RUB422303301",
-   "title": "Не спят",
-   "artists": [
-    "xxxmanera"
-   ],
-   "album": "Не спят",
-   "duration_ms": 142173,
-   "deezer_id": 2537079771
-  },
-  {
    "id": "trk_GXBDS2555021",
    "isrc": "GXBDS2555021",
    "title": "On the Flo - Mixxx",
@@ -7889,17 +7625,6 @@
    "deezer_id": 4282696162
   },
   {
-   "id": "trk_DGA0L2322719",
-   "isrc": "DGA0L2322719",
-   "title": "GP$",
-   "artists": [
-    "OBLADAET"
-   ],
-   "album": "PLAYERS CLUB 2",
-   "duration_ms": 134912,
-   "deezer_id": 2536502991
-  },
-  {
    "id": "trk_TCAJZ2535058",
    "isrc": "TCAJZ2535058",
    "title": "Fr Man",
@@ -7912,18 +7637,6 @@
    "deezer_id": 3522225021
   },
   {
-   "id": "trk_QZFYY2341110",
-   "isrc": "QZFYY2341110",
-   "title": "girls pay for my dick",
-   "artists": [
-    "phreshboyswag",
-    "tenkay"
-   ],
-   "album": "girls pay for my dick",
-   "duration_ms": 143647,
-   "deezer_id": 3509871721
-  },
-  {
    "id": "trk_TCJPG1859665",
    "isrc": "TCJPG1859665",
    "title": "Sayonara Cross Teck",
@@ -7933,39 +7646,6 @@
    "album": "Therapy",
    "duration_ms": 160434,
    "deezer_id": 463405062
-  },
-  {
-   "id": "trk_RUA1D1711141",
-   "isrc": "RUA1D1711141",
-   "title": "Клубника",
-   "artists": [
-    "Kuznetsky Squad"
-   ],
-   "album": "Кузнецкий Тейп",
-   "duration_ms": 296356,
-   "deezer_id": 4164973712
-  },
-  {
-   "id": "trk_FRX282552761",
-   "isrc": "FRX282552761",
-   "title": "я молодой вампир vamp",
-   "artists": [
-    "урал гайсин"
-   ],
-   "album": "саундклауд пак",
-   "duration_ms": 83687,
-   "deezer_id": 3378365081
-  },
-  {
-   "id": "trk_CA5KR2512811",
-   "isrc": "CA5KR2512811",
-   "title": "Ice Spice Hannah Montana",
-   "artists": [
-    "tokold"
-   ],
-   "album": "Kold Mixtape",
-   "duration_ms": 122419,
-   "deezer_id": 3202521751
   },
   {
    "id": "trk_QZWFT2447404",
@@ -7991,28 +7671,6 @@
    "deezer_id": 2925287001
   },
   {
-   "id": "trk_QZFYZ2209933",
-   "isrc": "QZFYZ2209933",
-   "title": "TRAP",
-   "artists": [
-    "†w!n"
-   ],
-   "album": "TRAP",
-   "duration_ms": 81778,
-   "deezer_id": 1617255542
-  },
-  {
-   "id": "trk_RUACR2402114",
-   "isrc": "RUACR2402114",
-   "title": "da pox epta mne",
-   "artists": [
-    "SEXNACID"
-   ],
-   "album": "da pox epta mne",
-   "duration_ms": 142879,
-   "deezer_id": 3327586691
-  },
-  {
    "id": "trk_QZK6L2536216",
    "isrc": "QZK6L2536216",
    "title": "ce mai faci mix",
@@ -8027,17 +7685,6 @@
    "deezer_id": 3294333221
   },
   {
-   "id": "trk_USLD91770438",
-   "isrc": "USLD91770438",
-   "title": "Billy and Mandy",
-   "artists": [
-    "Heymylan"
-   ],
-   "album": "Psychopath the Mylancore",
-   "duration_ms": 65642,
-   "deezer_id": 4279727912
-  },
-  {
    "id": "trk_FR59R2312229",
    "isrc": "FR59R2312229",
    "title": "LIPSTICK",
@@ -8048,17 +7695,6 @@
    "album": "HEAVY METAL",
    "duration_ms": 118400,
    "deezer_id": 3935415651
-  },
-  {
-   "id": "trk_USLD91766358",
-   "isrc": "USLD91766358",
-   "title": "Freexxx",
-   "artists": [
-    "Heymylan"
-   ],
-   "album": "Freexxx",
-   "duration_ms": 64640,
-   "deezer_id": 4282505592
   },
   {
    "id": "trk_QZLBC2405487",
@@ -8093,17 +7729,6 @@
    "album": "Leftovers SS18",
    "duration_ms": 245557,
    "deezer_id": 4164700492
-  },
-  {
-   "id": "trk_FRX282463193",
-   "isrc": "FRX282463193",
-   "title": "Лишь бы ...",
-   "artists": [
-    "Metox"
-   ],
-   "album": "Полночь трудного дня",
-   "duration_ms": 168000,
-   "deezer_id": 2745827271
   },
   {
    "id": "trk_TCADE1717972",
@@ -8150,17 +7775,6 @@
    "deezer_id": 4164700472
   },
   {
-   "id": "trk_QZFZ62317789",
-   "isrc": "QZFZ62317789",
-   "title": "#Fuckgreed",
-   "artists": [
-    "PINKBLXXD"
-   ],
-   "album": "#Fuckgreed",
-   "duration_ms": 120903,
-   "deezer_id": 4336666612
-  },
-  {
    "id": "trk_QZMEN2505109",
    "isrc": "QZMEN2505109",
    "title": "lalala",
@@ -8174,28 +7788,6 @@
    "deezer_id": 3320848681
   },
   {
-   "id": "trk_FR10S1942543",
-   "isrc": "FR10S1942543",
-   "title": "ЮМОРИСТ - Original Motion Picture Soundtrack",
-   "artists": [
-    "FACE"
-   ],
-   "album": "ЮМОРИСТ (Original Motion Picture Soundtrack)",
-   "duration_ms": 143376,
-   "deezer_id": 629246102
-  },
-  {
-   "id": "trk_FR96X1790724",
-   "isrc": "FR96X1790724",
-   "title": "Бургер",
-   "artists": [
-    "FACE"
-   ],
-   "album": "Бургер",
-   "duration_ms": 140251,
-   "deezer_id": 406042742
-  },
-  {
    "id": "trk_QZK6L2566734",
    "isrc": "QZK6L2566734",
    "title": "Born 2 Lose",
@@ -8207,17 +7799,6 @@
    "deezer_id": 4390335941
   },
   {
-   "id": "trk_USLD91773651",
-   "isrc": "USLD91773651",
-   "title": "Motion XXX",
-   "artists": [
-    "VampViolence"
-   ],
-   "album": "Motion XXX",
-   "duration_ms": 74423,
-   "deezer_id": 4281459502
-  },
-  {
    "id": "trk_QZPEW2592147",
    "isrc": "QZPEW2592147",
    "title": "JUNGLE / На моем запястье Dolce",
@@ -8227,28 +7808,6 @@
    "album": "JUNGLE / На моем запястье Dolce",
    "duration_ms": 105256,
    "deezer_id": 3854624661
-  },
-  {
-   "id": "trk_USLD91772400",
-   "isrc": "USLD91772400",
-   "title": "Freexxx 2",
-   "artists": [
-    "Heymylan"
-   ],
-   "album": "Freexxx 2",
-   "duration_ms": 54097,
-   "deezer_id": 4282504912
-  },
-  {
-   "id": "trk_FR96X1807006",
-   "isrc": "FR96X1807006",
-   "title": "Гоп со смыком",
-   "artists": [
-    "Чёрная экономика"
-   ],
-   "album": "Шляпа",
-   "duration_ms": 230008,
-   "deezer_id": 552661812
   },
   {
    "id": "trk_PLC062513260",
@@ -8275,28 +7834,6 @@
    "deezer_id": 486333282
   },
   {
-   "id": "trk_RUA1D1811576",
-   "isrc": "RUA1D1811576",
-   "title": "KREEPIN",
-   "artists": [
-    "Murda Killa"
-   ],
-   "album": "KREEPIN",
-   "duration_ms": 176151,
-   "deezer_id": 1905598227
-  },
-  {
-   "id": "trk_QZTPX2139418",
-   "isrc": "QZTPX2139418",
-   "title": "Жгучий перчик",
-   "artists": [
-    "Ленина Пакет"
-   ],
-   "album": "Pre-Tape (2016)",
-   "duration_ms": 207274,
-   "deezer_id": 1582085252
-  },
-  {
    "id": "trk_RUA1D1713366",
    "isrc": "RUA1D1713366",
    "title": "Брэнди",
@@ -8321,32 +7858,6 @@
    "album": "Кипятильник",
    "duration_ms": 200067,
    "deezer_id": 1720461897
-  },
-  {
-   "id": "trk_FR59R2231402",
-   "isrc": "FR59R2231402",
-   "title": "Криптоминетчица",
-   "artists": [
-    "Metox",
-    "Pasha Technique"
-   ],
-   "album": "Кипятильник",
-   "duration_ms": 147265,
-   "deezer_id": 1720461827
-  },
-  {
-   "id": "trk_FR2X42545169",
-   "isrc": "FR2X42545169",
-   "title": "По сеточке",
-   "artists": [
-    "Ежемесячные",
-    "маломира",
-    "Мутант Ъхвлам",
-    "curomushka"
-   ],
-   "album": "Короли Абстракта VI - Мультивселенная ЕЖЕ",
-   "duration_ms": 562533,
-   "deezer_id": 3230194981
   },
   {
    "id": "trk_FR2X42578215",
@@ -8404,17 +7915,6 @@
    "album": "Heymylan Beat",
    "duration_ms": 94864,
    "deezer_id": 4282509132
-  },
-  {
-   "id": "trk_RUB422500108",
-   "isrc": "RUB422500108",
-   "title": "tourist (prod. by htpf)",
-   "artists": [
-    "xxxmanera"
-   ],
-   "album": "HUNNID: GATEKEEPING",
-   "duration_ms": 132000,
-   "deezer_id": 3210522281
   },
   {
    "id": "trk_QZFYX2409681",
@@ -8484,19 +7984,6 @@
    "deezer_id": 1741863367
   },
   {
-   "id": "trk_RUAGW2401309",
-   "isrc": "RUAGW2401309",
-   "title": "no dunks",
-   "artists": [
-    "fleurnothappy",
-    "euro91",
-    "kugakrewceo"
-   ],
-   "album": "HYDRA",
-   "duration_ms": 139636,
-   "deezer_id": 4209307112
-  },
-  {
    "id": "trk_RUAGT2373457",
    "isrc": "RUAGT2373457",
    "title": "Розовей",
@@ -8546,29 +8033,6 @@
    "deezer_id": 3128169671
   },
   {
-   "id": "trk_QZTB22420084",
-   "isrc": "QZTB22420084",
-   "title": "Limerence - Jerk Remix",
-   "artists": [
-    "Known Hated"
-   ],
-   "album": "Limerence (Jerk Remix)",
-   "duration_ms": 101720,
-   "deezer_id": 3251638921
-  },
-  {
-   "id": "trk_QZHN62213314",
-   "isrc": "QZHN62213314",
-   "title": "proxy",
-   "artists": [
-    "occult.14",
-    "lyvlith"
-   ],
-   "album": "proxy",
-   "duration_ms": 74090,
-   "deezer_id": 1727462957
-  },
-  {
    "id": "trk_QZFYX2322104",
    "isrc": "QZFYX2322104",
    "title": "hit list",
@@ -8591,17 +8055,6 @@
    "deezer_id": 1639682242
   },
   {
-   "id": "trk_QZNWZ2355254",
-   "isrc": "QZNWZ2355254",
-   "title": "CROWD PLEASER",
-   "artists": [
-    "MEMPHISDAYTONA"
-   ],
-   "album": "CROWD PLEASER",
-   "duration_ms": 125189,
-   "deezer_id": 2398167755
-  },
-  {
    "id": "trk_QZTAY2327513",
    "isrc": "QZTAY2327513",
    "title": "laced blunt",
@@ -8612,17 +8065,6 @@
    "album": "laced blunt",
    "duration_ms": 92600,
    "deezer_id": 2452619955
-  },
-  {
-   "id": "trk_USA2P2462530",
-   "isrc": "USA2P2462530",
-   "title": "tearsss",
-   "artists": [
-    "sniper2004"
-   ],
-   "album": "2000fourrr",
-   "duration_ms": 89227,
-   "deezer_id": 3016776151
   },
   {
    "id": "trk_RUAGY2400080",
@@ -8645,19 +8087,6 @@
    "album": "ТЫ НЕ ВЫКУПАЕШЬ",
    "duration_ms": 119043,
    "deezer_id": 654187992
-  },
-  {
-   "id": "trk_RUACR2200578",
-   "isrc": "RUACR2200578",
-   "title": "Я БУДУ",
-   "artists": [
-    "LIL KRYSTALLL",
-    "Loya",
-    "5sta Family"
-   ],
-   "album": "KRISTINA",
-   "duration_ms": 109137,
-   "deezer_id": 3032335051
   },
   {
    "id": "trk_QZHN42448768",
@@ -8695,17 +8124,6 @@
    "deezer_id": 2995462881
   },
   {
-   "id": "trk_RUA1D2111987",
-   "isrc": "RUA1D2111987",
-   "title": "1+1",
-   "artists": [
-    "xxxmanera"
-   ],
-   "album": "Поведения",
-   "duration_ms": 99950,
-   "deezer_id": 1989220737
-  },
-  {
    "id": "trk_RUAGT2429141",
    "isrc": "RUAGT2429141",
    "title": "upset",
@@ -8739,39 +8157,6 @@
    "deezer_id": 2913713191
   },
   {
-   "id": "trk_RUA012000393",
-   "isrc": "RUA012000393",
-   "title": "Fuck Fake Shit",
-   "artists": [
-    "LIL MORTY"
-   ],
-   "album": "Fuck Fake Shit",
-   "duration_ms": 126658,
-   "deezer_id": 996716712
-  },
-  {
-   "id": "trk_USHM91619241",
-   "isrc": "USHM91619241",
-   "title": "Всё решено",
-   "artists": [
-    "Valentin Strykalo"
-   ],
-   "album": "Смирись и расслабься",
-   "duration_ms": 191400,
-   "deezer_id": 137639207
-  },
-  {
-   "id": "trk_FR6V81533854",
-   "isrc": "FR6V81533854",
-   "title": "Фраер",
-   "artists": [
-    "Mikhail Krug"
-   ],
-   "album": "Жиганские песни",
-   "duration_ms": 178266,
-   "deezer_id": 349671641
-  },
-  {
    "id": "trk_QZMZ92035253",
    "isrc": "QZMZ92035253",
    "title": "Конфетка",
@@ -8781,63 +8166,6 @@
    "album": "Golden Age",
    "duration_ms": 125953,
    "deezer_id": 2796947302
-  },
-  {
-   "id": "trk_RUA1D2111982",
-   "isrc": "RUA1D2111982",
-   "title": "Live Fast move fast",
-   "artists": [
-    "xxxmanera"
-   ],
-   "album": "Поведения",
-   "duration_ms": 111919,
-   "deezer_id": 1989220687
-  },
-  {
-   "id": "trk_RUB422401174",
-   "isrc": "RUB422401174",
-   "title": "flying outta luvv",
-   "artists": [
-    "xxxmanera"
-   ],
-   "album": "flying outta luvv",
-   "duration_ms": 135451,
-   "deezer_id": 2766886181
-  },
-  {
-   "id": "trk_FRX452200833",
-   "isrc": "FRX452200833",
-   "title": "Dead Idol",
-   "artists": [
-    "xxxmanera"
-   ],
-   "album": "Man of Era",
-   "duration_ms": 64643,
-   "deezer_id": 1844683497
-  },
-  {
-   "id": "trk_RUA1D2382974",
-   "isrc": "RUA1D2382974",
-   "title": "Каждый из Дизайнеров",
-   "artists": [
-    "Pepel Nahudi",
-    "xxxmanera"
-   ],
-   "album": "Каждый из Дизайнеров",
-   "duration_ms": 136000,
-   "deezer_id": 2395747865
-  },
-  {
-   "id": "trk_FRX452042252",
-   "isrc": "FRX452042252",
-   "title": "Билет в один конец",
-   "artists": [
-    "Гуляй Рванина",
-    "Antoha MC"
-   ],
-   "album": "Дар речи",
-   "duration_ms": 151428,
-   "deezer_id": 910992962
   },
   {
    "id": "trk_FR2X42153310",
@@ -8855,17 +8183,6 @@
    "deezer_id": 1287017932
   },
   {
-   "id": "trk_DGA0L2322722",
-   "isrc": "DGA0L2322722",
-   "title": "Большой Брат",
-   "artists": [
-    "OBLADAET"
-   ],
-   "album": "PLAYERS CLUB 2",
-   "duration_ms": 136618,
-   "deezer_id": 2536503041
-  },
-  {
    "id": "trk_FR6V82120065",
    "isrc": "FR6V82120065",
    "title": "ХОЧЕШЬ?",
@@ -8877,28 +8194,6 @@
    "deezer_id": 1520555492
   },
   {
-   "id": "trk_FR6V82120618",
-   "isrc": "FR6V82120618",
-   "title": "∞",
-   "artists": [
-    "Zemfira"
-   ],
-   "album": "четырнадцать недель тишины",
-   "duration_ms": 304093,
-   "deezer_id": 1520440252
-  },
-  {
-   "id": "trk_FR6V82120155",
-   "isrc": "FR6V82120155",
-   "title": "П.М.М.Л.",
-   "artists": [
-    "Zemfira"
-   ],
-   "album": "ПРОСТИ МЕНЯ МОЯ ЛЮБОВЬ",
-   "duration_ms": 217173,
-   "deezer_id": 1520555552
-  },
-  {
    "id": "trk_RUB422300519",
    "isrc": "RUB422300519",
    "title": "Скажи мне кто ты",
@@ -8908,28 +8203,6 @@
    "album": "Скажи мне кто ты",
    "duration_ms": 132431,
    "deezer_id": 2184982007
-  },
-  {
-   "id": "trk_USHM91619205",
-   "isrc": "USHM91619205",
-   "title": "Все мои друзья",
-   "artists": [
-    "Valentin Strykalo"
-   ],
-   "album": "Часть чего-то большего",
-   "duration_ms": 160040,
-   "deezer_id": 137639023
-  },
-  {
-   "id": "trk_FRX452200835",
-   "isrc": "FRX452200835",
-   "title": "Donor",
-   "artists": [
-    "xxxmanera"
-   ],
-   "album": "Man of Era",
-   "duration_ms": 89907,
-   "deezer_id": 1844683517
   },
   {
    "id": "trk_FRS182169610",
@@ -8954,17 +8227,6 @@
    "deezer_id": 10190647
   },
   {
-   "id": "trk_RUA1D2272781",
-   "isrc": "RUA1D2272781",
-   "title": "Москва",
-   "artists": [
-    "марта."
-   ],
-   "album": "проблемы",
-   "duration_ms": 220235,
-   "deezer_id": 1908632087
-  },
-  {
    "id": "trk_QZS632336415",
    "isrc": "QZS632336415",
    "title": "Picture",
@@ -8974,72 +8236,6 @@
    "album": "Midnight Fanatic",
    "duration_ms": 237360,
    "deezer_id": 2431821165
-  },
-  {
-   "id": "trk_FR96X2286670",
-   "isrc": "FR96X2286670",
-   "title": "MUTANT",
-   "artists": [
-    "OBLADAET"
-   ],
-   "album": "PLAYERS CLUB 2",
-   "duration_ms": 172272,
-   "deezer_id": 1766768597
-  },
-  {
-   "id": "trk_FRS182168868",
-   "isrc": "FRS182168868",
-   "title": "Как не бояться",
-   "artists": [
-    "Sexhater"
-   ],
-   "album": "Дома будет лучше",
-   "duration_ms": 163510,
-   "deezer_id": 1607635222
-  },
-  {
-   "id": "trk_USHM81647756",
-   "isrc": "USHM81647756",
-   "title": "О брат",
-   "artists": [
-    "Valentin Strykalo"
-   ],
-   "album": "Развлечение",
-   "duration_ms": 294090,
-   "deezer_id": 134451504
-  },
-  {
-   "id": "trk_USHM81647760",
-   "isrc": "USHM81647760",
-   "title": "Тени",
-   "artists": [
-    "Valentin Strykalo"
-   ],
-   "album": "Развлечение",
-   "duration_ms": 344060,
-   "deezer_id": 134451512
-  },
-  {
-   "id": "trk_USHM81647757",
-   "isrc": "USHM81647757",
-   "title": "92",
-   "artists": [
-    "Valentin Strykalo"
-   ],
-   "album": "Развлечение",
-   "duration_ms": 229870,
-   "deezer_id": 134451506
-  },
-  {
-   "id": "trk_USHM91619245",
-   "isrc": "USHM91619245",
-   "title": "Наше лето",
-   "artists": [
-    "Valentin Strykalo"
-   ],
-   "album": "Смирись и расслабься",
-   "duration_ms": 208133,
-   "deezer_id": 137639215
   },
   {
    "id": "trk_AEA0Q2304485",
@@ -9880,16 +9076,16 @@
   "OBLADAET": {
    "tracks": 56,
    "lossless": 0,
-   "lossy": 51,
+   "lossy": 55,
    "needs_account": 0,
-   "unresolved": 5
+   "unresolved": 1
   },
   "AQUAKEY": {
    "tracks": 54,
    "lossless": 0,
-   "lossy": 53,
+   "lossy": 54,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Овсянкин": {
    "tracks": 44,
@@ -9929,30 +9125,30 @@
   "WHITENER": {
    "tracks": 32,
    "lossless": 0,
-   "lossy": 29,
+   "lossy": 32,
    "needs_account": 0,
-   "unresolved": 3
+   "unresolved": 0
   },
   "Valentin Strykalo": {
    "tracks": 31,
    "lossless": 0,
-   "lossy": 25,
+   "lossy": 31,
    "needs_account": 0,
-   "unresolved": 6
+   "unresolved": 0
   },
   "VampViolence": {
    "tracks": 31,
    "lossless": 0,
-   "lossy": 28,
+   "lossy": 29,
    "needs_account": 0,
-   "unresolved": 3
+   "unresolved": 2
   },
   "FACE": {
    "tracks": 30,
    "lossless": 0,
-   "lossy": 28,
+   "lossy": 30,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "ROCKET": {
    "tracks": 29,
@@ -9964,9 +9160,9 @@
   "Heymylan": {
    "tracks": 27,
    "lossless": 0,
-   "lossy": 21,
+   "lossy": 25,
    "needs_account": 0,
-   "unresolved": 6
+   "unresolved": 2
   },
   "Платина": {
    "tracks": 27,
@@ -9978,9 +9174,9 @@
   "n01r": {
    "tracks": 24,
    "lossless": 0,
-   "lossy": 21,
+   "lossy": 22,
    "needs_account": 0,
-   "unresolved": 3
+   "unresolved": 2
   },
   "УННВ": {
    "tracks": 24,
@@ -9999,30 +9195,30 @@
   "Ежемесячные": {
    "tracks": 19,
    "lossless": 0,
-   "lossy": 16,
+   "lossy": 18,
    "needs_account": 0,
-   "unresolved": 3
+   "unresolved": 1
   },
   "fleurnothappy": {
-   "tracks": 16,
-   "lossless": 0,
-   "lossy": 14,
-   "needs_account": 0,
-   "unresolved": 2
-  },
-  "LIL KRYSTALLL": {
    "tracks": 16,
    "lossless": 0,
    "lossy": 15,
    "needs_account": 0,
    "unresolved": 1
   },
+  "LIL KRYSTALLL": {
+   "tracks": 16,
+   "lossless": 0,
+   "lossy": 16,
+   "needs_account": 0,
+   "unresolved": 0
+  },
   "Metox": {
    "tracks": 16,
    "lossless": 0,
-   "lossy": 11,
+   "lossy": 14,
    "needs_account": 0,
-   "unresolved": 5
+   "unresolved": 2
   },
   "Pixies": {
    "tracks": 16,
@@ -10146,9 +9342,9 @@
   "xxxmanera": {
    "tracks": 9,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 8,
    "needs_account": 0,
-   "unresolved": 8
+   "unresolved": 1
   },
   "2hollis": {
    "tracks": 8,
@@ -10195,9 +9391,9 @@
   "Чёрная экономика": {
    "tracks": 8,
    "lossless": 0,
-   "lossy": 7,
+   "lossy": 8,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "BBY GOYARD": {
    "tracks": 7,
@@ -10216,9 +9412,9 @@
   "Kuznetsky Squad": {
    "tracks": 7,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 6
+   "unresolved": 5
   },
   "my bloody valentine": {
    "tracks": 7,
@@ -10244,9 +9440,9 @@
   "sniper2004": {
    "tracks": 7,
    "lossless": 0,
-   "lossy": 6,
+   "lossy": 7,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "The Amps": {
    "tracks": 7,
@@ -10272,9 +9468,9 @@
   "страх одиночества": {
    "tracks": 7,
    "lossless": 0,
-   "lossy": 6,
+   "lossy": 7,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "bezdxrnost": {
    "tracks": 6,
@@ -10328,9 +9524,9 @@
   "Zemfira": {
    "tracks": 6,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 5,
    "needs_account": 0,
-   "unresolved": 3
+   "unresolved": 1
   },
   "*67": {
    "tracks": 5,
@@ -10384,9 +9580,9 @@
   "LIL MORTY": {
    "tracks": 5,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 4,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 1
   },
   "Nettspend": {
    "tracks": 5,
@@ -10475,9 +9671,9 @@
   "tokold": {
    "tracks": 4,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 4,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "UMA2RMAN": {
    "tracks": 4,
@@ -10524,9 +9720,9 @@
   "Гуляй Рванина": {
    "tracks": 4,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 4,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "ночные грузчики": {
    "tracks": 4,
@@ -10671,9 +9867,9 @@
   "phreshboyswag": {
    "tracks": 3,
    "lossless": 0,
-   "lossy": 2,
+   "lossy": 3,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "sqwiij": {
    "tracks": 3,
@@ -10741,9 +9937,9 @@
   "†w!n": {
    "tracks": 3,
    "lossless": 0,
-   "lossy": 2,
+   "lossy": 3,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "4jay": {
    "tracks": 2,
@@ -10881,9 +10077,9 @@
   "gotlibgotlibgotlib": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Helium": {
    "tracks": 2,
@@ -10986,9 +10182,9 @@
   "Mashina Vremeni": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "maxon": {
    "tracks": 2,
@@ -11000,9 +10196,9 @@
   "Mikhail Krug": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Miraidempa": {
    "tracks": 2,
@@ -11020,17 +10216,17 @@
   },
   "NYUSHA": {
    "tracks": 2,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "occult.14": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Pavement": {
    "tracks": 2,
@@ -11042,9 +10238,9 @@
   "PINKBLXXD": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "platov": {
    "tracks": 2,
@@ -11084,9 +10280,9 @@
   "Sexhater": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 1
   },
   "ShitKid": {
    "tracks": 2,
@@ -11098,9 +10294,9 @@
   "Showbiz School": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "Slovetskii": {
    "tracks": 2,
@@ -11238,9 +10434,9 @@
   "марта.": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Птицу ЕМЪ": {
    "tracks": 2,
@@ -11483,9 +10679,9 @@
   "Bangs": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "BATO": {
    "tracks": 1,
@@ -11854,9 +11050,9 @@
   "ilyTOMMY": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Internet Money": {
    "tracks": 1,
@@ -11973,9 +11169,9 @@
   "Known Hated": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "KodokunaHoroshi": {
    "tracks": 1,
@@ -12007,10 +11203,10 @@
   },
   "L7": {
    "tracks": 1,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 0,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Laker": {
    "tracks": 1,
@@ -12098,10 +11294,10 @@
   },
   "Masha i Medvedi": {
    "tracks": 1,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 0,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "MCR-T": {
    "tracks": 1,
@@ -12113,9 +11309,9 @@
   "MEMPHISDAYTONA": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "MF DOOM": {
    "tracks": 1,
@@ -12197,9 +11393,9 @@
   "Murda Killa": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "neevah": {
    "tracks": 1,
@@ -12211,9 +11407,9 @@
   "noimpurity": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Nyrkkitappelu": {
    "tracks": 1,
@@ -12253,9 +11449,9 @@
   "overtonight": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Panchiko": {
    "tracks": 1,
@@ -12281,9 +11477,9 @@
   "Pepel Nahudi": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "PHARAOH": {
    "tracks": 1,
@@ -12421,9 +11617,9 @@
   "SEXNACID": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Sexyy Red": {
    "tracks": 1,
@@ -12533,9 +11729,9 @@
   "Tessa Violet": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "tewiq": {
    "tracks": 1,
@@ -12932,9 +12128,9 @@
   "Ленина Пакет": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "МC Кальмар": {
    "tracks": 1,
@@ -13030,9 +12226,9 @@
   "урал гайсин": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Цинк Уродов": {
    "tracks": 1,
@@ -13088,16 +12284,16 @@
   "OBLADAET — PLAYERS CLUB 2": {
    "tracks": 15,
    "lossless": 0,
-   "lossy": 12,
+   "lossy": 15,
    "needs_account": 0,
-   "unresolved": 3
+   "unresolved": 0
   },
   "Valentin Strykalo — Смирись и расслабься": {
    "tracks": 14,
    "lossless": 0,
-   "lossy": 12,
+   "lossy": 14,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "Big Baby Tape — Dragonborn": {
    "tracks": 13,
@@ -13116,9 +12312,9 @@
   "Valentin Strykalo — Часть чего-то большего": {
    "tracks": 11,
    "lossless": 0,
-   "lossy": 10,
+   "lossy": 11,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "AQUAKEY — ROUND DANCE OF DEATH": {
    "tracks": 10,
@@ -13193,9 +12389,9 @@
   "AQUAKEY — g33k glam, Vol. 1": {
    "tracks": 7,
    "lossless": 0,
-   "lossy": 6,
+   "lossy": 7,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Big Baby Tape — Hoodrich Tales": {
    "tracks": 7,
@@ -13298,9 +12494,9 @@
   "Valentin Strykalo — Развлечение": {
    "tracks": 6,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 6,
    "needs_account": 0,
-   "unresolved": 3
+   "unresolved": 0
   },
   "kugakrewceo — 60": {
    "tracks": 6,
@@ -13312,9 +12508,9 @@
   "Ежемесячные — Короли Абстракта VI - Мультивселенная ЕЖЕ": {
    "tracks": 6,
    "lossless": 0,
-   "lossy": 4,
+   "lossy": 6,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "Жёлтая ветка — Генномодифицированные овощи": {
    "tracks": 6,
@@ -13368,9 +12564,9 @@
   "Heymylan — Psychopath the Mylancore": {
    "tracks": 5,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 5,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "Kunteynir — Побочки": {
    "tracks": 5,
@@ -13410,9 +12606,9 @@
   "WHITENER — mallratz mixtape": {
    "tracks": 5,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 5,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "WHITENER — money fetish": {
    "tracks": 5,
@@ -13578,9 +12774,9 @@
   "Metox — Полдень трудного дня": {
    "tracks": 4,
    "lossless": 0,
-   "lossy": 3,
+   "lossy": 4,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Pixies — Surfer Rosa (2007 Remaster)": {
    "tracks": 4,
@@ -13718,16 +12914,16 @@
   "Kuznetsky Squad — Кузнецкий Тейп": {
    "tracks": 3,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 1
   },
   "LIL KRYSTALLL — KRISTINA": {
    "tracks": 3,
    "lossless": 0,
-   "lossy": 2,
+   "lossy": 3,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "OsamaSon — psykotic": {
    "tracks": 3,
@@ -13816,9 +13012,9 @@
   "Zemfira — ПРОСТИ МЕНЯ МОЯ ЛЮБОВЬ": {
    "tracks": 3,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 1
   },
   "Zinc Freaks, ChipaChip — ЧЕПУХА": {
    "tracks": 3,
@@ -13844,9 +13040,9 @@
   "Гуляй Рванина — Дар речи": {
    "tracks": 3,
    "lossless": 0,
-   "lossy": 2,
+   "lossy": 3,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Ежемесячные — Возьми на релиз": {
    "tracks": 3,
@@ -13893,9 +13089,9 @@
   "Чёрная экономика — Шляпа": {
    "tracks": 3,
    "lossless": 0,
-   "lossy": 2,
+   "lossy": 3,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "кинопамять — Киноплёнка длиною в жизнь": {
    "tracks": 3,
@@ -14117,30 +13313,30 @@
   "Metox — Кипятильник": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 1
   },
   "Metox — Полночь трудного дня": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Mikhail Krug — Жиганские песни": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "NYUSHA — Выбирать чудо": {
    "tracks": 2,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Nettspend — BAD ASS F*CKING KID": {
    "tracks": 2,
@@ -14292,9 +13488,9 @@
   "Showbiz School — Chronic Affect": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "Slava KPSS — ОТТЕНКИ БАРДА 2": {
    "tracks": 2,
@@ -14411,9 +13607,9 @@
   "fleurnothappy — HYDRA": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 1
   },
   "n01r — n01r core": {
    "tracks": 2,
@@ -14439,16 +13635,16 @@
   "xxxmanera — Man of Era": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "xxxmanera — Поведения": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 2
+   "unresolved": 0
   },
   "Ежемесячные — КОРОЛИ АБСТРАКТА 4: БРИСТОЛЬСКИЕ ШАМАНЫ": {
    "tracks": 2,
@@ -14593,9 +13789,9 @@
   "марта. — проблемы": {
    "tracks": 2,
    "lossless": 0,
-   "lossy": 1,
+   "lossy": 2,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "пояна — цветение": {
    "tracks": 2,
@@ -15146,9 +14342,9 @@
   "Bangs — Tiger Beat": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Big Baby Tape — ERRDAY": {
    "tracks": 1,
@@ -15573,9 +14769,9 @@
   "FACE — Бургер": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "FACE — Жизнь удалась": {
    "tracks": 1,
@@ -15622,9 +14818,9 @@
   "FACE — ЮМОРИСТ (Original Motion Picture Soundtrack)": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "FOLKPRO — Поправил патч под драм": {
    "tracks": 1,
@@ -15902,16 +15098,16 @@
   "Heymylan — Freexxx": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Heymylan — Freexxx 2": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Heymylan — High in Studio": {
    "tracks": 1,
@@ -16210,9 +15406,9 @@
   "Known Hated — Limerence (Jerk Remix)": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Kodiene! — 0617 (Sped up)": {
    "tracks": 1,
@@ -16328,10 +15524,10 @@
   },
   "L7 — Bricks Are Heavy": {
    "tracks": 1,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 0,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "LAZER DIM 700 — Greg Heffley": {
    "tracks": 1,
@@ -16427,9 +15623,9 @@
   "LIL MORTY — Fuck Fake Shit": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "LIL MORTY — LIL MORTY 2": {
    "tracks": 1,
@@ -16616,9 +15812,9 @@
   "MEMPHISDAYTONA — CROWD PLEASER": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "MF DOOM — MM..FOOD": {
    "tracks": 1,
@@ -16657,17 +15853,17 @@
   },
   "Masha i Medvedi — Солнцеклеш": {
    "tracks": 1,
-   "lossless": 0,
+   "lossless": 1,
    "lossy": 0,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Mashina Vremeni — Десять Лет Спустя": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Mashina Vremeni — Отрываясь": {
    "tracks": 1,
@@ -16784,9 +15980,9 @@
   "Murda Killa — KREEPIN": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Nautilus Pompilius — Крылья": {
    "tracks": 1,
@@ -16903,9 +16099,9 @@
   "OBLADAET — HOME RUN": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "OBLADAET — KENNY": {
    "tracks": 1,
@@ -17043,9 +16239,9 @@
   "PINKBLXXD — #Fuckgreed": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "PINKBLXXD — chrome": {
    "tracks": 1,
@@ -17148,9 +16344,9 @@
   "Pepel Nahudi — Каждый из Дизайнеров": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "PinkPantheress — Break It Off": {
    "tracks": 1,
@@ -17428,9 +16624,9 @@
   "SEXNACID — da pox epta mne": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Safario — Captain Morgan": {
    "tracks": 1,
@@ -17526,9 +16722,9 @@
   "Sexhater — Дома будет лучше": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "Sexhater — Индийская пиротехника": {
    "tracks": 1,
@@ -17722,9 +16918,9 @@
   "Tessa Violet — Bad Ideas": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "The Breeders — All Nerve": {
    "tracks": 1,
@@ -17932,9 +17128,9 @@
   "VampViolence — Motion XXX": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "VampViolence — No Friends": {
    "tracks": 1,
@@ -18030,9 +17226,9 @@
   "WHITENER — iPod Muzik": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "WHITENER — im ok": {
    "tracks": 1,
@@ -18247,9 +17443,9 @@
   "Zemfira — четырнадцать недель тишины": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "[Би-2] — Би-2": {
    "tracks": 1,
@@ -18723,9 +17919,9 @@
   "gotlibgotlibgotlib — агентство насилия™": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "greyrock — распять": {
    "tracks": 1,
@@ -18765,9 +17961,9 @@
   "ilyTOMMY — Princess Bubblegum": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "islurwhenitalk — </3makeitworse.mp166<3": {
    "tracks": 1,
@@ -19178,9 +18374,9 @@
   "n01r — Зарубежный": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "n01r — Котёнок": {
    "tracks": 1,
@@ -19248,16 +18444,16 @@
   "noimpurity — I Wanna Be Honest (Demos)": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "occult.14 — proxy": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "occult.14 — roleplayer": {
    "tracks": 1,
@@ -19276,9 +18472,9 @@
   "overtonight — jester": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "penguinband — Semi-Aquatic and Armed": {
    "tracks": 1,
@@ -19290,9 +18486,9 @@
   "phreshboyswag — girls pay for my dick": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "phreshboyswag — obsessed": {
    "tracks": 1,
@@ -19381,9 +18577,9 @@
   "sniper2004 — 2000fourrr": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "sniper2004 — armory": {
    "tracks": 1,
@@ -19542,9 +18738,9 @@
   "tokold — Kold Mixtape": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "tokold — Megaman - Mixxx": {
    "tracks": 1,
@@ -19647,9 +18843,9 @@
   "xxxmanera — HUNNID: GATEKEEPING": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "xxxmanera — Never Broke Again": {
    "tracks": 1,
@@ -19661,16 +18857,16 @@
   "xxxmanera — flying outta luvv": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "xxxmanera — Не спят": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "xxxmanera — Скажи мне кто ты": {
    "tracks": 1,
@@ -19934,9 +19130,9 @@
   "Ленина Пакет — Pre-Tape (2016)": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "МC Кальмар — Пристёгнут": {
    "tracks": 1,
@@ -20711,9 +19907,9 @@
   "страх одиночества — схожу с ума": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "страх одиночества — это так весело мечтать": {
    "tracks": 1,
@@ -20739,9 +19935,9 @@
   "урал гайсин — саундклауд пак": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "чичако — Люди завидуют птицам": {
    "tracks": 1,
@@ -20795,9 +19991,9 @@
   "†w!n — TRAP": {
    "tracks": 1,
    "lossless": 0,
-   "lossy": 0,
+   "lossy": 1,
    "needs_account": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "†w!n — WHATITMEAN!?": {
    "tracks": 1,
@@ -20809,23 +20005,11 @@
  },
  "top_uncovered_artists": [
   {
-   "artist": "Sexhater",
-   "tracks": 2
-  },
-  {
-   "artist": "Showbiz School",
-   "tracks": 2
-  },
-  {
    "artist": "@ilymeedy",
    "tracks": 1
   },
   {
    "artist": "Aaron Copland",
-   "tracks": 1
-  },
-  {
-   "artist": "Bangs",
    "tracks": 1
   },
   {
@@ -20845,10 +20029,6 @@
    "tracks": 1
   },
   {
-   "artist": "ilyTOMMY",
-   "tracks": 1
-  },
-  {
    "artist": "isolator",
    "tracks": 1
   },
@@ -20857,23 +20037,7 @@
    "tracks": 1
   },
   {
-   "artist": "Known Hated",
-   "tracks": 1
-  },
-  {
-   "artist": "L7",
-   "tracks": 1
-  },
-  {
    "artist": "Lola Amador",
-   "tracks": 1
-  },
-  {
-   "artist": "Masha i Medvedi",
-   "tracks": 1
-  },
-  {
-   "artist": "MEMPHISDAYTONA",
    "tracks": 1
   },
   {
@@ -20881,15 +20045,7 @@
    "tracks": 1
   },
   {
-   "artist": "Murda Killa",
-   "tracks": 1
-  },
-  {
    "artist": "neevah",
-   "tracks": 1
-  },
-  {
-   "artist": "noimpurity",
    "tracks": 1
   },
   {
@@ -20897,27 +20053,11 @@
    "tracks": 1
   },
   {
-   "artist": "overtonight",
-   "tracks": 1
-  },
-  {
-   "artist": "Pepel Nahudi",
-   "tracks": 1
-  },
-  {
    "artist": "Sergey Trofimov",
    "tracks": 1
   },
   {
-   "artist": "SEXNACID",
-   "tracks": 1
-  },
-  {
    "artist": "syrgn",
-   "tracks": 1
-  },
-  {
-   "artist": "Tessa Violet",
    "tracks": 1
   },
   {
@@ -20937,26 +20077,18 @@
    "tracks": 1
   },
   {
-   "artist": "Ленина Пакет",
-   "tracks": 1
-  },
-  {
    "artist": "Некий Урал",
    "tracks": 1
   },
   {
    "artist": "полья",
    "tracks": 1
-  },
-  {
-   "artist": "урал гайсин",
-   "tracks": 1
   }
  ],
  "issues": [
   "Deezer: ISRC не найден у 12 треков; для 74 альбомов нет total_tracks (правило >50% не оценено).",
-  "YouTube: строго подтверждённое видео (|Δ|<=3с и title_ratio>=0.5) не найдено у 149 треков (из них 65 имеют неподтверждённого кандидата, 84 — без видео).",
-  "Публичные торренты apibay покрывают только 113 треков (64 раздач с матчами); большинство артистов — русский андеграунд, которого на TPB нет.",
+  "YouTube: строго подтверждённое видео (|Δ|<=3с и title_ratio>=0.5) не найдено у 73 треков (из них 36 имеют неподтверждённого кандидата, 37 — без видео).",
+  "Публичные торренты apibay покрывают только 116 треков (69 раздач с матчами); большинство артистов — русский андеграунд, которого на TPB нет.",
   "RuTracker/LosslessClub/NNM: нужны аккаунты; подтверждены только 8 тем RuTracker (Kunteynir/Паша Техник) — 79 треков.",
   "apibay f.php для части раздач отдаёт 'Filelist not found' — матчинг возможен только по раздачам с файл-листом.",
   "Длительность в apibay-файл-листах отсутствует; для MP3 320 оценена по размеру файла, после скачивания обязателен ffprobe ±3с."
