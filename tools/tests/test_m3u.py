@@ -372,7 +372,7 @@ def test_scan_library_logs_walk_errors(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.WARNING, logger="spotik.m3u")
+    caplog.set_level(logging.WARNING, logger="ponify.m3u")
 
     def fake_walk(root: str, *, followlinks: bool = False, onerror=None):
         assert followlinks is False

@@ -16,6 +16,11 @@ backups/
 *.db-shm
 catalog.jsonl
 
+# Локальные бинарники и артефакты тестов.
+ponify-syncd
+*.test
+*.log
+
 # Документация и docker/deploy-обвязка не нужны внутри образа.
 README.md
 deploy/

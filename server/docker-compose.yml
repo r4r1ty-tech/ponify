@@ -1,45 +1,45 @@
-# Пример для /home/deploy/apps/spotik/docker-compose.yml (rootless Docker deploy на glebprod).
+# Пример для /home/deploy/apps/ponify/docker-compose.yml (rootless Docker deploy на glebprod).
 # Раскладка по плану T6 (artifacts/vds-audit.md §3-4):
-#   ~/apps/spotik/docker-compose.yml   — этот файл
-#   ~/apps/spotik/src/                 — копия каталога server/ (без секретов)
-#   ~/backups/spotik/                  — бэкапы БД (вне каталога проекта)
+#   ~/apps/ponify/docker-compose.yml   — этот файл
+#   ~/apps/ponify/src/                 — копия каталога server/ (без секретов)
+#   ~/backups/ponify/                  — бэкапы БД (вне каталога проекта)
 # Секреты, БД и бэкапы в репозиторий не коммитить.
-name: spotik
+name: ponify
 
 services:
-  spotik-syncd:
+  ponify-syncd:
     build:
       context: ./src
       dockerfile: Dockerfile
-    image: spotik-syncd:local
-    container_name: spotik-syncd
+    image: ponify-syncd:local
+    container_name: ponify-syncd
     restart: unless-stopped
     user: "10001:10001"
     command:
-      - /opt/spotik/spotik-syncd
+      - /opt/ponify/ponify-syncd
       - serve
       - --addr
       - 0.0.0.0:8787
       - --db
-      - /var/lib/spotik/manifest.db
+      - /var/lib/ponify/manifest.db
     environment:
-      SPOTIK_DB: /var/lib/spotik/manifest.db
-      SPOTIK_ADDR: 0.0.0.0:8787
+      PONIFY_DB: /var/lib/ponify/manifest.db
+      PONIFY_ADDR: 0.0.0.0:8787
       # Bootstrap-токены обычно не нужны: выдавайте через `token add`
-      # (`docker compose run --rm --no-deps -T spotik-syncd /opt/spotik/spotik-syncd token add ...`, см. README).
+      # (`docker compose run --rm --no-deps -T ponify-syncd /opt/ponify/ponify-syncd token add ...`, см. README).
       # Если нужен файл /run/secrets/tokens — помните про права uid 10001.
-      # SPOTIK_TOKENS: "/run/secrets/tokens"
+      # PONIFY_TOKENS: "/run/secrets/tokens"
       #
       # Caddy на хосте ходит в контейнер через rootlesskit port-forward; source IP
       # для контейнера — не 127.0.0.1. По умолчанию доверяются только
       # 127.0.0.1/32,::1/128. Фактический client_ip проверить по `docker logs
-      # spotik-syncd` и задавать точный адрес/подсеть только после проверки
-      # (см. README, раздел про SPOTIK_TRUSTED_PROXIES). Не хардкодить 172.19.0.0/16.
-      # SPOTIK_TRUSTED_PROXIES: "127.0.0.1/32,::1/128"
+      # ponify-syncd` и задавать точный адрес/подсеть только после проверки
+      # (см. README, раздел про PONIFY_TRUSTED_PROXIES). Не хардкодить 172.19.0.0/16.
+      # PONIFY_TRUSTED_PROXIES: "127.0.0.1/32,::1/128"
     ports:
       - "127.0.0.1:18080:8787"
     volumes:
-      - spotik-data:/var/lib/spotik
+      - ponify-data:/var/lib/ponify
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -67,5 +67,5 @@ services:
       start_period: 10s
 
 volumes:
-  spotik-data:
-    name: spotik-data
+  ponify-data:
+    name: ponify-data

@@ -220,7 +220,7 @@ def test_cli_broken_duration_returns_1_without_traceback(
     out_path = tmp_path / "catalog.jsonl"
     write_csv(liked_path, [row("spotify:track:1", "AAA1111111111", "Bad", duration_ms="not-a-number")])
     write_csv(top_path, [])
-    with caplog.at_level(logging.ERROR, logger="spotik.build_catalog"):
+    with caplog.at_level(logging.ERROR, logger="ponify.build_catalog"):
         code = bc.main(["--liked", str(liked_path), "--top", str(top_path), "--out", str(out_path)])
     assert code == 1
     assert not out_path.exists()
@@ -235,7 +235,7 @@ def test_cli_empty_isrc_returns_1(tmp_path: Path, caplog: pytest.LogCaptureFixtu
     out_path = tmp_path / "catalog.jsonl"
     write_csv(liked_path, [row("spotify:track:1", "", "No ISRC")])
     write_csv(top_path, [])
-    with caplog.at_level(logging.ERROR, logger="spotik.build_catalog"):
+    with caplog.at_level(logging.ERROR, logger="ponify.build_catalog"):
         code = bc.main(["--liked", str(liked_path), "--top", str(top_path), "--out", str(out_path)])
     assert code == 1
     assert "Пустой ISRC" in caplog.text
@@ -247,7 +247,7 @@ def test_cli_missing_columns_returns_1(tmp_path: Path, caplog: pytest.LogCapture
     out_path = tmp_path / "catalog.jsonl"
     liked_path.write_text("Track URI,ISRC\nspotify:track:1,AAA1111111111\n", encoding="utf-8-sig")
     write_csv(top_path, [])
-    with caplog.at_level(logging.ERROR, logger="spotik.build_catalog"):
+    with caplog.at_level(logging.ERROR, logger="ponify.build_catalog"):
         code = bc.main(["--liked", str(liked_path), "--top", str(top_path), "--out", str(out_path)])
     assert code == 1
     assert "отсутствуют обязательные колонки" in caplog.text
@@ -279,7 +279,7 @@ def test_cli_non_finite_duration_returns_1_without_traceback(
     out_path = tmp_path / "catalog.jsonl"
     write_csv(liked_path, [row("spotify:track:1", "AAA1111111111", "Bad", duration_ms=bad_duration)])
     write_csv(top_path, [])
-    with caplog.at_level(logging.ERROR, logger="spotik.build_catalog"):
+    with caplog.at_level(logging.ERROR, logger="ponify.build_catalog"):
         code = bc.main(["--liked", str(liked_path), "--top", str(top_path), "--out", str(out_path)])
     assert code == 1
     assert not out_path.exists()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Герметичный E2E-прогон Spotik: сервер spotik-syncd + эталонный Python-клиент + spotik-fetcher.
+# Герметичный E2E-прогон Ponify: сервер ponify-syncd + эталонный Python-клиент + ponify-fetcher.
 # Внешняя сеть не используется (только loopback), реальные ~/Music и ~/.config не трогаются.
 # Артефакты: artifacts/e2e-<timestamp>-<pid>/ (report.md, server.log, клиентские логи, HTTP summary, checks).
 # Секреты (bearer-токены) хранятся только в tmp-файлах 0600 и не печатаются.
@@ -19,7 +19,7 @@ export PYTHONUTF8=1
 umask 077
 
 mkdir -p /tmp/opencode 2>/dev/null || true
-TMP="$(mktemp -d /tmp/opencode/spotik-e2e.XXXXXX 2>/dev/null || mktemp -d)"
+TMP="$(mktemp -d /tmp/opencode/ponify-e2e.XXXXXX 2>/dev/null || mktemp -d)"
 # Сборочный кэш Go — только в tmp (герметичность: не пишем в ~/.cache/go-build).
 export GOCACHE="$TMP/gocache"
 export GOTELEMETRY=off
@@ -349,16 +349,16 @@ for tool in go "$PY" ffmpeg ffprobe flac; do
   command -v "$tool" >/dev/null 2>&1 || fail "не найден инструмент $tool"
 done
 
-log "E2E Spotik: сборка бинарников"
+log "E2E Ponify: сборка бинарников"
 CUR_STEP="build"
 mkdir -p "$TMP/bin"
-SYNCD="$TMP/bin/spotik-syncd"
-FETCHER="$TMP/bin/spotik-fetcher"
-( cd "$ROOT/server" && go build -o "$SYNCD" ./cmd/spotik-syncd ) >"$ART/build-server.log" 2>&1 || fail "сборка server/spotik-syncd"
-( cd "$ROOT/fetcher" && go build -o "$FETCHER" ./cmd/spotik-fetcher ) >"$ART/build-fetcher.log" 2>&1 || fail "сборка fetcher/spotik-fetcher"
-ok "бинарники server/spotik-syncd и fetcher/spotik-fetcher собраны в tmp"
+SYNCD="$TMP/bin/ponify-syncd"
+FETCHER="$TMP/bin/ponify-fetcher"
+( cd "$ROOT/server" && go build -o "$SYNCD" ./cmd/ponify-syncd ) >"$ART/build-server.log" 2>&1 || fail "сборка server/ponify-syncd"
+( cd "$ROOT/fetcher" && go build -o "$FETCHER" ./cmd/ponify-fetcher ) >"$ART/build-fetcher.log" 2>&1 || fail "сборка fetcher/ponify-fetcher"
+ok "бинарники server/ponify-syncd и fetcher/ponify-fetcher собраны в tmp"
 
-log "E2E Spotik: фикстуры (каталог, 20 FLAC + 5 Opus, HTTP/offline)"
+log "E2E Ponify: фикстуры (каталог, 20 FLAC + 5 Opus, HTTP/offline)"
 CUR_STEP="fixtures"
 "$PY" "$FIXTURES" --root "$ROOT" --tmp "$TMP" >"$ART/fixtures.log" 2>&1 || { cat "$ART/fixtures.log" >&2; fail "генерация фикстур"; }
 META="$TMP/fixtures-meta.json"
@@ -412,7 +412,7 @@ for path in sys.argv[1:]:
     assert report.get("ok") is True, (path, report.get("errors"))
 PY
 
-log "E2E Spotik: импорт подкаталога (25 треков) и токены"
+log "E2E Ponify: импорт подкаталога (25 треков) и токены"
 CUR_STEP="import-catalog"
 DB="$TMP/main.db"
 "$SYNCD" import-catalog "$TMP/catalog-subset.jsonl" --db "$DB" >"$ART/import-catalog-1.json" 2>>"$ART/server-cli.log" || fail "import-catalog #1"
@@ -444,7 +444,7 @@ ok "токены созданы в файлах 0600 (linux-a, android-b, client
 CUR_STEP="server-start"
 PORT="$(free_port)"
 BASE="http://127.0.0.1:$PORT"
-start_main_server || fail "spotik-syncd не поднялся"
+start_main_server || fail "ponify-syncd не поднялся"
 "$PY" "$PROBE" http --url "$BASE/healthz" --expect-status 200 --save-json "$ART/healthz.json" --out "$ART/probe-healthz.json" >/dev/null || fail "GET /healthz"
 py_assert "healthz: status=ok, protocol=2, features=[album_completion]" - "$ART/healthz.json" <<'PY'
 import json, sys
@@ -453,13 +453,13 @@ assert d.get("status") == "ok", d
 assert d.get("protocol") == 2, d
 assert "album_completion" in (d.get("features") or []), d
 PY
-ok "spotik-syncd запущен на 127.0.0.1:$PORT (tmp-БД)"
+ok "ponify-syncd запущен на 127.0.0.1:$PORT (tmp-БД)"
 
 STATE_A="$TMP/state-A"
 STATE_B="$TMP/state-B"
 STATE_C="$TMP/state-C"
 
-log "E2E Spotik: сценарий 4 — клиент A (linux-a) синхронизирует 25 треков"
+log "E2E Ponify: сценарий 4 — клиент A (linux-a) синхронизирует 25 треков"
 CUR_STEP="client-A-sync1"
 run_client_expect 0 "$ART/client-A-sync1.log" sync \
   --server "$BASE" --token-file "$TOK_A" --library "$LIB_A" --state-dir "$STATE_A" --device-id linux-a
@@ -523,7 +523,7 @@ state = json.load(open(sys.argv[2], encoding="utf-8"))
 assert state["outbox"] == [] and state["stats"]["ops_accepted"] == 25, (state["stats"].get("ops_accepted"),)
 PY
 
-log "E2E Spotik: сценарий 4 — клиент B (android-b) первый синк с пустой библиотекой"
+log "E2E Ponify: сценарий 4 — клиент B (android-b) первый синк с пустой библиотекой"
 CUR_STEP="client-B-sync1"
 run_client_expect 0 "$ART/client-B-sync1.log" sync \
   --server "$BASE" --token-file "$TOK_B" --library "$LIB_B" --state-dir "$STATE_B" --device-id android-b
@@ -549,7 +549,7 @@ assert w["count"] == 25 and len(w["tracks"]) == 25
 assert all(t["reason"] == "missing_file" and t["path"] for t in w["tracks"])
 PY
 
-log "E2E Spotik: сценарий 5 — HTTP-рецепт, spotik-fetcher, докачка на B"
+log "E2E Ponify: сценарий 5 — HTTP-рецепт, ponify-fetcher, докачка на B"
 CUR_STEP="http-recipe"
 MOCK_PORT="$(free_port)"
 start_mock_http || fail "mock HTTP server не поднялся"
@@ -579,13 +579,13 @@ PY
 CUR_STEP="fetcher-B"
 set +e
 XDG_CONFIG_HOME="$TMP/xdg-config" XDG_STATE_HOME="$TMP/xdg-state" \
-  SPOTIK_TOKEN="$(<"$TOK_B")" \
+  PONIFY_TOKEN="$(<"$TOK_B")" \
   "$FETCHER" sync --server "$BASE" --only TSTHTTP00001 \
     --library "$LIB_B" --incoming "$TMP/incoming-B" --state "$TMP/fetcher-B/state.json" \
     --log-level debug >"$ART/fetcher-B.out" 2>"$ART/fetcher-B.log"
 FETCH_RC=$?
 set -e
-[ "$FETCH_RC" -eq 0 ] || fail "spotik-fetcher завершился с кодом $FETCH_RC"
+[ "$FETCH_RC" -eq 0 ] || fail "ponify-fetcher завершился с кодом $FETCH_RC"
 py_assert "fetcher: файл скачан по http-рецепту в library-B, state=done, sha256/format/duration совпали" \
   - "$TMP/fetcher-B/state.json" "$LIB_B/$Y_PATH" "$TMP/fixture-http.json" "$ART/fetcher-B.log" <<'PY'
 import hashlib, json, sys
@@ -604,7 +604,7 @@ digest = hashlib.sha256(dest.read_bytes()).hexdigest()
 assert digest == fixture["sha256"] and rec["sha256"] == fixture["sha256"], (digest, fixture["sha256"])
 assert "трек импортирован" in log_text
 PY
-ok "spotik-fetcher sync по локальному http-рецепту: done"
+ok "ponify-fetcher sync по локальному http-рецепту: done"
 
 CUR_STEP="client-B-sync2"
 run_client_expect 0 "$ART/client-B-sync2.log" sync \
@@ -653,7 +653,7 @@ PY
 check_playlists "A playlists после sync3: 25 liked, 5 top, wanted=1 (Y)" \
   "$META" "$LIB_A" "$STATE_A/playlists" 25 5 1
 
-log "E2E Spotik: сценарий 6 — tombstone/trash/restore"
+log "E2E Ponify: сценарий 6 — tombstone/trash/restore"
 CUR_STEP="local-delete-X"
 mkdir -p "$TMP/saved"
 cp "$LIB_A/$X_PATH" "$TMP/saved/x-file.flac"
@@ -840,7 +840,7 @@ assert state["outbox"] == []
 assert wanted["count"] == 24 and all(t["id"] != yid for t in wanted["tracks"])
 PY
 
-log "E2E Spotik: сценарий 7 — ошибки 401/403/400/413/429 и офлайн-outbox"
+log "E2E Ponify: сценарий 7 — ошибки 401/403/400/413/429 и офлайн-outbox"
 CUR_STEP="errors-probe"
 "$PY" "$PROBE" http --url "$BASE/v1/snapshot?include_deleted=1" --token-file "$TOK_A" \
   --expect-status 200 --save-json "$ART/snapshot-before-errors.json" --out "$ART/probe-snapshot-before-errors.json" >/dev/null \
@@ -992,7 +992,7 @@ assert outbox[0]["track_id"] == offid and "add" in outbox[0]["set"], outbox[0]
 assert state["last_sync"]["status"] == "offline", state["last_sync"]
 PY
 
-start_main_server || fail "spotik-syncd не перезапустился"
+start_main_server || fail "ponify-syncd не перезапустился"
 ok "основной сервер перезапущен на том же порту/БД (127.0.0.1:$PORT)"
 
 CUR_STEP="client-A-online-after-offline"
@@ -1019,7 +1019,7 @@ PY
 check_playlists "A playlists после офлайн-add: liked 24, top 5, wanted=1 (Y)" \
   "$META" "$LIB_A" "$STATE_A/playlists" 24 5 1
 
-log "E2E Spotik: сценарий 7 — 429 Retry-After на сервере с малыми лимитами"
+log "E2E Ponify: сценарий 7 — 429 Retry-After на сервере с малыми лимитами"
 CUR_STEP="rate-limit"
 stop_pid "$SERVER_PID"
 SERVER_PID=""
@@ -1065,7 +1065,7 @@ PY
 stop_pid "$RATE_PID"
 RATE_PID=""
 
-log "E2E Spotik: сценарий 8 — сводка HTTP, проверка секретов, отчёт"
+log "E2E Ponify: сценарий 8 — сводка HTTP, проверка секретов, отчёт"
 CUR_STEP="artifacts"
 "$PY" - "$ART" <<'PY'
 import json, sys
@@ -1202,7 +1202,7 @@ passed = sum(1 for c in checks if c[0] == "PASS")
 failed = sum(1 for c in checks if c[0] == "FAIL")
 files = sorted(p.name for p in art.iterdir() if p.is_file())
 lines = []
-lines.append("# Отчёт E2E-прогона Spotik")
+lines.append("# Отчёт E2E-прогона Ponify")
 lines.append("")
 lines.append(f"- Дата: {__import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 lines.append(f"- Длительность: {duration} с")
@@ -1212,12 +1212,12 @@ lines.append(f"- Временный каталог: {tmp_note} (удаляетс
 lines.append("")
 lines.append("## Что покрыто")
 lines.append("")
-lines.append("- Сборка `server/spotik-syncd` и `fetcher/spotik-fetcher` из исходников в tmp (`GOCACHE=$TMP/gocache`).")
+lines.append("- Сборка `server/ponify-syncd` и `fetcher/ponify-fetcher` из исходников в tmp (`GOCACHE=$TMP/gocache`).")
 lines.append("- Каталог-фикстура: 20 liked-only треков (FLAC) + 5 top-треков (Opus) из `catalog.jsonl` с сохранением полей/алиасов; `import-catalog` дважды (accepted=25/duplicates=0, затем accepted=0/duplicates=25); `verify_audio.py` на FLAC и Opus.")
 lines.append("- `/healthz`: `protocol=2`, feature `album_completion`.")
 lines.append("- Клиент A (`linux-a`): первый синк строго `GET /v1/snapshot?include_deleted=1`, 25 update-ops (path/format/size_bytes/sha256/duration_ms), повторная отправка op -> `duplicates`; повторный синк без ops; M3U `liked_newest`/`liked_oldest`/`top_2026` с абсолютными существующими путями, `missing.m3u8` сверен с `wanted.json` (абсолютные ожидаемые пути), `wanted.json` с относительными путями/причинами.")
 lines.append("- Клиент B (`android-b`, пустая библиотека): первый синк с `include_deleted=1`, 25 треков в состоянии, `wanted=25`, пустые M3U.")
-lines.append("- Докачка: API add нового трека с `source.type=http` на локальный mock HTTP; реальный прогон `spotik-fetcher sync --server ... --only ...` (state `done`, файл в `library-B`, sha256/format/duration проверены); B синк -> update с `path/sha256/size_bytes`; A синк увидел трек и update от B.")
+lines.append("- Докачка: API add нового трека с `source.type=http` на локальный mock HTTP; реальный прогон `ponify-fetcher sync --server ... --only ...` (state `done`, файл в `library-B`, sha256/format/duration проверены); B синк -> update с `path/sha256/size_bytes`; A синк увидел трек и update от B.")
 lines.append("- Tombstone/trash/restore: удаление локального файла X -> delete-op/tombstone; явный delete Y через клиент; B переносит Y в `<state_dir>/trash/<track_id>/<имя>` вне библиотеки, повторный скан не создаёт add (tombstone-защита, trash не сканируется); серверный снимок: `include_deleted=0` -> 24 active, `include_deleted=1` -> 26 с 2 tombstone; свежий клиент C с файлами X и Y на диске и пустым состоянием после `include_deleted=1` переносит оба файла в trash и не воскрешает; restore Y через A -> B возвращает файл из trash и активирует трек (у A Y в wanted).")
 lines.append("- Ошибки/лимиты: 401 без/битый токен (и клиентский sync -> код 2, `auth_error`, без ретраев), 403 `token_revoked` (включая клиентский sync -> код 2), 403 `device_mismatch`, 400 `invalid_op` с атомарностью батча (seq и снимок не изменились), 413 `payload_too_large` (>1 MiB: Content-Length с полным телом и chunked через `http.client`, `Connection: close`, по 3 повтора; ретрай только при обрыве соединения как страховка — детали в `probe-413-big.json`), 400 `too_many_ops` (>500), 429 на сервере с `--rate-limit-*-per-min 30 --rate-limit-*-burst 1` (ip и device bucket, клиент ждёт `Retry-After` и успешно завершает синк).")
 lines.append("- Офлайн-outbox: сервер остановлен -> A синк возвращает 3 и кладёт add в outbox; после рестарта сервера outbox доставлен, трек появился на сервере.")
@@ -1280,5 +1280,5 @@ fi
 TOTAL_CHECKS="$(grep -c '^PASS' "$CHECKS" || true)"
 DURATION=$(( SECONDS - START_SECONDS ))
 CUR_STEP="done"
-log "E2E Spotik: УСПЕХ за ${DURATION}s, проверок PASS=${TOTAL_CHECKS}; артефакты: artifacts/e2e-$TS-$$"
+log "E2E Ponify: УСПЕХ за ${DURATION}s, проверок PASS=${TOTAL_CHECKS}; артефакты: artifacts/e2e-$TS-$$"
 exit 0

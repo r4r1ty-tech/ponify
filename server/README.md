@@ -1,6 +1,6 @@
-# server — `spotik-syncd`
+# server — `ponify-syncd`
 
-Тонкий сервис синхронизации манифеста Spotik: Go 1.27 + SQLite (`modernc.org/sqlite`, pure Go без cgo), один бинарник. Аудио на сервере нет — только журнал операций и материализованный снимок.
+Тонкий сервис синхронизации манифеста Ponify: Go 1.27 + SQLite (`modernc.org/sqlite`, pure Go без cgo), один бинарник. Аудио на сервере нет — только журнал операций и материализованный снимок.
 
 Протокол и тест-векторы: `../docs/protocol.md`, `../docs/protocol-test-vectors.json` (v1), `../docs/protocol-test-vectors-v2.json` (v2, `album_completion`). Версия сервера `0.2.0`, протокол v2 (`protocol: 2`, feature `album_completion`), обратная совместимость с v1 сохранена.
 
@@ -13,7 +13,7 @@ go vet ./...
 go build ./...
 go test ./...
 go test -race ./...
-go build -o /tmp/spotik-syncd ./cmd/spotik-syncd
+go build -o /tmp/ponify-syncd ./cmd/ponify-syncd
 ```
 
 Зависимости: `modernc.org/sqlite v1.60.1` (pure Go SQLite) и `golang.org/x/text v0.37.0` (Unicode NFC для проверки `path`) плюс их транзитивные. Сеть при `go test` не нужна.
@@ -22,26 +22,26 @@ go build -o /tmp/spotik-syncd ./cmd/spotik-syncd
 
 ```bash
 cd server
-DB=/tmp/spotik-manifest.db
+DB=/tmp/ponify-manifest.db
 rm -f "$DB" "$DB-wal" "$DB-shm"
 
-go build -o /tmp/spotik-syncd ./cmd/spotik-syncd
+go build -o /tmp/ponify-syncd ./cmd/ponify-syncd
 
 # 1. Первичный снимок каталога (идемпотентно: повторный запуск даст duplicates=1745)
-/tmp/spotik-syncd import-catalog ../catalog.jsonl --db "$DB"
+/tmp/ponify-syncd import-catalog ../catalog.jsonl --db "$DB"
 
 # 1b. v2: полные альбомы/недостающие треки (идемпотентно; 416 записей = 292 update + 124 add)
-/tmp/spotik-syncd import-album-completion ../album-completion.jsonl --db "$DB"
+/tmp/ponify-syncd import-album-completion ../album-completion.jsonl --db "$DB"
 
 # 2. Токен устройства — печатается один раз в stdout, в БД хранится только sha256
-TOKEN=$(/tmp/spotik-syncd token add linux-laptop --db "$DB")
+TOKEN=$(/tmp/ponify-syncd token add linux-laptop --db "$DB")
 echo "$TOKEN"  # сохранить в secure storage клиента; в логи не выводить
 
 # 3. Сервер
-/tmp/spotik-syncd serve --addr 127.0.0.1:8787 --db "$DB"
+/tmp/ponify-syncd serve --addr 127.0.0.1:8787 --db "$DB"
 ```
 
-Токены можно также задать при старте: `--tokens /etc/spotik/tokens` (строки `device_id=token`, chmod 600) или `--tokens "laptop=...,phone=..."`; сервер хеширует их и кладёт в БД только для новых устройств (существующие записи, включая отозванные, не трогаются; plaintext можно удалить). Тот же путь через `SPOTIK_TOKENS`. Также поддерживаются `SPOTIK_DB`, `SPOTIK_ADDR`. Файл БД создаётся/открывается с правами `0600`; `backup` пишет через временный файл, fsync и атомарную публикацию `os.Link` (не перезаписывает существующий файл) с `0600`. `last_seen_at` обновляется не чаще раза в минуту на устройство (в том числе на GET); метка троттлинга ставится только после успешной записи в БД, при ошибке следующий запрос повторяет попытку.
+Токены можно также задать при старте: `--tokens /etc/ponify/tokens` (строки `device_id=token`, chmod 600) или `--tokens "laptop=...,phone=..."`; сервер хеширует их и кладёт в БД только для новых устройств (существующие записи, включая отозванные, не трогаются; plaintext можно удалить). Тот же путь через `PONIFY_TOKENS`. Также поддерживаются `PONIFY_DB`, `PONIFY_ADDR`. Файл БД создаётся/открывается с правами `0600`; `backup` пишет через временный файл, fsync и атомарную публикацию `os.Link` (не перезаписывает существующий файл) с `0600`. `last_seen_at` обновляется не чаще раза в минуту на устройство (в том числе на GET); метка троттлинга ставится только после успешной записи в БД, при ошибке следующий запрос повторяет попытку.
 
 Проверка:
 
@@ -55,22 +55,22 @@ curl -s -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8787/v1/ops?since=0&
 ## CLI
 
 ```
-spotik-syncd serve [--addr 127.0.0.1:8787] [--db PATH] [--tokens FILE|dev=token,...]
+ponify-syncd serve [--addr 127.0.0.1:8787] [--db PATH] [--tokens FILE|dev=token,...]
     [--rate-limit-unauth-per-min 60] [--rate-limit-device-per-min 300]
     [--rate-limit-burst N] [--rate-limit-unauth-burst 20] [--rate-limit-device-burst 60]
     [--trusted-proxies 127.0.0.1/32,::1/128|none]
-spotik-syncd token add <device_id> [--db PATH]      # случайный 32-байтный bearer, печатается один раз
-spotik-syncd token list [--db PATH]
-spotik-syncd token revoke <device_id> [--db PATH]
-spotik-syncd import-catalog <catalog.jsonl> [--db PATH]
-spotik-syncd import-album-completion <album-completion.jsonl> [--db PATH]
-spotik-syncd backup <dest.db> [--db PATH]           # VACUUM INTO для ежедневного бэкапа
-spotik-syncd --version                              # 0.2.0
+ponify-syncd token add <device_id> [--db PATH]      # случайный 32-байтный bearer, печатается один раз
+ponify-syncd token list [--db PATH]
+ponify-syncd token revoke <device_id> [--db PATH]
+ponify-syncd import-catalog <catalog.jsonl> [--db PATH]
+ponify-syncd import-album-completion <album-completion.jsonl> [--db PATH]
+ponify-syncd backup <dest.db> [--db PATH]           # VACUUM INTO для ежедневного бэкапа
+ponify-syncd --version                              # 0.2.0
 ```
 
-Env-аналоги: `SPOTIK_RATE_LIMIT_UNAUTH_PER_MIN`, `SPOTIK_RATE_LIMIT_DEVICE_PER_MIN`, `SPOTIK_RATE_LIMIT_BURST`, `SPOTIK_RATE_LIMIT_UNAUTH_BURST`, `SPOTIK_RATE_LIMIT_DEVICE_BURST`, `SPOTIK_TRUSTED_PROXIES`. `0` в `*-per-min` отключает соответствующий лимитер; отрицательные значения — ошибка запуска; `burst=0` трактуется как `1`; `--trusted-proxies none` — не доверять XFF никому.
+Env-аналоги: `PONIFY_RATE_LIMIT_UNAUTH_PER_MIN`, `PONIFY_RATE_LIMIT_DEVICE_PER_MIN`, `PONIFY_RATE_LIMIT_BURST`, `PONIFY_RATE_LIMIT_UNAUTH_BURST`, `PONIFY_RATE_LIMIT_DEVICE_BURST`, `PONIFY_TRUSTED_PROXIES`. `0` в `*-per-min` отключает соответствующий лимитер; отрицательные значения — ошибка запуска; `burst=0` трактуется как `1`; `--trusted-proxies none` — не доверять XFF никому.
 
-`--db` по умолчанию: `$SPOTIK_DB` или `/var/lib/spotik/manifest.db`.
+`--db` по умолчанию: `$PONIFY_DB` или `/var/lib/ponify/manifest.db`.
 
 ## API (кратко)
 
@@ -120,34 +120,34 @@ Rate limiting включён по умолчанию: токен-bucket в па�
 
 ## Деплой на VDS (systemd)
 
-Файлы: `deploy/spotik-syncd.service`, `deploy/syncd.env.example`.
+Файлы: `deploy/ponify-syncd.service`, `deploy/syncd.env.example`.
 
 ```bash
 # бинарник
-GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o spotik-syncd ./cmd/spotik-syncd
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o ponify-syncd ./cmd/ponify-syncd
 
 # на VDS (moyavds): пользователь и каталоги
-sudo useradd --system --home /var/lib/spotik --shell /usr/sbin/nologin spotik
-sudo mkdir -p /opt/spotik /var/lib/spotik /var/backups/spotik /etc/spotik
-sudo install -m 0755 spotik-syncd /opt/spotik/spotik-syncd
-sudo chown spotik:spotik /var/lib/spotik /var/backups/spotik
+sudo useradd --system --home /var/lib/ponify --shell /usr/sbin/nologin ponify
+sudo mkdir -p /opt/ponify /var/lib/ponify /var/backups/ponify /etc/ponify
+sudo install -m 0755 ponify-syncd /opt/ponify/ponify-syncd
+sudo chown ponify:ponify /var/lib/ponify /var/backups/ponify
 
 # первичный импорт каталога и токены
-sudo -u spotik /opt/spotik/spotik-syncd import-catalog /path/catalog.jsonl --db /var/lib/spotik/manifest.db
-sudo -u spotik /opt/spotik/spotik-syncd token add linux-laptop --db /var/lib/spotik/manifest.db
+sudo -u ponify /opt/ponify/ponify-syncd import-catalog /path/catalog.jsonl --db /var/lib/ponify/manifest.db
+sudo -u ponify /opt/ponify/ponify-syncd token add linux-laptop --db /var/lib/ponify/manifest.db
 
-sudo cp deploy/spotik-syncd.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now spotik-syncd
+sudo cp deploy/ponify-syncd.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now ponify-syncd
 curl -s http://127.0.0.1:8787/healthz
 ```
 
-Юнит: `User=spotik`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ReadWritePaths=/var/lib/spotik`, `MemoryMax=128M`, логи в journald JSON (`journalctl -u spotik-syncd -o cat`). Сервис слушает `127.0.0.1:8787`; для публикации по HTTPS поставьте перед ним reverse proxy (Caddy/nginx на том же хосте): он завершает TLS и передаёт `X-Forwarded-For` с `127.0.0.1`, который по умолчанию входит в доверенные прокси; наружу напрямую порт не открывается. Если proxy на другом адресе — добавьте его IP/CIDR в `--trusted-proxies`. Альтернатива — Tailscale (`tailscale serve`). Rate limiter и Bearer-авторизация включены по умолчанию.
+Юнит: `User=ponify`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ReadWritePaths=/var/lib/ponify`, `MemoryMax=128M`, логи в journald JSON (`journalctl -u ponify-syncd -o cat`). Сервис слушает `127.0.0.1:8787`; для публикации по HTTPS поставьте перед ним reverse proxy (Caddy/nginx на том же хосте): он завершает TLS и передаёт `X-Forwarded-For` с `127.0.0.1`, который по умолчанию входит в доверенные прокси; наружу напрямую порт не открывается. Если proxy на другом адресе — добавьте его IP/CIDR в `--trusted-proxies`. Альтернатива — Tailscale (`tailscale serve`). Rate limiter и Bearer-авторизация включены по умолчанию.
 
 Бэкап (пример cron/systemd timer):
 
 ```bash
-/opt/spotik/spotik-syncd backup "/var/backups/spotik/manifest-$(date +%F).db" --db /var/lib/spotik/manifest.db
-find /var/backups/spotik -name 'manifest-*.db' -mtime +14 -delete
+/opt/ponify/ponify-syncd backup "/var/backups/ponify/manifest-$(date +%F).db" --db /var/lib/ponify/manifest.db
+find /var/backups/ponify -name 'manifest-*.db' -mtime +14 -delete
 ```
 
 ## Docker deployment (rootless, glebprod)
@@ -156,62 +156,62 @@ find /var/backups/spotik -name 'manifest-*.db' -mtime +14 -delete
 (`ssh glebprod-deploy`, uid 1003). Раскладка и план — по `artifacts/vds-audit.md`
 (§3–4, §7–8, §10): проекты в `/home/deploy/apps/<name>`, публикация портов
 только на `127.0.0.1:18000-18999`, бэкапы — вне каталога проекта,
-`/home/deploy/backups/spotik`. Хостовые iptables/маршрутизация/VPN не меняются;
+`/home/deploy/backups/ponify`. Хостовые iptables/маршрутизация/VPN не меняются;
 `80`/`443` занимает хостовый Caddy, не Docker.
 
 Файлы в репозитории: `Dockerfile`, `.dockerignore`, `docker-compose.yml`,
-`deploy/Caddyfile.player.snippet`, `deploy/spotik-backup.sh`,
-`deploy/spotik-backup.service`, `deploy/spotik-backup.timer`.
+`deploy/Caddyfile.player.snippet`, `deploy/ponify-backup.sh`,
+`deploy/ponify-backup.service`, `deploy/ponify-backup.timer`.
 
 ### Раскладка на glebprod (план T6)
 
 ```
-/home/deploy/apps/spotik/
+/home/deploy/apps/ponify/
   docker-compose.yml        # копия server/docker-compose.yml
   src/                      # копия каталога server/ (Dockerfile, go.mod, cmd/, internal/, deploy/)
   catalog.jsonl             # временно на время импорта (chmod 644), затем удалить
-/home/deploy/backups/spotik/  # бэкапы БД, 0700, ВНЕ каталога проекта
+/home/deploy/backups/ponify/  # бэкапы БД, 0700, ВНЕ каталога проекта
 ```
 
 Копирование выполняет оператор (агент ничего не деплоит):
 
 ```bash
 # на glebprod-deploy
-install -d -m 750 ~/apps/spotik ~/apps/spotik/src
-install -d -m 700 ~/backups/spotik
+install -d -m 750 ~/apps/ponify ~/apps/ponify/src
+install -d -m 700 ~/backups/ponify
 # с ноутбука (без секретов; compose кладётся в корень проекта, исходники — в src/)
 rsync -a --delete --exclude .git --exclude '*.env' --exclude 'docker-compose.yml' \
-  /home/alex/dev/spotik/server/ glebprod-deploy:apps/spotik/src/
+  /home/alex/dev/spotik/server/ glebprod-deploy:apps/ponify/src/
 scp /home/alex/dev/spotik/server/docker-compose.yml \
-  glebprod-deploy:apps/spotik/docker-compose.yml
+  glebprod-deploy:apps/ponify/docker-compose.yml
 ```
 
 Образ: multi-stage `golang:1.27.4-alpine` → `alpine:3.22` + `ca-certificates`
 (busybox `sh`/`rm`/`wget`/`id`/`touch`), сборка
 `CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w"`, бинарник
-`/opt/spotik/spotik-syncd`, uid/gid `10001:10001`. `ENTRYPOINT` намеренно не
+`/opt/ponify/ponify-syncd`, uid/gid `10001:10001`. `ENTRYPOINT` намеренно не
 задан (как в плане T6): команды вызывают бинарник явно —
-`/opt/spotik/spotik-syncd serve|import-catalog|token|backup ...`; `CMD` по
-умолчанию — `serve --addr 0.0.0.0:8787 --db /var/lib/spotik/manifest.db`.
-Имя образа — `spotik-syncd:local`, контейнера — `spotik-syncd`.
+`/opt/ponify/ponify-syncd serve|import-catalog|token|backup ...`; `CMD` по
+умолчанию — `serve --addr 0.0.0.0:8787 --db /var/lib/ponify/manifest.db`.
+Имя образа — `ponify-syncd:local`, контейнера — `ponify-syncd`.
 Порт контейнера `8787`, на хосте — `127.0.0.1:18080:8787` (выбран в T6/аудите;
 перед деплоем проверить `ss -Hlnt | grep -E ':180(80|87|88)\b'`; `18087` —
 резерв/тестовый порт restore, `18088` — резерв).
 
-env по умолчанию: `SPOTIK_DB=/var/lib/spotik/manifest.db`,
-`SPOTIK_ADDR=0.0.0.0:8787`; флаги `serve --addr 0.0.0.0:8787 --db ...` заданы
-в `command` явно. Доп. env (реальные имена): `SPOTIK_TOKENS` (файл или
-`dev=token,...`), `SPOTIK_RATE_LIMIT_UNAUTH_PER_MIN`,
-`SPOTIK_RATE_LIMIT_DEVICE_PER_MIN`, `SPOTIK_RATE_LIMIT_BURST`,
-`SPOTIK_RATE_LIMIT_UNAUTH_BURST`, `SPOTIK_RATE_LIMIT_DEVICE_BURST`,
-`SPOTIK_TRUSTED_PROXIES` (флаги `--tokens`, `--rate-limit-*`,
-`--trusted-proxies`). Отдельной переменной `SPOTIK_TOKENS_FILE` нет.
+env по умолчанию: `PONIFY_DB=/var/lib/ponify/manifest.db`,
+`PONIFY_ADDR=0.0.0.0:8787`; флаги `serve --addr 0.0.0.0:8787 --db ...` заданы
+в `command` явно. Доп. env (реальные имена): `PONIFY_TOKENS` (файл или
+`dev=token,...`), `PONIFY_RATE_LIMIT_UNAUTH_PER_MIN`,
+`PONIFY_RATE_LIMIT_DEVICE_PER_MIN`, `PONIFY_RATE_LIMIT_BURST`,
+`PONIFY_RATE_LIMIT_UNAUTH_BURST`, `PONIFY_RATE_LIMIT_DEVICE_BURST`,
+`PONIFY_TRUSTED_PROXIES` (флаги `--tokens`, `--rate-limit-*`,
+`--trusted-proxies`). Отдельной переменной `PONIFY_TOKENS_FILE` нет.
 `docker-compose.yml` не подключает `env_file`, поэтому одного файла
 `./syncd.env` недостаточно: нужно либо раскомментировать переменную в
 `environment` compose, либо добавить `env_file: ./syncd.env`. Если подключить
 `./syncd.env` (chmod 600, не коммитить), он перекроет только переменные, не
-заданные в `environment` compose (`SPOTIK_TOKENS`, `SPOTIK_RATE_LIMIT_*`,
-`SPOTIK_TRUSTED_PROXIES`), но не `SPOTIK_DB`/`SPOTIK_ADDR` — они заданы в
+заданные в `environment` compose (`PONIFY_TOKENS`, `PONIFY_RATE_LIMIT_*`,
+`PONIFY_TRUSTED_PROXIES`), но не `PONIFY_DB`/`PONIFY_ADDR` — они заданы в
 compose явно (см. `deploy/syncd.env.example`).
 
 ### Сборка и запуск
@@ -221,7 +221,7 @@ volume, импорт каталога, токены (ниже) → `docker compo
 БД — только при остановленном сервисе (`docker compose down`).
 
 ```bash
-cd /home/deploy/apps/spotik
+cd /home/deploy/apps/ponify
 docker compose config --quiet      # проверено на Compose v5.8.1
 docker compose build
 # ... первичная инициализация: проверка volume, import-catalog, token add (ниже) ...
@@ -231,8 +231,8 @@ docker compose ps
 curl -fsS http://127.0.0.1:18080/healthz
 ```
 
-Образ можно собрать на ноутбуке и загрузить (`docker build -t spotik-syncd:local
-server/ && docker save spotik-syncd:local | gzip | ssh glebprod-deploy 'gunzip |
+Образ можно собрать на ноутбуке и загрузить (`docker build -t ponify-syncd:local
+server/ && docker save ponify-syncd:local | gzip | ssh glebprod-deploy 'gunzip |
 docker load'`), либо собрать на хосте (`docker compose build`, контекст `./src`).
 Ограничения контейнера: `read_only: true`, `tmpfs /tmp` (16 МБ), `cap_drop: [ALL]`,
 `security_opt: [no-new-privileges:true]`, лимиты через
@@ -243,16 +243,16 @@ docker load'`), либо собрать на хосте (`docker compose build`,
 
 ### Данные, права и helper-команды (rootless + cap_drop)
 
-Named volume `spotik-data` (явное `name: spotik-data`) монтируется в
-`/var/lib/spotik`. При первом старте Docker копирует каталог из образа с
+Named volume `ponify-data` (явное `name: ponify-data`) монтируется в
+`/var/lib/ponify`. При первом старте Docker копирует каталог из образа с
 владельцем `10001:10001` — обычно всё работает сразу. Проверка:
 
 ```bash
-cd /home/deploy/apps/spotik
+cd /home/deploy/apps/ponify
 docker compose up -d
-docker exec spotik-syncd id                                  # uid=10001(spotik) gid=10001(spotik)
-docker exec spotik-syncd ls -ldn /var/lib/spotik /var/lib/spotik/backups  # 10001 10001
-docker exec spotik-syncd sh -c 'touch /var/lib/spotik/.w && rm -f /var/lib/spotik/.w'
+docker exec ponify-syncd id                                  # uid=10001(ponify) gid=10001(ponify)
+docker exec ponify-syncd ls -ldn /var/lib/ponify /var/lib/ponify/backups  # 10001 10001
+docker exec ponify-syncd sh -c 'touch /var/lib/ponify/.w && rm -f /var/lib/ponify/.w'
 ```
 
 Если volume создан заранее/вручную/после restore и корень `root:root` (в
@@ -265,18 +265,18 @@ root-в-контейнере = `deploy` на хосте полный набор 
 
 ```bash
 # One-shot chown volume (plain docker run, НЕ docker compose run).
-docker compose stop spotik-syncd 2>/dev/null || true
+docker compose stop ponify-syncd 2>/dev/null || true
 docker run --rm --user 0:0 --entrypoint sh \
-  -v spotik-data:/var/lib/spotik \
-  spotik-syncd:local -c \
-  'chown -R 10001:10001 /var/lib/spotik && chmod 750 /var/lib/spotik && chmod 700 /var/lib/spotik/backups'
+  -v ponify-data:/var/lib/ponify \
+  ponify-syncd:local -c \
+  'chown -R 10001:10001 /var/lib/ponify && chmod 750 /var/lib/ponify && chmod 700 /var/lib/ponify/backups'
 docker compose up -d
 ```
 
 (Альтернатива — override compose с `cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]`, но
 plain `docker run` проще и не трогает боевой compose.)
 
-Bind-каталог `./data:/var/lib/spotik` с `USER 10001` в rootless Docker **не**
+Bind-каталог `./data:/var/lib/ponify` с `USER 10001` в rootless Docker **не**
 подходит: uid 10001 мапится в subuid пользователя `deploy` (например
 `296608+`), и каталог, созданный `deploy`, был бы недоступен для записи без
 chown в subuid (требует root). Если всё же нужен bind — запускайте основной
@@ -286,7 +286,7 @@ chown в subuid (требует root). Если всё же нужен bind — 
 ### Инициализация: каталог и токены
 
 ```bash
-cd /home/deploy/apps/spotik
+cd /home/deploy/apps/ponify
 
 # 1. Импорт каталога (идемпотентно; для изменения catalog.jsonl достаточно повторить).
 # Рекомендуемый вариант B: catalog.jsonl — public-данные, chmod 644 читается uid 10001,
@@ -294,15 +294,15 @@ cd /home/deploy/apps/spotik
 chmod 644 catalog.jsonl
 docker compose run --rm --no-deps \
   -v "$PWD/catalog.jsonl:/import/catalog.jsonl:ro" \
-  --entrypoint /opt/spotik/spotik-syncd \
-  spotik-syncd import-catalog /import/catalog.jsonl --db /var/lib/spotik/manifest.db
+  --entrypoint /opt/ponify/ponify-syncd \
+  ponify-syncd import-catalog /import/catalog.jsonl --db /var/lib/ponify/manifest.db
 rm -f catalog.jsonl
 
 # 2. Токен устройства: -T обязателен (без TTY stderr/JSON-лог может смешаться
 #    с stdout и попасть в файл токена). stdout — только токен + \n.
 umask 077
 docker compose run --rm --no-deps -T \
-  spotik-syncd /opt/spotik/spotik-syncd token add linux-laptop --db /var/lib/spotik/manifest.db \
+  ponify-syncd /opt/ponify/ponify-syncd token add linux-laptop --db /var/lib/ponify/manifest.db \
   > token-linux-laptop.txt
 chmod 600 token-linux-laptop.txt
 # Проверка (POSIX sh/bash): ровно одна строка, 43 символа base64url (+ \n), без JSON-логов.
@@ -313,30 +313,30 @@ test "$(wc -l < token-linux-laptop.txt)" -eq 1 \
 rm -f token-linux-laptop.txt
 
 # Список/отзыв устройств (при работающем контейнере):
-docker exec spotik-syncd /opt/spotik/spotik-syncd token list --db /var/lib/spotik/manifest.db
-docker exec spotik-syncd /opt/spotik/spotik-syncd token revoke <device_id> --db /var/lib/spotik/manifest.db
+docker exec ponify-syncd /opt/ponify/ponify-syncd token list --db /var/lib/ponify/manifest.db
+docker exec ponify-syncd /opt/ponify/ponify-syncd token revoke <device_id> --db /var/lib/ponify/manifest.db
 ```
 
 Если `catalog.jsonl` нельзя сделать 0644: альтернатива — root-helper через
 plain `docker run` (без cap_drop) с последующим chown, либо выдать токен/импорт
-через `docker exec spotik-syncd /opt/spotik/spotik-syncd ...` (контейнер уже
+через `docker exec ponify-syncd /opt/ponify/ponify-syncd ...` (контейнер уже
 работает под 10001). `token add` при работающем сервере безопасен (SQLite WAL,
 `busy_timeout=5000`), но на первом деплое проще до `up -d`.
 
-Альтернатива bootstrap-токенам: `SPOTIK_TOKENS` в env (файл `/run/secrets/tokens`
+Альтернатива bootstrap-токенам: `PONIFY_TOKENS` в env (файл `/run/secrets/tokens`
 или строка `device=token,...`). При bind-монтировании файла токенов помните,
 что `0600`-файл `deploy` виден uid 10001 как `root:root 0600` и не читается;
 проще сложить токены в `./syncd.env` (chmod 600, не коммитить) или выдавать
 через `token add` — на сервере хранится только sha256.
 
-### Логи, healthcheck, обновление, SPOTIK_TRUSTED_PROXIES
+### Логи, healthcheck, обновление, PONIFY_TRUSTED_PROXIES
 
 ```bash
-cd /home/deploy/apps/spotik
-docker compose logs -f --tail=100 spotik-syncd   # JSON-логи slog в stderr, без токенов
+cd /home/deploy/apps/ponify
+docker compose logs -f --tail=100 ponify-syncd   # JSON-логи slog в stderr, без токенов
 docker compose ps                                 # STATUS ... (healthy)
-docker inspect --format '{{json .State.Health}}' spotik-syncd
-docker exec spotik-syncd /opt/spotik/spotik-syncd --version
+docker inspect --format '{{json .State.Health}}' ponify-syncd
+docker exec ponify-syncd /opt/ponify/ponify-syncd --version
 ```
 
 Healthcheck — `wget -qO- http://127.0.0.1:8787/healthz >/dev/null || exit 1`
@@ -357,7 +357,7 @@ curl -fsS --max-time 10 https://player.r4r1ty.fun/healthz
 журнала (осознанный риск теста; позже можно ограничить Caddy/авторизацией или
 урезать ответ).
 
-**SPOTIK_TRUSTED_PROXIES (Caddy → контейнер):** Caddy на хосте ходит на
+**PONIFY_TRUSTED_PROXIES (Caddy → контейнер):** Caddy на хосте ходит на
 `127.0.0.1:18080`, но контейнер видит соединение от rootlesskit/slirp gateway,
 а не от `127.0.0.1`. По умолчанию доверяются только `127.0.0.1/32,::1/128`,
 поэтому `X-Forwarded-For` не используется и все неавторизованные клиенты
@@ -367,7 +367,7 @@ curl -fsS --max-time 10 https://player.r4r1ty.fun/healthz
 ```bash
 # на glebprod или через туннель сделать запрос, затем посмотреть лог:
 curl -fsS http://127.0.0.1:18080/healthz >/dev/null
-docker logs spotik-syncd --tail=20 2>&1 | grep http_request | tail -5
+docker logs ponify-syncd --tail=20 2>&1 | grep http_request | tail -5
 # смотреть "client_ip": если это НЕ 127.0.0.1 (например 10.0.2.2 или gateway
 # compose-сети) — при необходимости доверять XFF задать именно этот адрес/узкую
 # подсеть в compose environment или ./syncd.env, перезапустить
@@ -386,33 +386,33 @@ docker logs spotik-syncd --tail=20 2>&1 | grep http_request | tail -5
 ### Бэкап и восстановление
 
 Бэкап делает сам бинарник (`VACUUM INTO`, консистентно при работающем
-сервере, файл `0600`). Скрипт `deploy/spotik-backup.sh` (bash, `docker exec` от
+сервере, файл `0600`). Скрипт `deploy/ponify-backup.sh` (bash, `docker exec` от
 uid 10001 + `docker cp`, `flock`, уникальное имя
-`spotik-manifest-YYYYMMDD-HHMMSS.db`, ротация 14 дней `-mtime +13`, подчистка
+`ponify-manifest-YYYYMMDD-HHMMSS.db`, ротация 14 дней `-mtime +13`, подчистка
 stale staging/`.tmp`) кладёт копии **вне каталога проекта**:
-`/home/deploy/backups/spotik/` (0700) — `rm -rf ~/apps/spotik` при откате
+`/home/deploy/backups/ponify/` (0700) — `rm -rf ~/apps/ponify` при откате
 бэкапы не удаляет (согласовано с `artifacts/vds-audit.md` §8, §10).
 
 ```bash
 # разовый запуск (повторный запуск создаёт НОВЫЙ файл с другим временем)
-/bin/bash /home/deploy/apps/spotik/src/deploy/spotik-backup.sh
-ls -la /home/deploy/backups/spotik/
+/bin/bash /home/deploy/apps/ponify/src/deploy/ponify-backup.sh
+ls -la /home/deploy/backups/ponify/
 
 # ежедневный systemd user timer (linger у deploy уже включён; docker — rootless)
 mkdir -p ~/.config/systemd/user
-cp /home/deploy/apps/spotik/src/deploy/spotik-backup.service ~/.config/systemd/user/
-cp /home/deploy/apps/spotik/src/deploy/spotik-backup.timer ~/.config/systemd/user/
+cp /home/deploy/apps/ponify/src/deploy/ponify-backup.service ~/.config/systemd/user/
+cp /home/deploy/apps/ponify/src/deploy/ponify-backup.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now spotik-backup.timer
-systemctl --user list-timers --all | grep spotik
-journalctl --user -u spotik-backup.service -n 50 --no-pager
+systemctl --user enable --now ponify-backup.timer
+systemctl --user list-timers --all | grep ponify
+journalctl --user -u ponify-backup.service -n 50 --no-pager
 ```
 
 Юнит: `After=docker.service` / `Requires=docker.service` (user-юнит rootless
 Docker), `HOME=/home/deploy`, `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin`,
 `DOCKER_HOST=unix:///run/user/1003/docker.sock` (проверено на glebprod:
 сокет rootless Docker `deploy`; если uid другой — поправить),
-`ExecStart=/bin/bash /home/deploy/apps/spotik/src/deploy/spotik-backup.sh`,
+`ExecStart=/bin/bash /home/deploy/apps/ponify/src/deploy/ponify-backup.sh`,
 таймер ежедневно `03:30 UTC` + `RandomizedDelaySec=5m`. Зависимости скрипта:
 `bash`, `docker` (rootless context), `flock` (util-linux), `install`, `find` —
 на Debian 13/glebprod есть (проверено `command -v`).
@@ -424,23 +424,23 @@ volume и обязательно выставляет `chown 10001:10001` + `chm
 сервис остаётся под `10001:10001`:
 
 ```bash
-cd /home/deploy/apps/spotik
+cd /home/deploy/apps/ponify
 docker compose down
 docker run --rm --user 0:0 --entrypoint sh \
-  -v spotik-data:/var/lib/spotik \
-  -v /home/deploy/backups/spotik:/restore:ro \
-  spotik-syncd:local -c '
+  -v ponify-data:/var/lib/ponify \
+  -v /home/deploy/backups/ponify:/restore:ro \
+  ponify-syncd:local -c '
     set -eu
-    src=/restore/spotik-manifest-YYYYMMDD-HHMMSS.db
+    src=/restore/ponify-manifest-YYYYMMDD-HHMMSS.db
     test -f "$src"
-    rm -f /var/lib/spotik/manifest.db-wal /var/lib/spotik/manifest.db-shm
-    cp "$src" /var/lib/spotik/manifest.db.restore
-    chown 10001:10001 /var/lib/spotik/manifest.db.restore
-    chmod 600 /var/lib/spotik/manifest.db.restore
-    mv /var/lib/spotik/manifest.db.restore /var/lib/spotik/manifest.db
+    rm -f /var/lib/ponify/manifest.db-wal /var/lib/ponify/manifest.db-shm
+    cp "$src" /var/lib/ponify/manifest.db.restore
+    chown 10001:10001 /var/lib/ponify/manifest.db.restore
+    chmod 600 /var/lib/ponify/manifest.db.restore
+    mv /var/lib/ponify/manifest.db.restore /var/lib/ponify/manifest.db
   '
 docker compose up -d
-docker exec spotik-syncd ls -ln /var/lib/spotik/manifest.db   # 10001 10001, -rw-------
+docker exec ponify-syncd ls -ln /var/lib/ponify/manifest.db   # 10001 10001, -rw-------
 ```
 
 Эквивалент без root-helper: временно `chmod 644` бэкап на хосте и выполнить
@@ -453,16 +453,16 @@ run`, без `cap_drop`), но файл бэкапа на хосте тогда 
 ```bash
 # --- на glebprod (пользователь deploy) ---
 # копия backup -> restore-test.db в volume (docker cp кладёт root:root 0600)
-docker cp /home/deploy/backups/spotik/spotik-manifest-YYYYMMDD-HHMMSS.db \
-  spotik-syncd:/var/lib/spotik/restore-test.db
+docker cp /home/deploy/backups/ponify/ponify-manifest-YYYYMMDD-HHMMSS.db \
+  ponify-syncd:/var/lib/ponify/restore-test.db
 docker run --rm --user 0:0 --entrypoint sh \
-  -v spotik-data:/var/lib/spotik spotik-syncd:local -c \
-  'chown 10001:10001 /var/lib/spotik/restore-test.db && chmod 600 /var/lib/spotik/restore-test.db'
-docker run -d --rm --name spotik-restore --user 10001:10001 \
-  -p 127.0.0.1:18087:8787 -v spotik-data:/var/lib/spotik \
+  -v ponify-data:/var/lib/ponify ponify-syncd:local -c \
+  'chown 10001:10001 /var/lib/ponify/restore-test.db && chmod 600 /var/lib/ponify/restore-test.db'
+docker run -d --rm --name ponify-restore --user 10001:10001 \
+  -p 127.0.0.1:18087:8787 -v ponify-data:/var/lib/ponify \
   --read-only --tmpfs /tmp:size=16m,mode=1777 --cap-drop ALL \
-  --security-opt no-new-privileges:true spotik-syncd:local \
-  /opt/spotik/spotik-syncd serve --addr 0.0.0.0:8787 --db /var/lib/spotik/restore-test.db
+  --security-opt no-new-privileges:true ponify-syncd:local \
+  /opt/ponify/ponify-syncd serve --addr 0.0.0.0:8787 --db /var/lib/ponify/restore-test.db
 
 # --- на ноутбуке ---
 ssh -N -L 127.0.0.1:18087:127.0.0.1:18087 glebprod-deploy
@@ -470,10 +470,10 @@ ssh -N -L 127.0.0.1:18087:127.0.0.1:18087 glebprod-deploy
 curl -fsS http://127.0.0.1:18087/healthz
 
 # --- снова на glebprod (пользователь deploy) ---
-docker stop spotik-restore
+docker stop ponify-restore
 docker run --rm --user 0:0 --entrypoint sh \
-  -v spotik-data:/var/lib/spotik spotik-syncd:local -c \
-  'rm -f /var/lib/spotik/restore-test.db /var/lib/spotik/restore-test.db-wal /var/lib/spotik/restore-test.db-shm'
+  -v ponify-data:/var/lib/ponify ponify-syncd:local -c \
+  'rm -f /var/lib/ponify/restore-test.db /var/lib/ponify/restore-test.db-wal /var/lib/ponify/restore-test.db-shm'
 ```
 
 ### HTTPS через Caddy (хостовый)
@@ -512,18 +512,18 @@ curl -sI --max-time 10 https://player.r4r1ty.fun/healthz \
 ### Откат (согласовано с artifacts/vds-audit.md §10)
 
 ```bash
-# 1) остановить/удалить контейнер и проект Spotik (соседний apps не трогать)
-cd ~/apps/spotik && docker compose down      # volume spotik-data сохраняется
-docker image rm spotik-syncd:local 2>/dev/null || true
-# 2) удалить user timer и сам каталог проекта; ~/backups/spotik НЕ трогаем
-systemctl --user disable --now spotik-backup.timer 2>/dev/null || true
-rm -f ~/.config/systemd/user/spotik-backup.service \
-      ~/.config/systemd/user/spotik-backup.timer
+# 1) остановить/удалить контейнер и проект Ponify (соседний apps не трогать)
+cd ~/apps/ponify && docker compose down      # volume ponify-data сохраняется
+docker image rm ponify-syncd:local 2>/dev/null || true
+# 2) удалить user timer и сам каталог проекта; ~/backups/ponify НЕ трогаем
+systemctl --user disable --now ponify-backup.timer 2>/dev/null || true
+rm -f ~/.config/systemd/user/ponify-backup.service \
+      ~/.config/systemd/user/ponify-backup.timer
 systemctl --user daemon-reload
 systemctl --user list-timers --all --no-pager
-rm -rf ~/apps/spotik                          # бэкапы в ~/backups/spotik остаются
+rm -rf ~/apps/ponify                          # бэкапы в ~/backups/ponify остаются
 # полное удаление volume — только после архива бэкапов:
-# docker volume rm spotik-data
+# docker volume rm ponify-data
 # 3) вернуть Caddyfile (root, см. audit §10): cp -a бэкапа,
 #    chown root:caddy && chmod 0640, caddy validate, systemctl kill -s USR1 caddy
 #    (fallback: systemctl restart caddy в окно низкой нагрузки)
@@ -537,22 +537,22 @@ slirp4netns/собственном netns, port-driver `builtin`; Caddy-блок 
 
 ### Smoke-чек-лист после деплоя (T12R §4)
 
-1. **id/version**: `docker exec spotik-syncd id` → `uid=10001(spotik)
-   gid=10001(spotik)`; `docker exec spotik-syncd /opt/spotik/spotik-syncd
+1. **id/version**: `docker exec ponify-syncd id` → `uid=10001(ponify)
+   gid=10001(ponify)`; `docker exec ponify-syncd /opt/ponify/ponify-syncd
    --version` → `0.2.0`; `docker ps` → `Up ... (healthy)`.
-2. **volume**: `docker exec spotik-syncd ls -ldn /var/lib/spotik
-   /var/lib/spotik/backups` → `10001 10001`; `docker exec spotik-syncd sh -c
-   'touch /var/lib/spotik/.w && rm -f /var/lib/spotik/.w'` без ошибок; если
+2. **volume**: `docker exec ponify-syncd ls -ldn /var/lib/ponify
+   /var/lib/ponify/backups` → `10001 10001`; `docker exec ponify-syncd sh -c
+   'touch /var/lib/ponify/.w && rm -f /var/lib/ponify/.w'` без ошибок; если
    нет — plain `docker run --user 0:0 ... chown` (см. «Данные, права»).
 3. **API**: healthz на glebprod/через туннель `:18080` и публично
    `https://player.r4r1ty.fun/healthz` → `200 {"status":"ok",...}`; без токена
    `/v1/snapshot` → `401`; с токеном → `200`; временный `revoke-test`
    `token add`/`revoke` → до `200`, после `403`; серия запросов без токена
    даёт `429` + `Retry-After` (лимитер).
-4. **backup**: `/bin/bash .../spotik-backup.sh` дважды подряд → два разных
-   файла `spotik-manifest-YYYYMMDD-HHMMSS.db` в `/home/deploy/backups/spotik/`
+4. **backup**: `/bin/bash .../ponify-backup.sh` дважды подряд → два разных
+   файла `ponify-manifest-YYYYMMDD-HHMMSS.db` в `/home/deploy/backups/ponify/`
    (0600, каталог 0700); ротация: файл старше 14 дней удаляется; повторный
-   запуск не падает с «exists»; `systemctl --user list-timers | grep spotik`.
+   запуск не падает с «exists»; `systemctl --user list-timers | grep ponify`.
 5. **restore**: восстановление из бэкапа и тестовый `serve` на `:18087` с
    `restore-test.db`, healthz через туннель, затем остановка и очистка
    `restore-test.db*` (см. «Бэкап и восстановление»).
@@ -562,8 +562,8 @@ slirp4netns/собственном netns, port-driver `builtin`; Caddy-блок 
    (`gandon.broodmother.me`, `ssau.r4r1ty.fun`, `pr.vrtx.net.ru`) отвечают с
    теми же статусами/заголовками; сервисы `xray-exit`, `openflux@cups1`,
    `ssau-*`, `caddy`, `eda-telemetry`, `fail2ban` — active.
-7. **trusted proxies**: `docker logs spotik-syncd` показывает фактический
-   `client_ip`; решение о `SPOTIK_TRUSTED_PROXIES` — только после этой
+7. **trusted proxies**: `docker logs ponify-syncd` показывает фактический
+   `client_ip`; решение о `PONIFY_TRUSTED_PROXIES` — только после этой
    проверки (см. раздел выше).
 
 ## Структура
@@ -572,15 +572,15 @@ slirp4netns/собственном netns, port-driver `builtin`; Caddy-блок 
 server/
   Dockerfile                   multi-stage сборка образа (golang:1.27.4-alpine -> alpine:3.22)
   .dockerignore                исключает секреты/данные/каталог/токены из контекста
-  docker-compose.yml           для /home/deploy/apps/spotik (context ./src, порт 18080)
-  cmd/spotik-syncd/main.go     CLI: serve/token/import-catalog/import-album-completion/backup, graceful shutdown, bootstrap-токены
+  docker-compose.yml           для /home/deploy/apps/ponify (context ./src, порт 18080)
+  cmd/ponify-syncd/main.go     CLI: serve/token/import-catalog/import-album-completion/backup, graceful shutdown, bootstrap-токены
   internal/protocol/           типы, валидация set (включая album_completion v2), HLC, редьюсер, парсер catalog.jsonl и album-completion.jsonl
   internal/store/              SQLite: ops, devices (sha256 токена), meta, VACUUM INTO
   internal/api/                HTTP API, Bearer auth, лимиты, JSON-логи, recovery
-  deploy/spotik-syncd.service  systemd-юнит (VDS/systemd)
+  deploy/ponify-syncd.service  systemd-юнит (VDS/systemd)
   deploy/syncd.env.example     пример окружения (без секретов), вкл. Docker-переменные
   deploy/Caddyfile.player.snippet  site-блок Caddy для player.r4r1ty.fun (порт 18080)
-  deploy/spotik-backup.sh      бэкап SQLite из rootless Docker в ~/backups/spotik, ротация 14 дней
-  deploy/spotik-backup.service systemd user unit (oneshot, /bin/bash, DOCKER_HOST)
-  deploy/spotik-backup.timer   systemd user timer (ежедневно 03:30 UTC)
+  deploy/ponify-backup.sh      бэкап SQLite из rootless Docker в ~/backups/ponify, ротация 14 дней
+  deploy/ponify-backup.service systemd user unit (oneshot, /bin/bash, DOCKER_HOST)
+  deploy/ponify-backup.timer   systemd user timer (ежедневно 03:30 UTC)
 ```

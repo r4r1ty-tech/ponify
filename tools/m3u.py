@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Генератор локальных M3U8-плейлистов Spotik из снимка манифеста и скана папки.
+"""Генератор локальных M3U8-плейлистов Ponify из снимка манифеста и скана папки.
 
 Плейлисты:
   * liked_newest.m3u8 — liked, added_at по убыванию (свежие сверху);
@@ -25,7 +25,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-LOGGER = logging.getLogger("spotik.m3u")
+LOGGER = logging.getLogger("ponify.m3u")
 
 DEFAULT_SNAPSHOT = Path(__file__).resolve().parent.parent / "manifest-snapshot.jsonl"
 

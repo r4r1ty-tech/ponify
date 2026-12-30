@@ -1,4 +1,4 @@
-// Package config загружает конфигурацию spotik-fetcher из JSON-файла и переменных окружения.
+// Package config загружает конфигурацию ponify-fetcher из JSON-файла и переменных окружения.
 package config
 
 import (
@@ -143,7 +143,7 @@ func Default() Config {
 	return Config{
 		MaxSizeBytes: 4 << 30,
 		QBT: QBT{
-			Category:        "spotik",
+			Category:        "ponify",
 			PollInterval:    Duration(2 * time.Second),
 			MetadataTimeout: Duration(2 * time.Minute),
 			Timeout:         Duration(30 * time.Minute),
@@ -164,7 +164,7 @@ func Default() Config {
 		},
 		HTTP: HTTP{
 			Timeout:   Duration(30 * time.Minute),
-			UserAgent: "spotik-fetcher/1",
+			UserAgent: "ponify-fetcher/1",
 		},
 		Verify: Verify{
 			FFProbe:             "ffprobe",
@@ -191,13 +191,13 @@ func Default() Config {
 // DefaultPath возвращает путь к пользовательскому конфигу по умолчанию.
 func DefaultPath() string {
 	if dir := os.Getenv("XDG_CONFIG_HOME"); dir != "" {
-		return filepath.Join(dir, "spotik-fetcher", "config.json")
+		return filepath.Join(dir, "ponify", "fetcher.json")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "config.json"
 	}
-	return filepath.Join(home, ".config", "spotik-fetcher", "config.json")
+	return filepath.Join(home, ".config", "ponify", "fetcher.json")
 }
 
 // Load читает конфиг из path (или пути по умолчанию, если path пуст), затем применяет env.
@@ -247,25 +247,25 @@ func envOverride(dst *string, name string) {
 }
 
 func applyEnv(c *Config) error {
-	envOverride(&c.QBT.URL, "SPOTIK_QBT_URL")
-	envOverride(&c.QBT.Username, "SPOTIK_QBT_USERNAME")
-	envOverride(&c.QBT.Password, "SPOTIK_QBT_PASSWORD")
-	envOverride(&c.QBT.PasswordFile, "SPOTIK_QBT_PASSWORD_FILE")
-	envOverride(&c.YouTube.Bin, "SPOTIK_YOUTUBE_BIN")
-	envOverride(&c.YouTube.Proxy, "SPOTIK_YOUTUBE_PROXY")
-	envOverride(&c.Slskd.URL, "SPOTIK_SLSKD_URL")
-	envOverride(&c.Slskd.APIKey, "SPOTIK_SLSKD_API_KEY")
-	envOverride(&c.Slskd.APIKeyFile, "SPOTIK_SLSKD_API_KEY_FILE")
-	envOverride(&c.Slskd.Username, "SPOTIK_SLSKD_USERNAME")
-	envOverride(&c.Slskd.Password, "SPOTIK_SLSKD_PASSWORD")
-	envOverride(&c.Slskd.PasswordFile, "SPOTIK_SLSKD_PASSWORD_FILE")
-	envOverride(&c.Slskd.DownloadsDir, "SPOTIK_SLSKD_DOWNLOADS_DIR")
-	envOverride(&c.Slskd.Mode, "SPOTIK_SLSKD_MODE")
-	envOverride(&c.Log.Level, "SPOTIK_LOG_LEVEL")
-	if v := os.Getenv("SPOTIK_YOUTUBE_TIMEOUT"); v != "" {
+	envOverride(&c.QBT.URL, "PONIFY_QBT_URL")
+	envOverride(&c.QBT.Username, "PONIFY_QBT_USERNAME")
+	envOverride(&c.QBT.Password, "PONIFY_QBT_PASSWORD")
+	envOverride(&c.QBT.PasswordFile, "PONIFY_QBT_PASSWORD_FILE")
+	envOverride(&c.YouTube.Bin, "PONIFY_YOUTUBE_BIN")
+	envOverride(&c.YouTube.Proxy, "PONIFY_YOUTUBE_PROXY")
+	envOverride(&c.Slskd.URL, "PONIFY_SLSKD_URL")
+	envOverride(&c.Slskd.APIKey, "PONIFY_SLSKD_API_KEY")
+	envOverride(&c.Slskd.APIKeyFile, "PONIFY_SLSKD_API_KEY_FILE")
+	envOverride(&c.Slskd.Username, "PONIFY_SLSKD_USERNAME")
+	envOverride(&c.Slskd.Password, "PONIFY_SLSKD_PASSWORD")
+	envOverride(&c.Slskd.PasswordFile, "PONIFY_SLSKD_PASSWORD_FILE")
+	envOverride(&c.Slskd.DownloadsDir, "PONIFY_SLSKD_DOWNLOADS_DIR")
+	envOverride(&c.Slskd.Mode, "PONIFY_SLSKD_MODE")
+	envOverride(&c.Log.Level, "PONIFY_LOG_LEVEL")
+	if v := os.Getenv("PONIFY_YOUTUBE_TIMEOUT"); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil {
-			return fmt.Errorf("SPOTIK_YOUTUBE_TIMEOUT: %w", err)
+			return fmt.Errorf("PONIFY_YOUTUBE_TIMEOUT: %w", err)
 		}
 		c.YouTube.Timeout = Duration(d)
 	}

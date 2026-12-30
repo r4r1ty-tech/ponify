@@ -5,7 +5,7 @@
     "username": "admin",
     "password": "",
     "password_file": "",
-    "category": "spotik",
+    "category": "ponify",
     "poll_interval": "2s",
     "metadata_timeout": "2m",
     "timeout": "30m",
@@ -53,6 +53,6 @@
   },
   "http": {
     "timeout": "30m",
-    "user_agent": "spotik-fetcher/1"
+    "user_agent": "ponify-fetcher/1"
   }
 }

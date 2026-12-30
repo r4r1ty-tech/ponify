@@ -1,4 +1,4 @@
-// Command spotik-syncd is the Spotik manifest synchronization daemon and CLI.
+// Command ponify-syncd is the Ponify manifest synchronization daemon and CLI.
 package main
 
 import (
@@ -20,35 +20,35 @@ import (
 	"syscall"
 	"time"
 
-	"spotik/server/internal/api"
-	"spotik/server/internal/protocol"
-	"spotik/server/internal/store"
+	"github.com/r4r1ty-tech/ponify/server/internal/api"
+	"github.com/r4r1ty-tech/ponify/server/internal/protocol"
+	"github.com/r4r1ty-tech/ponify/server/internal/store"
 )
 
 const version = "0.2.0"
 
-const defaultDB = "/var/lib/spotik/manifest.db"
+const defaultDB = "/var/lib/ponify/manifest.db"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintf(os.Stderr, "spotik-syncd: %v\n", err)
+		fmt.Fprintf(os.Stderr, "ponify-syncd: %v\n", err)
 		os.Exit(1)
 	}
 }
 
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
-  spotik-syncd serve [--addr 127.0.0.1:8787] [--db PATH] [--tokens FILE|dev=token,...]
+  ponify-syncd serve [--addr 127.0.0.1:8787] [--db PATH] [--tokens FILE|dev=token,...]
       [--rate-limit-unauth-per-min 60] [--rate-limit-device-per-min 300]
       [--rate-limit-burst N] [--rate-limit-unauth-burst 20] [--rate-limit-device-burst 60]
       [--trusted-proxies 127.0.0.1/32,::1/128|none]
-  spotik-syncd token add <device_id> [--db PATH]
-  spotik-syncd token list [--db PATH]
-  spotik-syncd token revoke <device_id> [--db PATH]
-  spotik-syncd import-catalog <catalog.jsonl> [--db PATH]
-  spotik-syncd import-album-completion <album-completion.jsonl> [--db PATH]
-  spotik-syncd backup <dest.db> [--db PATH]
-  spotik-syncd --version`)
+  ponify-syncd token add <device_id> [--db PATH]
+  ponify-syncd token list [--db PATH]
+  ponify-syncd token revoke <device_id> [--db PATH]
+  ponify-syncd import-catalog <catalog.jsonl> [--db PATH]
+  ponify-syncd import-album-completion <album-completion.jsonl> [--db PATH]
+  ponify-syncd backup <dest.db> [--db PATH]
+  ponify-syncd --version`)
 }
 
 func run(args []string) error {
@@ -122,7 +122,7 @@ func dbPath(flags map[string]string) string {
 	if v := flags["db"]; v != "" {
 		return v
 	}
-	if v := os.Getenv("SPOTIK_DB"); v != "" {
+	if v := os.Getenv("PONIFY_DB"); v != "" {
 		return v
 	}
 	return defaultDB
@@ -480,22 +480,22 @@ func intSetting(flags map[string]string, flagName, envName string, def int) (int
 func serveOptions(flags map[string]string) (api.Options, error) {
 	opts := api.DefaultOptions()
 	var err error
-	if opts.UnauthPerMin, err = intSetting(flags, "rate-limit-unauth-per-min", "SPOTIK_RATE_LIMIT_UNAUTH_PER_MIN", opts.UnauthPerMin); err != nil {
+	if opts.UnauthPerMin, err = intSetting(flags, "rate-limit-unauth-per-min", "PONIFY_RATE_LIMIT_UNAUTH_PER_MIN", opts.UnauthPerMin); err != nil {
 		return opts, err
 	}
-	if opts.DevicePerMin, err = intSetting(flags, "rate-limit-device-per-min", "SPOTIK_RATE_LIMIT_DEVICE_PER_MIN", opts.DevicePerMin); err != nil {
+	if opts.DevicePerMin, err = intSetting(flags, "rate-limit-device-per-min", "PONIFY_RATE_LIMIT_DEVICE_PER_MIN", opts.DevicePerMin); err != nil {
 		return opts, err
 	}
-	if common, ok, err := optionalIntSetting(flags, "rate-limit-burst", "SPOTIK_RATE_LIMIT_BURST"); err != nil {
+	if common, ok, err := optionalIntSetting(flags, "rate-limit-burst", "PONIFY_RATE_LIMIT_BURST"); err != nil {
 		return opts, err
 	} else if ok {
 		opts.UnauthBurst = common
 		opts.DeviceBurst = common
 	}
-	if opts.UnauthBurst, err = intSetting(flags, "rate-limit-unauth-burst", "SPOTIK_RATE_LIMIT_UNAUTH_BURST", opts.UnauthBurst); err != nil {
+	if opts.UnauthBurst, err = intSetting(flags, "rate-limit-unauth-burst", "PONIFY_RATE_LIMIT_UNAUTH_BURST", opts.UnauthBurst); err != nil {
 		return opts, err
 	}
-	if opts.DeviceBurst, err = intSetting(flags, "rate-limit-device-burst", "SPOTIK_RATE_LIMIT_DEVICE_BURST", opts.DeviceBurst); err != nil {
+	if opts.DeviceBurst, err = intSetting(flags, "rate-limit-device-burst", "PONIFY_RATE_LIMIT_DEVICE_BURST", opts.DeviceBurst); err != nil {
 		return opts, err
 	}
 	spec := flags["trusted-proxies"]
@@ -503,7 +503,7 @@ func serveOptions(flags map[string]string) (api.Options, error) {
 		spec = flags["trust-proxy"]
 	}
 	if spec == "" {
-		spec = os.Getenv("SPOTIK_TRUSTED_PROXIES")
+		spec = os.Getenv("PONIFY_TRUSTED_PROXIES")
 	}
 	if spec == "" {
 		spec = "127.0.0.1/32,::1/128"
@@ -536,7 +536,7 @@ func serve(ctx context.Context, args []string) error {
 	}
 	addr := flags["addr"]
 	if addr == "" {
-		addr = os.Getenv("SPOTIK_ADDR")
+		addr = os.Getenv("PONIFY_ADDR")
 	}
 	if addr == "" {
 		addr = "127.0.0.1:8787"
@@ -550,7 +550,7 @@ func serve(ctx context.Context, args []string) error {
 	defer st.Close()
 	bootstrap := flags["tokens"]
 	if bootstrap == "" {
-		bootstrap = os.Getenv("SPOTIK_TOKENS")
+		bootstrap = os.Getenv("PONIFY_TOKENS")
 	}
 	if bootstrap != "" {
 		pairs, err := parseBootstrapTokens(bootstrap)

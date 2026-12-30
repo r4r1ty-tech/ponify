@@ -67,10 +67,10 @@ func compatPermuteStoredOps(ops []StoredOp, visit func([]StoredOp)) {
 }
 
 func TestToolsInitialOpsCompat(t *testing.T) {
-	opsEnv := os.Getenv("SPOTIK_OPS_FILES")
-	catPath := os.Getenv("SPOTIK_CATALOG")
+	opsEnv := os.Getenv("PONIFY_OPS_FILES")
+	catPath := os.Getenv("PONIFY_CATALOG")
 	if opsEnv == "" {
-		t.Fatal("SPOTIK_OPS_FILES is empty")
+		t.Fatal("PONIFY_OPS_FILES is empty")
 	}
 	files := strings.Split(opsEnv, string(os.PathListSeparator))
 	ours := map[string]map[string]json.RawMessage{}
@@ -150,10 +150,10 @@ func TestToolsInitialOpsCompat(t *testing.T) {
 }
 
 func TestToolsInitialOpsSourcesCompat(t *testing.T) {
-	opsEnv := os.Getenv("SPOTIK_OPS_FILES")
-	catPath := os.Getenv("SPOTIK_CATALOG")
+	opsEnv := os.Getenv("PONIFY_OPS_FILES")
+	catPath := os.Getenv("PONIFY_CATALOG")
 	if opsEnv == "" || catPath == "" {
-		t.Fatal("SPOTIK_OPS_FILES/SPOTIK_CATALOG is empty")
+		t.Fatal("PONIFY_OPS_FILES/PONIFY_CATALOG is empty")
 	}
 	files := strings.Split(opsEnv, string(os.PathListSeparator))
 	sourceTypes := map[string]int{}
@@ -298,10 +298,10 @@ func TestToolsInitialOpsSourcesCompat(t *testing.T) {
 }
 
 func TestToolsAlbumCompletionCompat(t *testing.T) {
-	acPath := os.Getenv("SPOTIK_ALBUM_COMPLETION")
-	catPath := os.Getenv("SPOTIK_CATALOG")
+	acPath := os.Getenv("PONIFY_ALBUM_COMPLETION")
+	catPath := os.Getenv("PONIFY_CATALOG")
 	if acPath == "" || catPath == "" {
-		t.Fatal("SPOTIK_ALBUM_COMPLETION/SPOTIK_CATALOG is empty")
+		t.Fatal("PONIFY_ALBUM_COMPLETION/PONIFY_CATALOG is empty")
 	}
 	acData, err := os.ReadFile(acPath)
 	if err != nil {
@@ -420,9 +420,9 @@ func TestToolsAlbumCompletionCompat(t *testing.T) {
 }
 
 func TestToolsVectorsV2Compat(t *testing.T) {
-	path := os.Getenv("SPOTIK_VECTORS_V2")
+	path := os.Getenv("PONIFY_VECTORS_V2")
 	if path == "" {
-		t.Fatal("SPOTIK_VECTORS_V2 is empty")
+		t.Fatal("PONIFY_VECTORS_V2 is empty")
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -576,8 +576,8 @@ def test_initial_ops_chunks_parse_with_server_protocol(tmp_path: Path) -> None:
         tmp_path,
         "TestToolsInitialOpsCompat",
         {
-            "SPOTIK_OPS_FILES": os.pathsep.join(str(path.resolve()) for path in chunk_files),
-            "SPOTIK_CATALOG": str(CATALOG_PATH.resolve()),
+            "PONIFY_OPS_FILES": os.pathsep.join(str(path.resolve()) for path in chunk_files),
+            "PONIFY_CATALOG": str(CATALOG_PATH.resolve()),
         },
         subdir="overlay-initial-ops",
     )
@@ -614,8 +614,8 @@ def test_initial_ops_with_sources_parse_with_server_protocol(tmp_path: Path) -> 
         tmp_path,
         "TestToolsInitialOpsSourcesCompat",
         {
-            "SPOTIK_OPS_FILES": os.pathsep.join(str(path.resolve()) for path in chunk_files),
-            "SPOTIK_CATALOG": str(CATALOG_PATH.resolve()),
+            "PONIFY_OPS_FILES": os.pathsep.join(str(path.resolve()) for path in chunk_files),
+            "PONIFY_CATALOG": str(CATALOG_PATH.resolve()),
         },
         subdir="overlay-initial-ops-sources",
     )
@@ -648,8 +648,8 @@ def test_album_completion_file_parses_with_server_protocol(tmp_path: Path) -> No
         tmp_path,
         "TestToolsAlbumCompletionCompat",
         {
-            "SPOTIK_ALBUM_COMPLETION": str(ALBUM_COMPLETION_PATH.resolve()),
-            "SPOTIK_CATALOG": str(CATALOG_PATH.resolve()),
+            "PONIFY_ALBUM_COMPLETION": str(ALBUM_COMPLETION_PATH.resolve()),
+            "PONIFY_CATALOG": str(CATALOG_PATH.resolve()),
         },
         subdir="overlay-album-completion",
     )
@@ -687,6 +687,6 @@ def test_protocol_vectors_v2_match_go_reducer(tmp_path: Path) -> None:
     _run_overlay_go_test(
         tmp_path,
         "TestToolsVectorsV2Compat",
-        {"SPOTIK_VECTORS_V2": str(VECTORS_V2_PATH.resolve())},
+        {"PONIFY_VECTORS_V2": str(VECTORS_V2_PATH.resolve())},
         subdir="overlay-vectors-v2",
     )

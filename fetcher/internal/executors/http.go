@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"spotik-fetcher/internal/config"
-	"spotik-fetcher/internal/model"
-	"spotik-fetcher/internal/sanitize"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/sanitize"
 )
 
 // HTTP — исполнитель рецепта http: скачивание через net/http с Range-резюмом и таймаутом.
@@ -85,7 +85,7 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 	}
 	ua := h.CFG.UserAgent
 	if ua == "" {
-		ua = "spotik-fetcher/1"
+		ua = "ponify-fetcher/1"
 	}
 	req.Header.Set("User-Agent", ua)
 	if offset > 0 {

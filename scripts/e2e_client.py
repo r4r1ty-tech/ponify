@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Тестовый клиент синхронизации Spotik (только stdlib) для scripts/e2e.sh.
+"""Тестовый клиент синхронизации Ponify (только stdlib) для scripts/e2e.sh.
 
 Это не продакшн-клиент, а минимальный эталон для герметичного E2E:
   * state JSON на устройство (cursor, tracks с tombstone, local_tracks, outbox);
@@ -39,7 +39,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-CLIENT_VERSION = "spotik-e2e-client/1"
+CLIENT_VERSION = "ponify-e2e-client/1"
 AUDIO_EXTS = {
     ".flac", ".opus", ".ogg", ".oga", ".mp3", ".m4a", ".aac",
     ".wav", ".aiff", ".aif", ".wv", ".ape", ".alac",
@@ -154,7 +154,7 @@ class Api:
 
     def request(self, method: str, path: str, body: Any = None, auth: bool = True) -> tuple[int, Any, bytes]:
         url = self.base + path
-        headers = {"Accept": "application/json", "User-Agent": "spotik-e2e-client/1"}
+        headers = {"Accept": "application/json", "User-Agent": "ponify-e2e-client/1"}
         data = None
         if body is not None:
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -1222,11 +1222,11 @@ def run_sync(args: argparse.Namespace, mutation: tuple[str, str] | None = None) 
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Тестовый клиент синхронизации Spotik (E2E)")
+    parser = argparse.ArgumentParser(description="Тестовый клиент синхронизации Ponify (E2E)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add_common(p: argparse.ArgumentParser) -> None:
-        p.add_argument("--server", required=True, help="URL spotik-syncd")
+        p.add_argument("--server", required=True, help="URL ponify-syncd")
         p.add_argument("--token-file", required=True, help="файл с bearer-токеном (0600)")
         p.add_argument("--library", required=True, help="каталог локальной библиотеки")
         p.add_argument("--state-dir", required=True, help="каталог state/trash/playlists устройства")

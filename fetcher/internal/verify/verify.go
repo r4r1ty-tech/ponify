@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"spotik-fetcher/internal/config"
-	"spotik-fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
 )
 
 // Verifier содержит настройки внешних утилит.

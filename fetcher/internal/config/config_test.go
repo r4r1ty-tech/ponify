@@ -8,26 +8,40 @@ import (
 	"time"
 )
 
-// clearSpotikEnv делает тесты герметичными к внешним переменным SPOTIK_*.
-func clearSpotikEnv(t *testing.T) {
+// clearPonifyEnv делает тесты герметичными к внешним переменным PONIFY_*.
+func clearPonifyEnv(t *testing.T) {
 	t.Helper()
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(name, "SPOTIK_") {
+		if strings.HasPrefix(name, "PONIFY_") {
 			t.Setenv(name, "")
 		}
 	}
 }
 
+func TestDefaultPathUsesPonifyDir(t *testing.T) {
+	clearPonifyEnv(t)
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	if got, want := DefaultPath(), filepath.Join(dir, "ponify", "fetcher.json"); got != want {
+		t.Fatalf("DefaultPath(XDG_CONFIG_HOME)=%q, want %q", got, want)
+	}
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("HOME", dir)
+	if got, want := DefaultPath(), filepath.Join(dir, ".config", "ponify", "fetcher.json"); got != want {
+		t.Fatalf("DefaultPath(HOME)=%q, want %q", got, want)
+	}
+}
+
 func TestLoadDefaultsAndJSON(t *testing.T) {
-	clearSpotikEnv(t)
+	clearPonifyEnv(t)
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	cfg, err := Load("", false)
 	if err != nil {
 		t.Fatalf("Load default: %v", err)
 	}
-	if cfg.QBT.Category != "spotik" || cfg.Retry.MaxAttempts != 3 || cfg.Verify.DurationToleranceMS != 3000 {
+	if cfg.QBT.Category != "ponify" || cfg.Retry.MaxAttempts != 3 || cfg.Verify.DurationToleranceMS != 3000 {
 		t.Fatalf("неожиданные значения по умолчанию: %+v", cfg)
 	}
 	if cfg.QBT.MetadataTimeout.D() != 2*time.Minute {
@@ -75,22 +89,22 @@ func TestLoadDefaultsAndJSON(t *testing.T) {
 }
 
 func TestLoadEnvOverrides(t *testing.T) {
-	clearSpotikEnv(t)
+	clearPonifyEnv(t)
 	dir := t.TempDir()
 	passFile := filepath.Join(dir, "pass")
 	if err := os.WriteFile(passFile, []byte("envpass\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("SPOTIK_QBT_URL", "http://qbt:8080")
-	t.Setenv("SPOTIK_QBT_USERNAME", "user1")
-	t.Setenv("SPOTIK_QBT_PASSWORD", "")
-	t.Setenv("SPOTIK_QBT_PASSWORD_FILE", passFile)
-	t.Setenv("SPOTIK_SLSKD_URL", "http://slskd:5030")
-	t.Setenv("SPOTIK_SLSKD_API_KEY", "key123")
-	t.Setenv("SPOTIK_SLSKD_MODE", "auto")
-	t.Setenv("SPOTIK_LOG_LEVEL", "warn")
-	t.Setenv("SPOTIK_YOUTUBE_TIMEOUT", "2m")
-	t.Setenv("SPOTIK_YOUTUBE_PROXY", "socks5://user:secretpass@127.0.0.1:1080")
+	t.Setenv("PONIFY_QBT_URL", "http://qbt:8080")
+	t.Setenv("PONIFY_QBT_USERNAME", "user1")
+	t.Setenv("PONIFY_QBT_PASSWORD", "")
+	t.Setenv("PONIFY_QBT_PASSWORD_FILE", passFile)
+	t.Setenv("PONIFY_SLSKD_URL", "http://slskd:5030")
+	t.Setenv("PONIFY_SLSKD_API_KEY", "key123")
+	t.Setenv("PONIFY_SLSKD_MODE", "auto")
+	t.Setenv("PONIFY_LOG_LEVEL", "warn")
+	t.Setenv("PONIFY_YOUTUBE_TIMEOUT", "2m")
+	t.Setenv("PONIFY_YOUTUBE_PROXY", "socks5://user:secretpass@127.0.0.1:1080")
 	cfg, err := Load("", false)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -110,7 +124,7 @@ func TestLoadEnvOverrides(t *testing.T) {
 }
 
 func TestLoadErrors(t *testing.T) {
-	clearSpotikEnv(t)
+	clearPonifyEnv(t)
 	if _, err := Load(filepath.Join(t.TempDir(), "missing.json"), true); err == nil {
 		t.Fatal("ожидалась ошибка отсутствующего явного конфига")
 	}
@@ -151,7 +165,7 @@ func TestDurationJSON(t *testing.T) {
 }
 
 func TestMaxSizeAndRequestTimeout(t *testing.T) {
-	clearSpotikEnv(t)
+	clearPonifyEnv(t)
 	def := Default()
 	if def.MaxSizeBytes != 4<<30 || def.Slskd.RequestTimeout.D() != 30*time.Second {
 		t.Fatalf("дефолты: max_size=%d req_timeout=%v", def.MaxSizeBytes, def.Slskd.RequestTimeout.D())
@@ -171,7 +185,7 @@ func TestMaxSizeAndRequestTimeout(t *testing.T) {
 }
 
 func TestMetadataTimeoutValidation(t *testing.T) {
-	clearSpotikEnv(t)
+	clearPonifyEnv(t)
 	def := Default()
 	if def.QBT.MetadataTimeout.D() != 2*time.Minute {
 		t.Fatalf("дефолтный metadata_timeout = %v", def.QBT.MetadataTimeout.D())
@@ -199,7 +213,7 @@ func TestMetadataTimeoutValidation(t *testing.T) {
 }
 
 func TestYouTubeProxyValidationAndNoSecretInErrors(t *testing.T) {
-	clearSpotikEnv(t)
+	clearPonifyEnv(t)
 	const secret = "SECRET_PROXY_PASSWORD_42"
 	valid := []string{
 		"socks5://127.0.0.1:1080",
@@ -257,7 +271,7 @@ func TestYouTubeProxyValidationAndNoSecretInErrors(t *testing.T) {
 }
 
 func TestUnknownConfigFieldsRejected(t *testing.T) {
-	clearSpotikEnv(t)
+	clearPonifyEnv(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.json")
 	if err := os.WriteFile(path, []byte(`{"http":{"max_size_bytes": 100}}`), 0o600); err != nil {

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 from urllib.parse import urlsplit, urlunsplit
 
-LOGGER = logging.getLogger("spotik.build_manifest")
+LOGGER = logging.getLogger("ponify.build_manifest")
 
 DEFAULT_CATALOG = Path(__file__).resolve().parent.parent / "catalog.jsonl"
 DEFAULT_SOURCES = Path(__file__).resolve().parent.parent / "sources" / "sources.jsonl"

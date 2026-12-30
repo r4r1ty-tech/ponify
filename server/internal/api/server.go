@@ -1,4 +1,4 @@
-// Package api implements the spotik-syncd HTTP API.
+// Package api implements the ponify-syncd HTTP API.
 package api
 
 import (
@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"spotik/server/internal/protocol"
-	"spotik/server/internal/store"
+	"github.com/r4r1ty-tech/ponify/server/internal/protocol"
+	"github.com/r4r1ty-tech/ponify/server/internal/store"
 )
 
 const (

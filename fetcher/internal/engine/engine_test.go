@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
-	"spotik-fetcher/internal/config"
-	"spotik-fetcher/internal/executors"
-	"spotik-fetcher/internal/importer"
-	"spotik-fetcher/internal/model"
-	"spotik-fetcher/internal/state"
-	"spotik-fetcher/internal/verify"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/executors"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/importer"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/state"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/verify"
 )
 
 type testEnv struct {

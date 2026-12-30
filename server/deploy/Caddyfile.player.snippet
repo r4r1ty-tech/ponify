@@ -1,4 +1,4 @@
-# Site-блок Caddy для spotik-syncd (glebprod).
+# Site-блок Caddy для ponify-syncd (glebprod).
 # Порт 18080 — публикация rootless Docker только на 127.0.0.1 (см. docker-compose.yml,
 # artifacts/vds-audit.md §7; 18087 — резерв/тестовый порт restore).
 #
@@ -11,7 +11,7 @@
 #   3. На хосте curl -fsS http://127.0.0.1:18080/healthz -> 200 (контейнер поднят).
 #
 # Применение (выполняет root/Алексей на glebprod, НЕ из контейнера и НЕ агентом):
-#   1. Бэкап: cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-pre-spotik-$(date -u +%Y%m%d-%H%M%S)
+#   1. Бэкап: cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-pre-ponify-$(date -u +%Y%m%d-%H%M%S)
 #   2. Вставить блок ниже В КОНЕЦ /etc/caddy/Caddyfile (вне других site-блоков;
 #      существующие блоки gandon/ssau/pr.vrtx не менять).
 #   3. Проверка синтаксиса:
@@ -31,7 +31,7 @@
 #       если Server всё же виден, проверить фактический ответ/версию Caddy на хосте.)
 #   6. Проверить старые сайты (gandon.broodmother.me, ssau.r4r1ty.fun, pr.vrtx.net.ru) —
 #      заголовки/статус должны остаться прежними; при ошибке откатить:
-#        cp -a /etc/caddy/Caddyfile.bak-pre-spotik-... /etc/caddy/Caddyfile
+#        cp -a /etc/caddy/Caddyfile.bak-pre-ponify-... /etc/caddy/Caddyfile
 #        chown root:caddy /etc/caddy/Caddyfile && chmod 0640 /etc/caddy/Caddyfile
 #        caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 #        systemctl kill -s USR1 caddy

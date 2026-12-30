@@ -54,7 +54,7 @@ func (r Recipe) Normalize() Recipe {
 	return r
 }
 
-// Track — запись манифеста Spotik.
+// Track — запись манифеста Ponify.
 type Track struct {
 	ID          string   `json:"id"`
 	ISRC        string   `json:"isrc"`

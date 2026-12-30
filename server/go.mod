@@ -1,4 +1,4 @@
-module spotik/server
+module github.com/r4r1ty-tech/ponify/server
 
 go 1.27.4
 

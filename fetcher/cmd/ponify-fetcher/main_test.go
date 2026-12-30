@@ -11,10 +11,10 @@ import (
 )
 
 func TestParseArgsDoesNotLeakEnvSecretsInUsage(t *testing.T) {
-	t.Setenv("SPOTIK_TOKEN", "ENV_SECRET_TOKEN")
-	t.Setenv("SPOTIK_SERVER", "http://env-server:8787")
-	t.Setenv("SPOTIK_SNAPSHOT", "/env/secret/snapshot.jsonl")
-	t.Setenv("SPOTIK_LIBRARY", "/env/libs")
+	t.Setenv("PONIFY_TOKEN", "ENV_SECRET_TOKEN")
+	t.Setenv("PONIFY_SERVER", "http://env-server:8787")
+	t.Setenv("PONIFY_SNAPSHOT", "/env/secret/snapshot.jsonl")
+	t.Setenv("PONIFY_LIBRARY", "/env/libs")
 	var buf bytes.Buffer
 	_, _, _, err := parseArgs([]string{"-h"}, &buf)
 	if !errors.Is(err, flag.ErrHelp) {

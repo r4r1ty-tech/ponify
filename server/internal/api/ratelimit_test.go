@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"spotik/server/internal/protocol"
-	"spotik/server/internal/store"
+	"github.com/r4r1ty-tech/ponify/server/internal/protocol"
+	"github.com/r4r1ty-tech/ponify/server/internal/store"
 )
 
 func newRateEnv(t *testing.T, opts Options) *testEnv {

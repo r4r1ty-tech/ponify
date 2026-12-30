@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"spotik-fetcher/internal/sanitize"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/sanitize"
 )
 
 // Client — клиент qBittorrent Web API v2. Пароль и cookie никогда не логируются.

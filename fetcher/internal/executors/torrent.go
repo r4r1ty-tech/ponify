@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"spotik-fetcher/internal/config"
-	"spotik-fetcher/internal/model"
-	"spotik-fetcher/internal/qbit"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/qbit"
 )
 
 // Executor — интерфейс исполнителя рецепта.

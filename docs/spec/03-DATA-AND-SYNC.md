@@ -1,6 +1,6 @@
 # 03. Данные и синхронизация (протокол v1/v2, сервер 0.2.0)
 
-> **Статус:** контракт **v1** зафиксирован (`docs/protocol.md` + `docs/protocol-test-vectors.json`; сервер T2 их проходит); **v2 (`album_completion`) реализовано и ACCEPT на сервере `spotik-syncd` 0.2.0** (`docs/protocol.md` §10, `docs/protocol-test-vectors-v2.json`; T2 v2/O20 — ACCEPT, деплой O9 остаётся open). Фикс 413 — ACCEPT (bounded drain/chunked). Клиент Android: Room v1 сразу с `album_completion_json` (миграция 1→2 не нужна — PM решение), точные per-field клоки через replay ops `since=0` после `snapshot?include_deleted=1` (PM решение).
+> **Статус:** контракт **v1** зафиксирован (`docs/protocol.md` + `docs/protocol-test-vectors.json`; сервер T2 их проходит); **v2 (`album_completion`) реализовано и ACCEPT на сервере `ponify-syncd` 0.2.0** (`docs/protocol.md` §10, `docs/protocol-test-vectors-v2.json`; T2 v2/O20 — ACCEPT, деплой O9 остаётся open). Фикс 413 — ACCEPT (bounded drain/chunked). Клиенты: **Android P0–P7 + ребрендинг ACCEPT** (Room `spotik_database.db` v1 сразу с `album_completion_json` — без миграции 1→2 под поле; в P7 добавлена `spotik_downloads` → схема v2 + `MIGRATION_1_2`; точные per-field клоки через replay ops `since=0` после `snapshot?include_deleted=1`); **Linux L3 ACCEPT** (`spotik-core`, SQLite schema 2, outbox/сканер/trash/M3U/CLI/systemd). Связанные справочники: `docs/API.md`, `docs/CLIENTS.md`.
 > **Дата:** 2026-12-30
 > **Основано на:** `docs/protocol.md` (§10 v2), `docs/protocol-test-vectors.json`, `docs/protocol-test-vectors-v2.json`, `server/README.md` (0.2.0), `tools/README.md`, `docs/pixelplayer-integration.md` §3/§3.8, `docs/linux-player-integration.md` §4–5.
 
@@ -25,7 +25,7 @@
 
 ## Зачем этот документ
 
-Единый контракт между `spotik-syncd`, Android-приложением (`r4r1ty.player`) и Linux-плеером. Сервер — единственный источник истины по метаданным; аудио на сервере нет. Любое расхождение клиента с этим документом — баг клиента (или повод менять протокол через ADR + тест-векторы).
+Единый контракт между `ponify-syncd`, Android-приложением Ponify и Linux-плеером Ponify. Сервер — единственный источник истины по метаданным; аудио на сервере нет. Любое расхождение клиента с этим документом — баг клиента (или повод менять протокол через ADR + тест-векторы).
 
 ## Каталог и цифры
 
@@ -132,10 +132,10 @@
 
 | `type` | Поля рецепта | Кто исполняет |
 |---|---|---|
-| `torrent` | `infohash`, `magnet`, `url` (magnet/`.torrent`), `files[]`, `quality` | Linux: `spotik-fetcher` → qBittorrent Web API v2; Android: libtorrent4j (T10) |
+| `torrent` | `infohash`, `magnet`, `url` (magnet/`.torrent`), `files[]`, `quality` | Linux: `ponify-fetcher` → qBittorrent Web API v2; Android: libtorrent4j (T10) |
 | `youtube` | `video_id` или `url` (`http(s)://`/`ytsearch…`) или `query`, `quality` только lossy (`opus_128`, `mp3_320`, …) | Linux: yt-dlp; Android: NewPipeExtractor/InnerTubeX (T10) |
 | `soulseek` | `query`, опционально `peer`, `remote_path`, `quality` | Linux: slskd REST (или `manual`); Android: `needs_manual` (Seeker) |
-| `http` | `url` | Linux: `spotik-fetcher` net/http (Range); Android: OkHttp+Range |
+| `http` | `url` | Linux: `ponify-fetcher` net/http (Range); Android: OkHttp+Range |
 | `manual` / неизвестный | — | ручной разбор (`needs_manual`) |
 
 **Запрещено в `source`/`alt_sources`:** ключи, содержащие (без учёта регистра) `cookie`, `token`, `authorization`, `password`, `secret`, `session`, `arl` → `400 invalid_op`. Сами рецепты пробуются по порядку: `source`, затем `alt_sources`.
@@ -193,7 +193,7 @@
 - Снимок: `tracks` отсортированы по `id`; `seq` — максимальный `seq` операций (0, если журнал пуст). Снимок включает tombstone на уровне редьюсера; HTTP `GET /v1/snapshot` по умолчанию (`include_deleted=0`) отфильтровывает `deleted=true`. **Первый синк клиента обязан запрашивать `GET /v1/snapshot?include_deleted=1`** и сохранять tombstone-записи в локальном состоянии (см. §8, §11).
 - **Tombstone на клиентах:** трек с `deleted=true` скрывается из «Любимых»/«Альбомов»; локальный файл **перемещается** в `trash/` (не `rm`) на 30 дней, запись в `trash_index`/`local_tracks.state=trashed`; исходный путь удаляется из `local_tracks`. `restore` возвращает файл из `trash/` (или ставит в `wanted`, если файла нет). Чистка старше 30 дней — по расписанию/в синке.
 - **Защита от воскрешения tombstone:** если для найденного локального файла/`track_id` в локальном состоянии уже есть известный tombstone (`deleted=true`, полученный из `snapshot?include_deleted=1` или `ops`), **автоматический `add`/`restore` запрещён** — файл не индексируется (остаётся в `trash/`/скрыт), UI показывает «удалён на другом устройстве»; вернуть трек может только явное действие пользователя (`restore`). Без `include_deleted=1` при первом синке клиент с локальными файлами не увидит tombstone и при скане создаст локальный `add`, воскресив удалённый трек.
-- **`trash/` строго вне корня библиотеки:** Android — `filesDir/spotik/trash/<track_id>/<имя>` (вне MediaStore и `Music/Spotik`); Linux — `AppDirs.data/spotik/trash/<track_id>/<basename>`. `scanner_diff` игнорирует всё вне `library_root`; тест «trash не порождает `add`» обязателен.
+- **`trash/` строго вне корня библиотеки:** Android — `filesDir/spotik/trash/<track_id>/<имя>` (вне MediaStore и `Music/Ponify`); Linux — `AppDirs.data/ponify/trash/<track_id>/<basename>`. `scanner_diff` игнорирует всё вне `library_root`; тест «trash не порождает `add`» обязателен.
 - **Файл пропал локально, трек активен:** если трек ранее был локально — `wanted(pending)` (докачать); если трек никогда не был скачан — это обычная очередь на скачивание (`wanted`).
 
 ## HTTP API и лимиты
@@ -240,7 +240,7 @@
 
 ## Импорт каталога
 
-`spotik-syncd import-catalog catalog.jsonl [--db PATH]` читает JSONL (1745 строк), валидирует каждую строку тем же валидатором и создаёт по одной `add`-операции на трек:
+`ponify-syncd import-catalog catalog.jsonl [--db PATH]` читает JSONL (1745 строк), валидирует каждую строку тем же валидатором и создаёт по одной `add`-операции на трек:
 
 - `ISRC` нормализуется: `strings.TrimSpace` + верхний регистр; после нормализации `id` обязан быть `trk_<ISRC>`, иначе ошибка с номером строки и полем `id`; пустые `artists`/`contexts`/`aliases` → `[]`.
 - `device_id = "catalog"`, `track_id = row.id`.
@@ -254,24 +254,24 @@
 
 ## Клиентский цикл синхронизации
 
-Инварианты: один цикл под `flock` (Linux, `~/.local/state/spotik/sync.lock`) или `Mutex` (Android); офлайн-outbox; `op_id` генерируется один раз при создании операции; курсор и применение ops — в одной SQLite-транзакции.
+Инварианты: один цикл под `flock` (Linux, `~/.local/state/ponify/sync.lock`) или `Mutex` (Android); офлайн-outbox; `op_id` генерируется один раз при создании операции; курсор и применение ops — в одной SQLite-транзакции.
 
 1. Взять lock; проверить сеть/токен. При `401/403` — статус `unauthorized`/`token_revoked`, без бесконечных ретраев.
 2. `GET /v1/time` → `offset`, синхронизировать HLC (`last_ts`).
 3. Локальный diff библиотеки (`scanner_diff`): сравнить файлы с `local_tracks` (path/sha256/size/mtime/ISRC/track_id); новые файлы → `add`; переименование/изменение sha256/path/size/format/duration → `update`; исчезновение после grace-периода → `delete`; возврат файла → `restore`. Проверять `path`/`aliases`/`alt_sources`/секретные ключи до постановки в outbox; не отправлять ops с будущим `ts` >5 мин.
 4. `POST /v1/ops` батчами ≤500 оп / ≤1 MiB: удалить/пометить `acked` отправленные (`accepted` + `duplicates`) в одной транзакции с outbox; `413` → уменьшить батч; `400 invalid_op` → записать ошибку op, не блокировать остальные.
 5. Pull: если `cursor_seq` пуст — **строго `GET /v1/snapshot?include_deleted=1`** (сохранить все треки, **включая tombstone**, и курсор `seq` в одной транзакции), затем `GET /v1/ops?since=cursor&limit=500` в цикле до `has_more=false`; применять редьюсером и сохранять `next_seq` в одной транзакции. Если пришли новые ops — повторить pull. `include_deleted=1` обязателен только для первичного синка (и при пересборке локальной БД); `include_deleted=0` — для отладочного просмотра.
-   - **Точные per-field клоки (PM решение, протокол не меняется):** после первого синка (snapshot + курсор) клиент может выполнить **replay ops `GET /v1/ops?since=0&limit=500`** в цикле до `has_more=false` и восстановить `spotik_field_clocks` точно по тройке `(ts, device_id, op_id)` для каждого поля (ops применяются редьюсером без записи в outbox; курсор синка не откатывается). Это дороже по трафику (полный журнал), но даёт точные клоки без изменения протокола; при недоступности/ошибке replay — **fallback seeded** (клоки из снимка/локального состояния) с `warn` в лог. Android P1–P2 реализован именно так (на финальной приёмке).
+   - **Точные per-field клоки (PM решение, протокол не меняется):** после первого синка (snapshot + курсор) клиент может выполнить **replay ops `GET /v1/ops?since=0&limit=500`** в цикле до `has_more=false` и восстановить `spotik_field_clocks` точно по тройке `(ts, device_id, op_id)` для каждого поля (ops применяются редьюсером без записи в outbox; курсор синка не откатывается). Это дороже по трафику (полный журнал), но даёт точные клоки без изменения протокола; при недоступности/ошибке replay — **fallback seeded** (клоки из снимка/локального состояния) с `warn` в лог. Android P0–P7 реализован именно так (ACCEPT).
 6. Обновить `wanted`: активные (`deleted=false`) треки без локального файла/со `state=missing` → `pending`; исчерпаны рецепты/неподходящий источник → `needs_manual`; `deleted=true` → файл в `trash/` (30 дней), `wanted` очистить; `restore` → вернуть из `trash/` или в `wanted`. **Известный tombstone не воскрешается автоматическим `add`** при скане (см. §7).
 7. Перегенерировать M3U (tmp+rename) и уведомить UI/медиаскан: Android — MediaStore insert/`MediaStoreObserver`/`SyncManager.incrementalSync`; Linux — обновить `LocalLibrary`/кэш `local_music_cache.json`, `notify-send` при желании.
-8. Запустить докачку: Android — `SpotikDownloadWorker`; Linux — `spotik-fetcher sync`/systemd timer. Записать статус в `sync_state`/UI (`lastSyncAt`, `cursor`, `pendingOps`, `missingCount`, `downloading`, `phase`, `lastError`, `needsAuth`).
+8. Запустить докачку: Android — `SpotikDownloadWorker`; Linux — `ponify-fetcher sync`/systemd timer. Записать статус в `sync_state`/UI (`lastSyncAt`, `cursor`, `pendingOps`, `missingCount`, `downloading`, `phase`, `lastError`, `needsAuth`).
 9. Офлайн: outbox копится, повтор при появлении сети; `op_id` защищает от дублей.
 
 ## Локальное хранилище клиентов
 
 ### Android (`SpotikDatabase`, Room, отдельная от `PixelPlayerDatabase`)
 
-Файл `spotik_database.db`; **Room v1 сразу с `album_completion_json`** (8 таблиц; БД новая и сервер v2 0.2.0 уже есть → миграция 1→2 не нужна, PM решение). Таблицы (по `docs/pixelplayer-integration.md` §3.2):
+Файл `spotik_database.db` (внутреннее legacy-имя); **Room v1 сразу с `album_completion_json`** (8 таблиц; БД новая и сервер v2 0.2.0 уже есть → миграция 1→2 под поле не нужна, PM решение). **P7** добавил таблицу `spotik_downloads` → схема **v2** + `MIGRATION_1_2` (это единственная миграция 1→2, для загрузок). Таблицы (по `docs/pixelplayer-integration.md` §3.2, `05-ANDROID-APP.md`, `docs/CLIENTS.md`):
 
 | Таблица | Назначение | Ключевые поля |
 |---|---|---|
@@ -284,12 +284,13 @@
 | `spotik_sync_state` | курсор/статус | `key PK` (`cursor_seq`, `last_sync_ms`, `last_time_offset_ms`, `last_error`, `server_max_seq`, `device_id`? — device_id в account store) |
 | `spotik_wanted` | очередь докачки | `track_id PK`, `state`, `recipe_json`, `attempts`, `next_retry_at`, `error`, `updated_at` |
 | `spotik_album_completion` | производный индекс полных альбомов / `album_completion` (перестраивается из `spotik_tracks`; может заполняться локально на сервере v1) | `album_key PK` (нормализованные `album_artist` + `album`), `expected_track_ids_json`, `expected_total`, `complete`, `source` (`v2_field`/`context`/`local`), `updated_at` |
+| `spotik_downloads` | очередь/история встроенной докачки (P7, схема v2) | `track_id`, `state`, `job_id`, `error_code`, `attempts`, `updated_at` |
 
 Транзакции: применение pull-ops + `cursor_seq` — одной транзакцией; ack outbox — одной; скан-дифф → outbox — одной. Полные имена/классы — в `05-ANDROID-APP.md`.
 
-### Linux (`spotik.sqlite`)
+### Linux (`ponify.sqlite`)
 
-Файл `$XDG_DATA_HOME/<app-id>/spotik/spotik.sqlite` (WAL, `busy_timeout=5000`), lock `~/.local/state/spotik/sync.lock`. Схема (по `linux-player-integration.md` §4.1):
+Файл `~/.local/share/ponify/ponify/ponify.sqlite` (`$XDG_DATA_HOME/ponify/ponify/ponify.sqlite`; WAL, `busy_timeout=5000`, `schema_version=2`), lock `~/.local/state/ponify/sync.lock`. Схема (по `linux-player-integration.md` §4.1, prod `spotik-core` L3):
 
 ```sql
 CREATE TABLE local_tracks (
@@ -335,10 +336,10 @@ CREATE TABLE trash_index (
 
 - В плейлисты попадают только `deleted=false` и реально существующие файлы (сравнение по NFC-нормализованному относительному POSIX-пути).
 - Формат: `#EXTM3U`, затем `#EXTINF:<сек>,<artist> - <title>` и **абсолютный** путь; артисты через `, `; секунды `(duration_ms + 500) // 1000`; UTF-8 без BOM, LF; без `content://` и без `#PIXELPLAYER-*` маркеров (допустимы свои `#SPOTIK-*`, но не обязательны).
-- Android: абсолютный путь `<volumeRoot>/Music/Spotik/<rel>` (primary `/storage/emulated/0/...`, secondary `/storage/XXXX-XXXX/...` из `StorageVolume`/`MediaStore`, не хардкодить primary); запись атомарно через SAF (`DocumentTreeM3uFolder`: temp → backup → rename; `DocumentsContract.createDocument/renameDocument/deleteDocument`), в выбранную пользователем папку `Music/Spotik` (persistable READ|WRITE grant).
-- Linux: `~/Music/Spotik/<rel>` (реальный `$HOME`, NFC) или `~/Music/Spotik/.spotik/playlists/` (dot-каталог пропускается сканером Rustify) / `AppDirs.data/spotik/playlists/`; атомарная запись tmp+rename; писать после каждого sync/скана/загрузки.
-- `tools/m3u.py`: `--snapshot manifest-snapshot.jsonl --library ~/Music/Spotik --out-dir ~/Music/Spotik`; пишет относительные POSIX-пути от `--out-dir` ( для CLI-сценария; мобильные/десктопные клиенты генерируют абсолютные по своим правилам); проверка `deleted` — до валидации `path`, tombstone с `path: null` не ломает скрипт; дубли путей/`id` схлопываются.
-- Двусторонний `M3uSync` PixelPlayer **не смешивать** с Spotik: отдельный `SpotikM3uWriter`/`spotik/m3u.kt`.
+- Android: абсолютный путь `<volumeRoot>/Music/Ponify/<rel>` (primary `/storage/emulated/0/...`, secondary `/storage/XXXX-XXXX/...` из `StorageVolume`/`MediaStore`, не хардкодить primary); запись атомарно через SAF (`DocumentTreeM3uFolder`: temp → backup → rename; `DocumentsContract.createDocument/renameDocument/deleteDocument`), в выбранную пользователем папку `Music/Ponify` (persistable READ|WRITE grant).
+- Linux: `~/Music/Ponify/<rel>` (реальный `$HOME`, NFC) или `~/Music/Ponify/.ponify/playlists/` (dot-каталог пропускается сканером Rustify) / `~/.local/share/ponify/ponify/playlists/`; атомарная запись tmp+rename; писать после каждого sync/скана/загрузки.
+- `tools/m3u.py`: `--snapshot manifest-snapshot.jsonl --library ~/Music/Ponify --out-dir ~/Music/Ponify`; пишет относительные POSIX-пути от `--out-dir` ( для CLI-сценария; мобильные/десктопные клиенты генерируют абсолютные по своим правилам); проверка `deleted` — до валидации `path`, tombstone с `path: null` не ломает скрипт; дубли путей/`id` схлопываются.
+- Двусторонний `M3uSync` PixelPlayer **не смешивать** с Ponify-синком: отдельный `SpotikM3uWriter`/`spotik/m3u.kt`.
 
 ## Тест-векторы
 
@@ -355,7 +356,7 @@ CREATE TABLE trash_index (
 | `add_after_delete_resurrects` | Более поздний `add` ставит `deleted=false` и перезаписывает переданные поля. |
 | `merge_duplicate_alias_in_one_op` | Дубли `spotify_uri` внутри одной операции: поздние non-null поля побеждают, непустой `artists` сохраняется, `contexts` union+sort, алиасы отсортированы по `spotify_uri`. |
 
-Где прогоняются: Go-сервер (`server/internal/protocol`, `go test ./...`), Python-кросс-тест (`tools/tests/test_protocol_compat.py`), Android JUnit (`app/src/test/resources/spotik/protocol-test-vectors.json`), Linux `commonTest`/`desktopTest`. Редьюсер обязан быть независим от порядка операций (тест дополнительно проверяет перестановки). Для v2 добавлен `docs/protocol-test-vectors-v2.json` (`version: 2`, 11 кейсов, ожидаемый снимок — полный Track, включая `"album_completion": null`; реализовано и ACCEPT в сервере 0.2.0); v1-файл не изменяется, отклонение v2-полей v1-сервером покрыто тестами, а не отдельной секцией JSON; в Android P1–P2 включены векторы v1 и v2 (реализовано, на финальной приёмке).
+Где прогоняются: Go-сервер (`server/internal/protocol`, `go test ./...`), Python-кросс-тест (`tools/tests/test_protocol_compat.py`), Android JUnit (`app/src/test/resources/spotik/protocol-test-vectors.json`), Linux `commonTest`/`desktopTest`. Редьюсер обязан быть независим от порядка операций (тест дополнительно проверяет перестановки). Для v2 добавлен `docs/protocol-test-vectors-v2.json` (`version: 2`, 11 кейсов, ожидаемый снимок — полный Track, включая `"album_completion": null`; реализовано и ACCEPT в сервере 0.2.0); v1-файл не изменяется, отклонение v2-полей v1-сервером покрыто тестами, а не отдельной секцией JSON; в Android P0–P7 включены векторы v1 и v2 (ACCEPT); Linux L3 — `commonTest`/`desktopTest` (ACCEPT).
 
 ## Ошибки и их обработка на клиенте
 
@@ -373,7 +374,7 @@ CREATE TABLE trash_index (
 
 ## Расширение протокола v2: `album_completion` (реализовано в сервере 0.2.0)
 
-Полный текст — `docs/protocol.md` §10; план Android — `docs/pixelplayer-integration.md` §3.8. Статус: **v2 (`album_completion`) реализовано и ACCEPT на сервере `spotik-syncd` 0.2.0** — `protocol: 2`, `features: ["album_completion"]`, поле `album_completion` в `add`/`update`/снимке, команда `import-album-completion`, `docs/protocol-test-vectors-v2.json`, `tools/build_album_completion.py` (+ `album-completion.jsonl`: 42 альбома: 292 update + 124 add = 416; 8 аномалий Deezer по `--include-anomalies`; 444 сингла исключены; 2 warning MUSIC 35/30, Title Tk 4/3; флаги `--strict`/`--dry-run`/`--stats-json`/`--missing-file`/`--album-artist-overrides`/`--with-search-recipes`); клиент Android — Room v1 сразу с `album_completion_json` (миграция 1→2 не нужна, PM решение), P1–P2 реализованы/на финальной приёмке; деплой сервера на `glebprod` — O9 (open).
+Полный текст — `docs/protocol.md` §10; план Android — `docs/pixelplayer-integration.md` §3.8. Статус: **v2 (`album_completion`) реализовано и ACCEPT на сервере `ponify-syncd` 0.2.0** — `protocol: 2`, `features: ["album_completion"]`, поле `album_completion` в `add`/`update`/снимке, команда `import-album-completion`, `docs/protocol-test-vectors-v2.json`, `tools/build_album_completion.py` (+ `album-completion.jsonl`: 42 альбома: 292 update + 124 add = 416; 8 аномалий Deezer по `--include-anomalies`; 444 сингла исключены; 2 warning MUSIC 35/30, Title Tk 4/3; флаги `--strict`/`--dry-run`/`--stats-json`/`--missing-file`/`--album-artist-overrides`/`--with-search-recipes`); клиент Android — Room v1 сразу с `album_completion_json` (миграция 1→2 под поле не нужна; в P7 добавлена `spotik_downloads` → схема v2 + `MIGRATION_1_2`), **P0–P7 ACCEPT**; Linux L3 — `album_completion` в `tracks` (ACCEPT); деплой сервера на `glebprod` — O9 (open).
 
 ### Что не умел сервер v1 (историческое, до 0.2.0)
 
@@ -420,6 +421,6 @@ CREATE TABLE trash_index (
 2. Валидатор/редьюсер/снимок v2 с полем `album_completion` (LWW-скаляр, `null`-очистка, `album_artist: null`, сборники, канонизация `expected_track_ids`) реализованы.
 3. `"protocol": 2` и `"features": ["album_completion"]` в `/healthz` реализованы (версия сервера `0.2.0`).
 4. `docs/protocol-test-vectors-v2.json` создан (`version: 2`, 11 кейсов: добавление, LWW, очистка `null`, `album_artist: null`, сборники, `trk_<ULID>`, канонизация); v1-векторы (`docs/protocol-test-vectors.json`, 8 кейсов) не меняются; отклонение v2-полей v1-сервером покрыто Go/Python-тестами, отдельной секции «отклонение» в JSON нет.
-5. Миграция v1→v2: схема БД сервера не меняется (payload — JSON), у старых треков `album_completion: null`; перед обновлением — бэкап; откат на v1 допустим только если в журнале нет операций с новым полем. **Клиентская БД Android — Room v1 сразу с `album_completion_json` (8 таблиц `spotik_database.db`), миграция 1→2 не требуется (БД новая, сервер v2 уже есть; PM решение).** Точные per-field клоки: replay ops `since=0` после snapshot (см. §11/§12; PM решение).
+5. Миграция v1→v2: схема БД сервера не меняется (payload — JSON), у старых треков `album_completion: null`; перед обновлением — бэкап; откат на v1 допустим только если в журнале нет операций с новым полем. **Клиентская БД Android — Room v1 сразу с `album_completion_json` (8 таблиц `spotik_database.db`), миграция 1→2 под поле не требуется (БД новая, сервер v2 уже есть; PM решение); в P7 добавлена `spotik_downloads` (схема v2, `MIGRATION_1_2`).** Точные per-field клоки: replay ops `since=0` после snapshot (см. §11/§12; PM решение). **Linux L3:** SQLite schema 2 (`tracks`, `field_clocks`, `local_tracks`, `outbox_ops`, `sync_state`, `wanted`, `trash_index`), первый синк + replay, outbox/split/quarantine, сканер/trash/restore/wanted/M3U, CLI и systemd (`ponify-sync.service/.timer`), live E2E PASS=36.
 
 Открытый вопрос `O20` в `10-OPEN-QUESTIONS.md`: **resolved (ACCEPT сервера 0.2.0)**; деплой на `glebprod` — O9 (open).

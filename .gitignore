@@ -19,7 +19,7 @@ __pycache__/
 .ruff_cache/
 
 # Go-бинарники и базы
-fetcher/spotik-fetcher
+fetcher/ponify-fetcher
 *.db
 *.db-wal
 *.db-shm

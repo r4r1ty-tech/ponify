@@ -1,17 +1,17 @@
 [Unit]
-Description=Spotik manifest sync daemon (spotik-syncd)
-Documentation=file:///opt/spotik/README.md
+Description=Ponify manifest sync daemon (ponify-syncd)
+Documentation=file:///opt/ponify/README.md
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=spotik
-Group=spotik
-StateDirectory=spotik
+User=ponify
+Group=ponify
+StateDirectory=ponify
 StateDirectoryMode=0750
-EnvironmentFile=-/etc/spotik/syncd.env
-ExecStart=/opt/spotik/spotik-syncd serve --addr 127.0.0.1:8787 --db /var/lib/spotik/manifest.db
+EnvironmentFile=-/etc/ponify/syncd.env
+ExecStart=/opt/ponify/ponify-syncd serve --addr 127.0.0.1:8787 --db /var/lib/ponify/manifest.db
 Restart=on-failure
 RestartSec=2s
 TimeoutStopSec=15s
@@ -29,7 +29,7 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 RestrictNamespaces=yes
 LockPersonality=yes
 UMask=0077
-ReadWritePaths=/var/lib/spotik
+ReadWritePaths=/var/lib/ponify
 
 # Resource limits
 MemoryMax=128M
@@ -39,7 +39,7 @@ TasksMax=64
 # Logging (structured JSON to stderr/journald)
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=spotik-syncd
+SyslogIdentifier=ponify-syncd
 
 [Install]
 WantedBy=multi-user.target

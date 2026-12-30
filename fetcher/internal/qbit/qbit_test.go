@@ -167,7 +167,7 @@ func TestClientFullCycleAndNoSecretsInLogs(t *testing.T) {
 	if err := c.Login(ctx); err != nil {
 		t.Fatalf("Login: %v", err)
 	}
-	if err := c.AddTorrent(ctx, []string{"magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "/incoming", "spotik"); err != nil {
+	if err := c.AddTorrent(ctx, []string{"magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "/incoming", "ponify"); err != nil {
 		t.Fatalf("AddTorrent: %v", err)
 	}
 	if m.addPaused || m.addStopped || m.addSave != "/incoming" {
@@ -233,7 +233,7 @@ func TestClientWrongPasswordNoSecretInErrorOrLogs(t *testing.T) {
 		t.Fatalf("пароль в тексте ошибки: %v", err)
 	}
 	c2 := New(srv.URL, "admin", "WRONGSECRET999", log)
-	if err := c2.AddTorrent(context.Background(), []string{"magnet:?xt=urn:btih:abc"}, "/in", "spotik"); err == nil {
+	if err := c2.AddTorrent(context.Background(), []string{"magnet:?xt=urn:btih:abc"}, "/in", "ponify"); err == nil {
 		t.Fatal("ожидалась ошибка авторизации")
 	}
 	if strings.Contains(buf.String(), "WRONGSECRET999") {
@@ -259,7 +259,7 @@ func TestClientRequestTimeoutAndCanceledContext(t *testing.T) {
 	c := New(srv.URL, "admin", "SECRETPASS123", nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := c.AddTorrent(ctx, []string{"magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "/incoming", "spotik"); err == nil {
+	if err := c.AddTorrent(ctx, []string{"magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "/incoming", "ponify"); err == nil {
 		t.Fatal("ожидалась ошибка отменённого контекста")
 	}
 }
@@ -268,7 +268,7 @@ func TestAddTorrentRejectsFailsBody(t *testing.T) {
 	m, srv := newMockQBT(t)
 	m.addResponse = "Fails."
 	c := New(srv.URL, "admin", "SECRETPASS123", nil)
-	if err := c.AddTorrent(context.Background(), []string{"magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "/incoming", "spotik"); err == nil || !strings.Contains(err.Error(), "add отклонён") {
+	if err := c.AddTorrent(context.Background(), []string{"magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "/incoming", "ponify"); err == nil || !strings.Contains(err.Error(), "add отклонён") {
 		t.Fatalf("ожидалась ошибка Fails.: %v", err)
 	}
 }

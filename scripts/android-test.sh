@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Spotik: автономный smoke-тест Android APK на Tinydroid (основной) или AVD (эталон).
+# Ponify: автономный smoke-тест Android APK на Tinydroid (основной) или AVD (эталон).
 # Поднимает раннер, ставит APK, чистит и снимает logcat, делает скриншот/dump,
 # складывает всё в artifacts/android-<timestamp>/ и возвращает ненулевой код при падении.
 #
 # Примеры:
 #   scripts/android-test.sh                              # авто: локальная сборка PixelPlayer или release APK PixelPlayer
 #   scripts/android-test.sh --apk path/to/app-debug.apk
-#   scripts/android-test.sh --apk path/to/app-debug.apk --package fun.r4r1ty.player --activity com.pixel.player.MainActivity
+#   scripts/android-test.sh --apk path/to/app-debug.apk --package fun.r4r1ty.ponify --activity com.pixel.player.MainActivity
 #   scripts/android-test.sh --runner avd --avd Joty_API34
 #   scripts/android-test.sh --keep                       # не останавливать раннер после теста
 #
-# ВАЖНО: у форка applicationId = fun.r4r1ty.player, а namespace = com.pixel.player,
-# поэтому компонент запуска — fun.r4r1ty.player/com.pixel.player.MainActivity.
+# ВАЖНО: у форка applicationId = fun.r4r1ty.ponify, а namespace = com.pixel.player,
+# поэтому компонент запуска — fun.r4r1ty.ponify/com.pixel.player.MainActivity.
 # Скрипт разрешает компонент через `cmd package resolve-activity --brief` (или берёт --activity),
 # НЕ полагается на код возврата `am start` (он бывает 0 при Error type 3) и проверяет pidof.
 set -euo pipefail
@@ -105,7 +105,7 @@ detect_package() {
     pkg="$("$aapt" dump badging "$APK" 2>/dev/null | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1 || true)"
     if [ -n "$pkg" ]; then printf '%s' "$pkg"; return 0; fi
   fi
-  printf '%s' "com.pixel.player"
+  printf '%s' "fun.r4r1ty.ponify"
 }
 
 ensure_apk() {
@@ -228,7 +228,7 @@ main() {
 
   # Компонент запуска: --activity, иначе resolve-activity launcher-интента
   # (у PixelPlayer это activity-alias .AppIconDefault → IconLauncherActivity), иначе
-  # дефолт PixelPlayer-форка com.pixel.player.MainActivity.
+  # дефолт Ponify-форка fun.r4r1ty.ponify/com.pixel.player.MainActivity.
   local component=""
   local fallback_component="$PACKAGE/$DEFAULT_ACTIVITY"
   if [ -n "$MAIN_ACTIVITY" ]; then
@@ -310,10 +310,10 @@ main() {
   if [ -s "$ART/foreground.txt" ] && ! grep -qE "(^|[^[:alnum:]_.])${pkg_re}(/|[[:space:]]|$)" "$ART/foreground.txt"; then
     warn "Процесс есть (pid=$pid), но $PACKAGE не в топе activity — проверьте $ART/foreground.txt"
   fi
-  timeout 30 "$ADB" -s "$SERIAL" shell screencap -p /sdcard/spotik-screen.png >/dev/null 2>&1 || warn "screencap не сработал"
-  "$ADB" -s "$SERIAL" pull /sdcard/spotik-screen.png "$ART/screen.png" > "$ART/screencap.txt" 2>&1 || warn "pull screen.png не сработал"
-  timeout 30 "$ADB" -s "$SERIAL" shell uiautomator dump /sdcard/spotik-window.xml > "$ART/uiautomator.txt" 2>&1 || warn "uiautomator dump не сработал (release APK не debuggable — это ожидаемо)"
-  "$ADB" -s "$SERIAL" pull /sdcard/spotik-window.xml "$ART/dump.xml" >> "$ART/uiautomator.txt" 2>&1 || true
+  timeout 30 "$ADB" -s "$SERIAL" shell screencap -p /sdcard/ponify-screen.png >/dev/null 2>&1 || warn "screencap не сработал"
+  "$ADB" -s "$SERIAL" pull /sdcard/ponify-screen.png "$ART/screen.png" > "$ART/screencap.txt" 2>&1 || warn "pull screen.png не сработал"
+  timeout 30 "$ADB" -s "$SERIAL" shell uiautomator dump /sdcard/ponify-window.xml > "$ART/uiautomator.txt" 2>&1 || warn "uiautomator dump не сработал (release APK не debuggable — это ожидаемо)"
+  "$ADB" -s "$SERIAL" pull /sdcard/ponify-window.xml "$ART/dump.xml" >> "$ART/uiautomator.txt" 2>&1 || true
 
   "$ADB" -s "$SERIAL" logcat -d > "$ART/logcat.txt" 2>&1 || true
   {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spotik Linux L3 live E2E: local spotik-syncd 0.2.0 + production JVM CLI (app-image launcher)
+# Ponify Linux L3 live E2E: local ponify-syncd 0.2.0 + production JVM CLI (app-image launcher)
 # two/three clients, fixtures 20 FLAC + 5 Opus, exact clocks, wanted/mock-fetcher, M3U,
 # tombstone -> trash (no resurrection, fresh client C), restore, 429 Retry-After, offline outbox,
 # 401 no-retry, secret scan and report. Hermetic: tmp port/DB/XDG dirs, no external network.
@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_LINUX="$ROOT/app-linux"
 PY="${PYTHON:-python3}"
 FIXTURES="$ROOT/scripts/e2e_fixtures.py"
-CLI="${SPOTIK_CLI:-$APP_LINUX/desktopApp/build/compose/binaries/main/app/Spotik/bin/Spotik}"
+CLI="${PONIFY_CLI:-$APP_LINUX/desktopApp/build/compose/binaries/main/app/Ponify/bin/Ponify}"
 KEEP_TMP="${KEEP_TMP:-0}"
 
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy NO_PROXY no_proxy || true
@@ -27,7 +27,7 @@ for tool in go "$PY" ffmpeg ffprobe; do
 done
 
 mkdir -p /tmp/opencode 2>/dev/null || true
-TMP="$(mktemp -d /tmp/opencode/spotik-linux-e2e.XXXXXX 2>/dev/null || mktemp -d)"
+TMP="$(mktemp -d /tmp/opencode/ponify-linux-e2e.XXXXXX 2>/dev/null || mktemp -d)"
 export GOCACHE="$TMP/gocache"
 export GOTELEMETRY=off
 TS="$(date +%Y%m%d-%H%M%S)"
@@ -48,7 +48,7 @@ TOK_BAD="$TMP/tokens/invalid.token"
 BASE=""
 PORT=""
 DB="$TMP/main.db"
-SYNCD="$TMP/bin/spotik-syncd"
+SYNCD="$TMP/bin/ponify-syncd"
 
 log()  { printf '==> %s\n' "$*"; }
 fail() {
@@ -155,7 +155,7 @@ Path(path).write_text(json.dumps({
     "library_root": library,
     "token_file": token,
     "auto_download": False,
-    "fetcher_path": "spotik-fetcher",
+    "fetcher_path": "ponify-fetcher",
 }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 PY
 }
@@ -168,7 +168,7 @@ run_cli() {
   env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
     XDG_DATA_HOME="$xdg/data" XDG_CONFIG_HOME="$xdg/config" XDG_STATE_HOME="$xdg/state" \
     HOME="$TMP/home-$device" PYTHONUTF8=1 \
-    "$CLI" --spotik-sync "$@" >"$logfile" 2>&1
+    "$CLI" --ponify-sync "$@" >"$logfile" 2>&1
   local rc=$?
   set -e
   if [ "$rc" -ne "$expected" ]; then
@@ -198,15 +198,15 @@ PY
 start_main_server() {
   "$SYNCD" serve --addr "127.0.0.1:$PORT" --db "$DB" >>"$ART/server.log" 2>&1 &
   MAIN_PID=$!
-  wait_http "http://127.0.0.1:$PORT/healthz" || fail "spotik-syncd не поднялся на 127.0.0.1:$PORT"
+  wait_http "http://127.0.0.1:$PORT/healthz" || fail "ponify-syncd не поднялся на 127.0.0.1:$PORT"
 }
 
 # --------------------------------------------------------------------------------------------
-log "L3 E2E: сборка spotik-syncd 0.2.0 и фикстуры"
+log "L3 E2E: сборка ponify-syncd 0.2.0 и фикстуры"
 CUR_STEP="build"
-( cd "$ROOT/server" && go build -o "$SYNCD" ./cmd/spotik-syncd ) >"$ART/build-server.log" 2>&1 || fail "сборка server/spotik-syncd"
-"$SYNCD" --version >"$ART/syncd-version.txt" 2>&1 || fail "spotik-syncd --version"
-[ "$(cat "$ART/syncd-version.txt")" = "0.2.0" ] || fail "ожидался spotik-syncd 0.2.0, получено $(cat "$ART/syncd-version.txt")"
+( cd "$ROOT/server" && go build -o "$SYNCD" ./cmd/ponify-syncd ) >"$ART/build-server.log" 2>&1 || fail "сборка server/ponify-syncd"
+"$SYNCD" --version >"$ART/syncd-version.txt" 2>&1 || fail "ponify-syncd --version"
+[ "$(cat "$ART/syncd-version.txt")" = "0.2.0" ] || fail "ожидался ponify-syncd 0.2.0, получено $(cat "$ART/syncd-version.txt")"
 "$PY" "$FIXTURES" --root "$ROOT" --tmp "$TMP" >"$ART/fixtures.out" 2>"$ART/fixtures.log" || fail "генерация фикстур"
 LIB_A="$TMP/library-A"
 LIB_B="$TMP/library-B"
@@ -234,7 +234,7 @@ assert sum(1 for t in meta["tracks"] if t["format"] == "opus") == 5
 for t in meta["tracks"]:
     assert (lib / t["path"]).is_file(), t["path"]
 PY
-ok "spotik-syncd 0.2.0 собран в tmp ($SYNCD)"
+ok "ponify-syncd 0.2.0 собран в tmp ($SYNCD)"
 
 # --------------------------------------------------------------------------------------------
 log "L3 E2E: импорт каталога (25), токены 0600 и запуск сервера"
@@ -280,7 +280,7 @@ h = json.load(open(sys.argv[1], encoding="utf-8"))
 assert h["status"] == "ok" and h["version"] == "0.2.0" and h["protocol"] == 2
 assert "album_completion" in h.get("features", [])
 PY
-ok "spotik-syncd 0.2.0 на 127.0.0.1:$PORT, tmp-БД, 3 токена 0600"
+ok "ponify-syncd 0.2.0 на 127.0.0.1:$PORT, tmp-БД, 3 токена 0600"
 
 # --------------------------------------------------------------------------------------------
 log "L3 E2E: клиент A (linux-a) — первый синк snapshot?include_deleted=1 + replay + скан 25 файлов"
@@ -289,8 +289,8 @@ CFG_A="$TMP/config-a/config.json"; XDG_A="$TMP/xdg-a"
 make_config "$CFG_A" "$BASE" "linux-a" "$LIB_A" "$TOK_A"
 LOG_A1="$ART/cli-A-sync1.log"
 run_cli 0 "$XDG_A" "linux-a" "$LOG_A1" --config "$CFG_A"
-cp "$XDG_A/state/spotik/app.log" "$ART/app-A-sync1.log" 2>/dev/null || true
-DB_A="$XDG_A/data/spotik/spotik/spotik.sqlite"
+cp "$XDG_A/state/ponify/app.log" "$ART/app-A-sync1.log" 2>/dev/null || true
+DB_A="$XDG_A/data/ponify/ponify/ponify.sqlite"
 py_assert "A: первый синк прошёл (exit 0), exact replay 25 ops, no secrets in logs" \
   - "$LOG_A1" "$DB_A" "$TOK_A" <<'PY'
 import re, sqlite3, sys
@@ -331,11 +331,11 @@ for tid, m in meta.items():
     assert tr["duration_ms"] is not None and tr["duration_ms"] > 0
 PY
 py_assert "A: M3U liked_newest/liked_oldest=25, top_2026=5, абсолютные пути, wanted=0" \
-  - "$LIB_A" "$XDG_A/data/spotik/spotik/playlists/wanted.json" <<'PY'
+  - "$LIB_A" "$XDG_A/data/ponify/ponify/playlists/wanted.json" <<'PY'
 import json, sys
 from pathlib import Path
 lib = Path(sys.argv[1])
-pdir = lib / ".spotik/playlists"
+pdir = lib / ".ponify/playlists"
 def entries(name):
     raw = (pdir / name).read_bytes()
     assert not raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw
@@ -367,9 +367,9 @@ CFG_B="$TMP/config-b/config.json"; XDG_B="$TMP/xdg-b"
 make_config "$CFG_B" "$BASE" "android-b" "$LIB_B" "$TOK_B"
 LOG_B1="$ART/cli-B-sync1.log"
 run_cli 0 "$XDG_B" "android-b" "$LOG_B1" --config "$CFG_B"
-DB_B="$XDG_B/data/spotik/spotik/spotik.sqlite"
+DB_B="$XDG_B/data/ponify/ponify/ponify.sqlite"
 py_assert "B: первый синк snapshot?include_deleted=1, replay 25, wanted=25, M3U пустые, secrets redacted" \
-  - "$LOG_B1" "$DB_B" "$LIB_B" "$XDG_B/data/spotik/spotik/playlists/wanted.json" "$TOK_B" <<'PY'
+  - "$LOG_B1" "$DB_B" "$LIB_B" "$XDG_B/data/ponify/ponify/playlists/wanted.json" "$TOK_B" <<'PY'
 import json, re, sqlite3, sys
 from pathlib import Path
 log = open(sys.argv[1], encoding="utf-8").read()
@@ -384,7 +384,7 @@ states = {r[0] for r in db.execute("select distinct state from wanted")}
 assert states <= {"pending", "needs_manual"}, states
 lib = Path(sys.argv[3])
 for name in ("liked_newest.m3u8", "liked_oldest.m3u8", "top_2026.m3u8"):
-    text = (lib / ".spotik/playlists" / name).read_text(encoding="utf-8")
+    text = (lib / ".ponify/playlists" / name).read_text(encoding="utf-8")
     assert text == "#EXTM3U\n", (name, text)
 wanted = json.load(open(sys.argv[4], encoding="utf-8"))
 assert wanted["count"] == 25 and len(wanted["tracks"]) == 25
@@ -426,7 +426,7 @@ PY
 run_cli 0 "$XDG_B" "android-b" "$LOG_B2" --config "$CFG_B" --run-fetcher --fetcher "$TMP/bin/mock-fetcher" --only "$X_ID"
 cp "$TMP/fetcher-args.log" "$ART/fetcher-args.log"
 py_assert "B: mock-fetcher доставил X, скан подхватил, M3U liked=1, wanted=24, сервер без лишних ops" \
-  - "$LOG_B2" "$DB_B" "$LIB_B" "$XDG_B/data/spotik/spotik/playlists/wanted.json" "$OPS_BEFORE_FETCH" "$DB" "$TOK_B" <<'PY'
+  - "$LOG_B2" "$DB_B" "$LIB_B" "$XDG_B/data/ponify/ponify/playlists/wanted.json" "$OPS_BEFORE_FETCH" "$DB" "$TOK_B" <<'PY'
 import json, sqlite3, sys
 from pathlib import Path
 log = open(sys.argv[1], encoding="utf-8").read()
@@ -437,7 +437,7 @@ db = sqlite3.connect(sys.argv[2])
 assert db.execute("select count(*) from local_tracks where state='present'").fetchone()[0] == 1
 assert db.execute("select count(*) from wanted").fetchone()[0] == 24
 lib = Path(sys.argv[3])
-newest = [l for l in (lib / ".spotik/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
+newest = [l for l in (lib / ".ponify/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
 assert len(newest) == 1, newest
 assert json.load(open(sys.argv[4], encoding="utf-8"))["count"] == 24
 ops_before = int(sys.argv[5])
@@ -456,7 +456,7 @@ db = sqlite3.connect(sys.argv[1])
 assert db.execute("select count(*) from local_tracks where state='present'").fetchone()[0] == 2
 assert db.execute("select count(*) from wanted").fetchone()[0] == 23
 lib = Path(sys.argv[2])
-paths = [l for l in (lib / ".spotik/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
+paths = [l for l in (lib / ".ponify/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
 assert len(paths) == 2, paths
 PY
 ok "клиент B: wanted/M3U + mock-fetcher (X появился, M3U обновился), локально 2 файла"
@@ -492,7 +492,7 @@ assert z["deleted"] is True and z["deleted_at"], z
 PY
 LOG_B4="$ART/cli-B-sync4-trash.log"
 run_cli 0 "$XDG_B" "android-b" "$LOG_B4" --config "$CFG_B"
-DB_B_TRASH="$XDG_B/data/spotik/spotik/trash/$Z_ID/$Z_BASENAME"
+DB_B_TRASH="$XDG_B/data/ponify/ponify/trash/$Z_ID/$Z_BASENAME"
 py_assert "B: tombstone -> файл Z перемещён в trash вне библиотеки, trash_index +30д, M3U/wanted обновлены" \
   - "$LOG_B4" "$DB_B" "$LIB_B" "$DB_B_TRASH" "$Z_ID" "$Z_PATH" <<'PY'
 import json, sqlite3, sys
@@ -513,7 +513,7 @@ z = db.execute("select deleted from tracks where track_id=?", (zid,)).fetchone()
 assert z is not None and z[0] == 1, z
 wanted = json.load(open(str(Path(sys.argv[2]).parent / "playlists/wanted.json"), encoding="utf-8"))
 assert all(t["id"] != zid for t in wanted["tracks"]), "tombstone must not be wanted"
-paths = [l for l in (lib / ".spotik/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
+paths = [l for l in (lib / ".ponify/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
 assert len(paths) == 1, paths
 PY
 OPS_AFTER_DEL="$("$PY" - "$DB" <<'PY'
@@ -546,8 +546,8 @@ CFG_C="$TMP/config-c/config.json"; XDG_C="$TMP/xdg-c"
 make_config "$CFG_C" "$BASE" "linux-c" "$LIB_C" "$TOK_C"
 LOG_C1="$ART/cli-C-sync1.log"
 run_cli 0 "$XDG_C" "linux-c" "$LOG_C1" --config "$CFG_C"
-DB_C="$XDG_C/data/spotik/spotik/spotik.sqlite"
-C_TRASH="$XDG_C/data/spotik/spotik/trash/$Z_ID/$Z_BASENAME"
+DB_C="$XDG_C/data/ponify/ponify/ponify.sqlite"
+C_TRASH="$XDG_C/data/ponify/ponify/trash/$Z_ID/$Z_BASENAME"
 py_assert "C: свежий клиент после snapshot?include_deleted=1 не воскрешает tombstone — файл в trash, ops не выросли" \
   - "$LOG_C1" "$DB_C" "$LIB_C" "$C_TRASH" "$DB" "$OPS_AFTER_DEL" "$Z_ID" "$Z_PATH" <<'PY'
 import sqlite3, sys
@@ -591,7 +591,7 @@ assert db.execute("select count(*) from local_tracks where track_id=? and state=
 snap = json.load(open(sys.argv[5], encoding="utf-8"))
 z = next(t for t in snap["tracks"] if t["id"] == zid)
 assert z["deleted"] is False and z["deleted_at"] is None, z
-paths = [l for l in (lib / ".spotik/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
+paths = [l for l in (lib / ".ponify/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
 assert len(paths) == 2, paths
 ops_before = int(sys.argv[9])
 ops_after = sqlite3.connect(sys.argv[8]).execute("select count(*) from ops").fetchone()[0]
@@ -607,7 +607,7 @@ db = sqlite3.connect(sys.argv[1]); lib = Path(sys.argv[2]); C_trash = Path(sys.a
 assert (lib / zpath).is_file() and not C_trash.exists()
 assert db.execute("select deleted from tracks where track_id=?", (zid,)).fetchone()[0] == 0
 assert db.execute("select count(*) from local_tracks where track_id=? and state='present'", (zid,)).fetchone()[0] == 1
-paths = [l for l in (lib / ".spotik/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
+paths = [l for l in (lib / ".ponify/playlists/liked_newest.m3u8").read_text(encoding="utf-8").splitlines()[1:] if l and not l.startswith("#")]
 assert len(paths) == 1, paths
 PY
 ok "restore: Z возвращён из trash на B (и из C trash после pull restore), M3U/сервер активны"
@@ -652,7 +652,7 @@ RL_START_MS="$(date +%s%3N)"
 run_cli 0 "$XDG_RL" "rl-device" "$LOG_RL" --config "$CFG_RL"
 RL_ELAPSED_MS=$(( $(date +%s%3N) - RL_START_MS ))
 py_assert "429: клиент уважает Retry-After (>=1s), повторяет и успешно завершает синк" \
-  - "$LOG_RL" "$XDG_RL/data/spotik/spotik/spotik.sqlite" "$RL_ELAPSED_MS" <<'PY'
+  - "$LOG_RL" "$XDG_RL/data/ponify/ponify/ponify.sqlite" "$RL_ELAPSED_MS" <<'PY'
 import re, sqlite3, sys
 log = open(sys.argv[1], encoding="utf-8").read()
 elapsed = int(sys.argv[3])
@@ -725,14 +725,14 @@ ok "offline outbox: exit 3 -> накопление -> доставка посл�
 log "L3 E2E: статические проверки systemd-юнитов/примера конфига и запуск CLI без java в PATH"
 CUR_STEP="packaging"
 py_assert "systemd units и config.example.json соответствуют контракту L3" \
-  - "$APP_LINUX/packaging/systemd/spotik-sync.service" "$APP_LINUX/packaging/systemd/spotik-sync.timer" "$APP_LINUX/packaging/config.example.json" <<'PY'
+  - "$APP_LINUX/packaging/systemd/ponify-sync.service" "$APP_LINUX/packaging/systemd/ponify-sync.timer" "$APP_LINUX/packaging/config.example.json" <<'PY'
 import json, sys
 from pathlib import Path
 svc = Path(sys.argv[1]).read_text(encoding="utf-8")
 timer = Path(sys.argv[2]).read_text(encoding="utf-8")
 cfg = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
 assert "Type=oneshot" in svc and "Restart=no" in svc
-assert "ExecStart=/usr/bin/spotik-linux --spotik-sync --config" in svc, svc
+assert "ExecStart=/usr/bin/ponify-linux --ponify-sync --config" in svc, svc
 assert "OnCalendar=*:0/5" in timer and "Persistent=true" in timer, timer
 assert "WantedBy=timers.target" in timer
 assert cfg["server_url"].startswith("https://") and cfg["device_id"]
@@ -743,14 +743,14 @@ NOJAVA_LOG="$ART/cli-no-java-dry-run.log"
 set +e
 env -i PATH=/nonexistent HOME="$TMP/home-nojava" \
   XDG_DATA_HOME="$TMP/xdg-nojava/data" XDG_CONFIG_HOME="$TMP/xdg-nojava/config" XDG_STATE_HOME="$TMP/xdg-nojava/state" \
-  "$CLI" --spotik-sync --config "$CFG_A" --dry-run >"$NOJAVA_LOG" 2>&1
+  "$CLI" --ponify-sync --config "$CFG_A" --dry-run >"$NOJAVA_LOG" 2>&1
 NOJAVA_RC=$?
 set -e
 [ "$NOJAVA_RC" -eq 0 ] || { tail -50 "$NOJAVA_LOG" >&2; fail "CLI без java в PATH вернул $NOJAVA_RC"; }
 py_assert "CLI из app-image запускается с PATH=/nonexistent (без java) и делает dry-run" - "$NOJAVA_LOG" <<'PY'
 import sys
 log = open(sys.argv[1], encoding="utf-8").read()
-assert "dry_run" in log and "[Spotik]" in log, log[:2000]
+assert "dry_run" in log and "[Ponify]" in log, log[:2000]
 assert "files=25" in log, log[-2000:]
 PY
 ok "systemd units/static checks и CLI без java в PATH"
@@ -759,8 +759,8 @@ ok "systemd units/static checks и CLI без java в PATH"
 log "L3 E2E: проверка секретов и отчёт"
 CUR_STEP="security"
 # Copy additional app logs for inspection (redacted).
-cp "$XDG_B/state/spotik/app.log" "$ART/app-B.log" 2>/dev/null || true
-cp "$XDG_A/state/spotik/app.log" "$ART/app-A-final.log" 2>/dev/null || true
+cp "$XDG_B/state/ponify/app.log" "$ART/app-B.log" 2>/dev/null || true
+cp "$XDG_A/state/ponify/app.log" "$ART/app-A-final.log" 2>/dev/null || true
 "$PY" - "$ART" "$TMP/tokens" <<'PY'
 import json, os, re, sys
 from pathlib import Path
@@ -829,13 +829,13 @@ for line in (art / "checks.tsv").read_text(encoding="utf-8").splitlines():
 pass_count = sum(1 for c in checks if c[0] == "PASS")
 fail_count = sum(1 for c in checks if c[0] == "FAIL")
 lines = [
-    "# Отчёт L3 live E2E (Spotik Linux core + CLI)",
+    "# Отчёт L3 live E2E (Ponify Linux core + CLI)",
     "",
     f"- Дата: {art.name}",
     f"- Длительность: {duration}s",
     f"- Проверок: PASS={pass_count}, FAIL={fail_count}",
     f"- CLI: `{cli}`",
-    "- Сервер: локальный `spotik-syncd 0.2.0` (127.0.0.1, tmp SQLite), герметично без внешней сети.",
+    "- Сервер: локальный `ponify-syncd 0.2.0` (127.0.0.1, tmp SQLite), герметично без внешней сети.",
     "- Сценарии: import-catalog 25 (идемпотентно), токены 0600; клиент A (25 файлов, snapshot?include_deleted=1,",
     "  replay 25 ops -> exact per-field clocks, push 25 update, M3U 25/25/5, wanted=0); клиент B (пустая библиотека,",
     "  wanted=25, mock-fetcher -> X, wanted=24, M3U liked=1; локально 2 файла); tombstone Z на A после grace 2 сканов ->",

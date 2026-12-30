@@ -1,6 +1,6 @@
-# spotik-fetcher
+# ponify-fetcher
 
-Исполнитель рецептов источников для медиатеки Spotik: читает снимок манифеста, находит активные треки, которых нет локально, скачивает их по рецептам (`torrent` → qBittorrent Web API v2, `youtube`/`soundcloud` → yt-dlp, `soulseek` → slskd REST или `manual`, `http` → net/http с докачкой), проверяет аудио (`ffprobe`, `flac -t`, полное декодирование `ffmpeg`, длительность ±3000 мс, `sha256`), атомарно переносит в библиотеку и ведёт очередь в state-файле.
+Исполнитель рецептов источников для медиатеки Ponify: читает снимок манифеста, находит активные треки, которых нет локально, скачивает их по рецептам (`torrent` → qBittorrent Web API v2, `youtube`/`soundcloud` → yt-dlp, `soulseek` → slskd REST или `manual`, `http` → net/http с докачкой), проверяет аудио (`ffprobe`, `flac -t`, полное декодирование `ffmpeg`, длительность ±3000 мс, `sha256`), атомарно переносит в библиотеку и ведёт очередь в state-файле.
 
 Написан на Go 1.27 на **чистой стандартной библиотеке** (без внешних модулей, `CGO_ENABLED=0`), поэтому собирается в один статический бинарник для Linux x86-64 и Termux arm64.
 
@@ -8,9 +8,9 @@
 
 ```sh
 cd fetcher
-go build -o ~/bin/spotik-fetcher ./cmd/spotik-fetcher
+go build -o ~/bin/ponify-fetcher ./cmd/ponify-fetcher
 # для Termux arm64:
-GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o spotik-fetcher-arm64 ./cmd/spotik-fetcher
+GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o ponify-fetcher-arm64 ./cmd/ponify-fetcher
 ```
 
 Проверка:
@@ -25,26 +25,26 @@ go build ./...
 
 ```sh
 # разовый проход по локальному снимку
-spotik-fetcher sync --snapshot manifest-snapshot.jsonl \
-  --library ~/Music/Spotik --incoming ~/Downloads/spotik/incoming \
-  --state ~/.local/state/spotik-fetcher/state.json
+ponify-fetcher sync --snapshot manifest-snapshot.jsonl \
+  --library ~/Music/Ponify --incoming ~/Downloads/ponify/incoming \
+  --state ~/.local/state/ponify-fetcher/state.json
 
-# снимок с сервера spotik-syncd (bearer-токен не логируется)
-spotik-fetcher sync --server http://100.87.85.51:8787 --token "$SPOTIK_TOKEN" --limit 20
+# снимок с сервера ponify-syncd (bearer-токен не логируется)
+ponify-fetcher sync --server http://100.87.85.51:8787 --token "$PONIFY_TOKEN" --limit 20
 
 # что будет сделано, без загрузки и без записи state
-spotik-fetcher sync --snapshot snapshot.jsonl --dry-run --limit 10
+ponify-fetcher sync --snapshot snapshot.jsonl --dry-run --limit 10
 
 # только один трек по ISRC/ID, повторный проход по needs_manual
-spotik-fetcher sync --snapshot snapshot.jsonl --only RUUM72100689
-spotik-fetcher sync --snapshot snapshot.jsonl --retry-manual
+ponify-fetcher sync --snapshot snapshot.jsonl --only RUUM72100689
+ponify-fetcher sync --snapshot snapshot.jsonl --retry-manual
 
 # фоновый режим с таймером (по умолчанию каждые 5 минут; SIGINT/SIGTERM — мягкая остановка)
-spotik-fetcher sync --snapshot snapshot.jsonl --watch --interval 10m
+ponify-fetcher sync --snapshot snapshot.jsonl --watch --interval 10m
 
 # сводка по state
-spotik-fetcher status --state ~/.local/state/spotik-fetcher/state.json
-spotik-fetcher status --state ~/.local/state/spotik-fetcher/state.json --only RUUM72100689
+ponify-fetcher status --state ~/.local/state/ponify-fetcher/state.json
+ponify-fetcher status --state ~/.local/state/ponify-fetcher/state.json --only RUUM72100689
 ```
 
 Флаги: `--snapshot`, `--server`, `--token`, `--library`, `--incoming`, `--state`, `--config`, `--dry-run`, `--only`, `--once` (перекрывает `--watch`), `--watch`, `--interval`, `--limit`, `--retry-manual`, `--log-level`, `--version`.
@@ -53,12 +53,12 @@ spotik-fetcher status --state ~/.local/state/spotik-fetcher/state.json --only RU
 
 | Что | По умолчанию |
 |---|---|
-| библиотека | `~/Music/Spotik` |
-| incoming | `~/Downloads/spotik/incoming` |
-| state | `~/.local/state/spotik-fetcher/state.json` (или `$XDG_STATE_HOME`) |
-| конфиг | `~/.config/spotik-fetcher/config.json` (или `$XDG_CONFIG_HOME`), необязателен |
+| библиотека | `~/Music/Ponify` |
+| incoming | `~/Downloads/ponify/incoming` |
+| state | `~/.local/state/ponify-fetcher/state.json` (или `$XDG_STATE_HOME`) |
+| конфиг | `~/.config/ponify/fetcher.json` (или `$XDG_CONFIG_HOME/ponify/fetcher.json`), необязателен |
 
-Переменные окружения: `SPOTIK_SNAPSHOT`, `SPOTIK_SERVER`, `SPOTIK_TOKEN`, `SPOTIK_LIBRARY`, `SPOTIK_INCOMING`, `SPOTIK_STATE`.
+Переменные окружения: `PONIFY_SNAPSHOT`, `PONIFY_SERVER`, `PONIFY_TOKEN`, `PONIFY_LIBRARY`, `PONIFY_INCOMING`, `PONIFY_STATE`.
 
 Один процесс на state-файл: при старте берётся неблокирующий `flock` на `<state>.lock`; второй экземпляр завершается с ошибкой. `status` читает state без блокировки.
 
@@ -73,8 +73,8 @@ JSON-файл; значения по умолчанию применяются �
     "url": "http://127.0.0.1:8080",
     "username": "admin",
     "password": "",
-    "password_file": "~/.config/spotik-fetcher/qbt.pass",
-    "category": "spotik",
+    "password_file": "~/.config/ponify/qbt.pass",
+    "category": "ponify",
     "poll_interval": "2s",
     "metadata_timeout": "2m",
     "timeout": "30m",
@@ -92,7 +92,7 @@ JSON-файл; значения по умолчанию применяются �
   "slskd": {
     "url": "http://127.0.0.1:5030",
     "api_key": "",
-    "api_key_file": "~/.config/spotik-fetcher/slskd.key",
+    "api_key_file": "~/.config/ponify/slskd.key",
     "downloads_dir": "~/Downloads/slskd",
     "mode": "auto",
     "poll_interval": "1s",
@@ -102,7 +102,7 @@ JSON-файл; значения по умолчанию применяются �
   },
   "http": {
     "timeout": "30m",
-    "user_agent": "spotik-fetcher/1"
+    "user_agent": "ponify-fetcher/1"
   },
   "verify": {
     "ffprobe": "ffprobe",
@@ -127,16 +127,16 @@ JSON-файл; значения по умолчанию применяются �
 }
 ```
 
-Длительности — строки Go (`"30s"`, `"5m"`) или число секунд. `log.format`: `json` (по умолчанию, структурные логи в stderr) или `text`. Неизвестные поля JSON отклоняются ошибкой (`DisallowUnknownFields`): в частности, устаревшее `http.max_size_bytes` даёт понятную ошибку с подсказкой перенести лимит на верхний уровень `max_size_bytes`. `qbt.metadata_timeout` (по умолчанию `2m`) должен быть `> 0` — это таймаут ожидания метаданных/filelist торрента. `youtube.proxy` (или `SPOTIK_YOUTUBE_PROXY`) задаёт прокси для yt-dlp: допустимы схемы `socks5`, `socks5h`, `http`, `https` и непустой host; значение прокси и его userinfo никогда не логируются и маскируются в ошибках (в логах только `proxy=on/off`). Если поле `*_file` непустое, файл должен существовать (иначе ошибка конфига); пример в `deploy/` по умолчанию без файлов секретов.
+Длительности — строки Go (`"30s"`, `"5m"`) или число секунд. `log.format`: `json` (по умолчанию, структурные логи в stderr) или `text`. Неизвестные поля JSON отклоняются ошибкой (`DisallowUnknownFields`): в частности, устаревшее `http.max_size_bytes` даёт понятную ошибку с подсказкой перенести лимит на верхний уровень `max_size_bytes`. `qbt.metadata_timeout` (по умолчанию `2m`) должен быть `> 0` — это таймаут ожидания метаданных/filelist торрента. `youtube.proxy` (или `PONIFY_YOUTUBE_PROXY`) задаёт прокси для yt-dlp: допустимы схемы `socks5`, `socks5h`, `http`, `https` и непустой host; значение прокси и его userinfo никогда не логируются и маскируются в ошибках (в логах только `proxy=on/off`). Если поле `*_file` непустое, файл должен существовать (иначе ошибка конфига); пример в `deploy/` по умолчанию без файлов секретов.
 
-CLI-флаги перекрывают env; env-значения (`SPOTIK_TOKEN`, `SPOTIK_SERVER`, `SPOTIK_SNAPSHOT`, `SPOTIK_LIBRARY`, `SPOTIK_INCOMING`, `SPOTIK_STATE`) читаются только после успешного разбора флагов и не подставляются значениями по умолчанию, поэтому `-h`/ошибка неизвестного флага не печатают секреты. `max_size_bytes` — общий лимит размера файла для всех исполнителей (http, torrent, slskd).
+CLI-флаги перекрывают env; env-значения (`PONIFY_TOKEN`, `PONIFY_SERVER`, `PONIFY_SNAPSHOT`, `PONIFY_LIBRARY`, `PONIFY_INCOMING`, `PONIFY_STATE`) читаются только после успешного разбора флагов и не подставляются значениями по умолчанию, поэтому `-h`/ошибка неизвестного флага не печатают секреты. `max_size_bytes` — общий лимит размера файла для всех исполнителей (http, torrent, slskd).
 
 Переменные окружения (перекрывают файл):
 
-- `SPOTIK_QBT_URL`, `SPOTIK_QBT_USERNAME`, `SPOTIK_QBT_PASSWORD`, `SPOTIK_QBT_PASSWORD_FILE`
-- `SPOTIK_YOUTUBE_BIN`, `SPOTIK_YOUTUBE_TIMEOUT`, `SPOTIK_YOUTUBE_PROXY`
-- `SPOTIK_SLSKD_URL`, `SPOTIK_SLSKD_API_KEY`, `SPOTIK_SLSKD_API_KEY_FILE`, `SPOTIK_SLSKD_USERNAME`, `SPOTIK_SLSKD_PASSWORD`, `SPOTIK_SLSKD_PASSWORD_FILE`, `SPOTIK_SLSKD_DOWNLOADS_DIR`, `SPOTIK_SLSKD_MODE` (`auto`/`manual`)
-- `SPOTIK_LOG_LEVEL`
+- `PONIFY_QBT_URL`, `PONIFY_QBT_USERNAME`, `PONIFY_QBT_PASSWORD`, `PONIFY_QBT_PASSWORD_FILE`
+- `PONIFY_YOUTUBE_BIN`, `PONIFY_YOUTUBE_TIMEOUT`, `PONIFY_YOUTUBE_PROXY`
+- `PONIFY_SLSKD_URL`, `PONIFY_SLSKD_API_KEY`, `PONIFY_SLSKD_API_KEY_FILE`, `PONIFY_SLSKD_USERNAME`, `PONIFY_SLSKD_PASSWORD`, `PONIFY_SLSKD_PASSWORD_FILE`, `PONIFY_SLSKD_DOWNLOADS_DIR`, `PONIFY_SLSKD_MODE` (`auto`/`manual`)
+- `PONIFY_LOG_LEVEL`
 
 slskd: обязательны `api_key` либо пара `username`/`password` — если не задано ни то, ни другое, `do` возвращает `ManualError` («slskd: не заданы api_key или username/password»), трек уходит в `alt_sources`/`needs_manual`, а не в `failed`. С `api_key` используется заголовок `X-API-Key`; иначе выполняется `POST /api/v0/session`, токен кэшируется и переоформляется при 401. На каждый запрос slskd действует `slskd.request_timeout` (по умолчанию 30s) и общий таймаут HTTP-клиента; пароли, API-ключи, токены и cookie не логируются.
 
@@ -200,7 +200,7 @@ slskd: обязательны `api_key` либо пара `username`/`password` 
 
 - вход с cookie-jar, при 403 повторный логин;
 - существующий торрент по хешу переиспользуется (повторно не добавляется); завершённый (`progress ≥ 0.9999`) существующий торрент не перезапускается только если выбранный файл скачан (`progress ≥ 0.9999`) и реально лежит на диске; иначе (файла нет или он с `priority=0`/`progress<1`) выполняется `stop → filePrio → start`; если после перезапуска завершённого торрента файл так и отсутствует — быстрая ошибка без ожидания `qbt.timeout`; остановленный и не завершённый — стартует для получения/обновления filelist, затем при необходимости `stop → filePrio → start`;
-- новый торрент добавляется **запущенным** (`paused=false`, `stopped=false`) с `savepath=<incoming>`, `category=spotik` (в qBittorrent 5.2.4 магнит, добавленный `paused=true`, не получает метаданные); тело ответа `add` проверяется (`Fails.` — ошибка);
+- новый торрент добавляется **запущенным** (`paused=false`, `stopped=false`) с `savepath=<incoming>`, `category=ponify` (в qBittorrent 5.2.4 магнит, добавленный `paused=true`, не получает метаданные); тело ответа `add` проверяется (`Fails.` — ошибка);
 - ожидание метаданных/filelist: опрос `/torrents/info` и `/torrents/files`, пока список файлов не станет непустым; таймаут `qbt.metadata_timeout` (по умолчанию `2m`, должен быть `> 0`); состояния `error`/`missingFiles` — ошибка;
 - затем (для незавершённого торрента) `stop`, ожидание остановки (`pausedDL/pausedUP` в 4.x или `stoppedDL/stoppedUP` в 5.x), выбор файла и приоритеты: ненужные файлы `filePrio=0`, выбранный `filePrio=1`, затем `start`;
 - при таймауте/ошибке ожидания метаданных или `Info`/`ListHashes` после `add` торрент останавливается; только что добавленный в этом вызове — удаляется с файлами (`delete`, `deleteFiles=true`), существующий — остаётся остановленным (если хеш уже известен/найден; иначе ошибка логируется);
@@ -217,7 +217,7 @@ yt-dlp -x --audio-format opus --audio-quality 0 -f bestaudio/best \
   --print after_move:filepath [--proxy <value>] [<youtube.args>] -- <url>
 ```
 
-`quality` рецепта переопределяет формат/качество (`mp3_320` → `-x --audio-format mp3 --audio-quality 320K`, `flac_16_44100` распознаётся как lossless-запрос и отклоняется); отрицательный quality (`-1`, `opus_-1`, `-128K`) отклоняется `ManualError` до запуска. Lossless-форматы (`flac`, `alac`, `wav`/`wave`, `aiff`/`aif`, `ape`, `wv`/`wavpack`; единый список `executors.IsLosslessFormat` для executor и engine) для YouTube и SoundCloud запрещены (`needs_manual`/переход к альтернативе). Несовместимость lossless-`format` манифеста с lossy-источником и обещание lossless в quality проверяются в движке **до** `exec.Fetch` — сразу `ManualError`, без скачивания и без 3 попыток; при наличии `alt_sources` пробуется альтернатива. Workdir трека очищается перед запуском yt-dlp, поэтому fallback не подберёт старый файл. К целевому URL добавляется `--`, а `url` рецепта обязан быть `http(s)://` (для SoundCloud — `soundcloud.com/...`) или `ytsearch…`/`scsearch…` — инъекция флагов исключена. Если задан `youtube.proxy` (или `SPOTIK_YOUTUBE_PROXY`), в аргументы добавляется `--proxy <value>` до `--`; пользовательские `youtube.args` сохраняются. Прокси проверяется при загрузке конфига (схемы `socks5`, `socks5h`, `http`, `https`, непустой host); его значение и userinfo не логируются (в логе только `proxy=on/off`) и маскируются в stderr/ошибках. stderr/stdout ошибок также маскируются (URL без query/userinfo, cookie/authorization/token). Путь к `yt-dlp`, дополнительные аргументы, прокси и таймаут — в `youtube.*`. SoundCloud использует тот же исполнитель и секцию `youtube.*`: `url` — `http(s)://soundcloud.com/...`, `query` превращается в `scsearch1:<query>`, результат всегда `lossy=true`.
+`quality` рецепта переопределяет формат/качество (`mp3_320` → `-x --audio-format mp3 --audio-quality 320K`, `flac_16_44100` распознаётся как lossless-запрос и отклоняется); отрицательный quality (`-1`, `opus_-1`, `-128K`) отклоняется `ManualError` до запуска. Lossless-форматы (`flac`, `alac`, `wav`/`wave`, `aiff`/`aif`, `ape`, `wv`/`wavpack`; единый список `executors.IsLosslessFormat` для executor и engine) для YouTube и SoundCloud запрещены (`needs_manual`/переход к альтернативе). Несовместимость lossless-`format` манифеста с lossy-источником и обещание lossless в quality проверяются в движке **до** `exec.Fetch` — сразу `ManualError`, без скачивания и без 3 попыток; при наличии `alt_sources` пробуется альтернатива. Workdir трека очищается перед запуском yt-dlp, поэтому fallback не подберёт старый файл. К целевому URL добавляется `--`, а `url` рецепта обязан быть `http(s)://` (для SoundCloud — `soundcloud.com/...`) или `ytsearch…`/`scsearch…` — инъекция флагов исключена. Если задан `youtube.proxy` (или `PONIFY_YOUTUBE_PROXY`), в аргументы добавляется `--proxy <value>` до `--`; пользовательские `youtube.args` сохраняются. Прокси проверяется при загрузке конфига (схемы `socks5`, `socks5h`, `http`, `https`, непустой host); его значение и userinfo не логируются (в логе только `proxy=on/off`) и маскируются в stderr/ошибках. stderr/stdout ошибок также маскируются (URL без query/userinfo, cookie/authorization/token). Путь к `yt-dlp`, дополнительные аргументы, прокси и таймаут — в `youtube.*`. SoundCloud использует тот же исполнитель и секцию `youtube.*`: `url` — `http(s)://soundcloud.com/...`, `query` превращается в `scsearch1:<query>`, результат всегда `lossy=true`.
 
 **soulseek → slskd REST API v0**:
 
@@ -295,7 +295,7 @@ State — один JSON-файл (атомарная запись tmp + `fsync` 
 
 Поля `torrent_hash` (разрешённый infohash текущего torrent-рецепта для повторного `Fetch`/`Cleanup`, включая `.torrent`-URL без infohash) и `cleanup_hash` (хеш торрента, который ещё нужно остановить/удалить после ошибки `Cleanup` или падения процесса) опциональны и появляются только у torrent-рецептов; `cleanup_hash` повторно обрабатывается в начале следующего прохода.
 
-Фетчер **не** пишет op-log на сервер: результат (`path`, `sha256`, `size_bytes`, `format`) лежит в state и в структурных логах; отправка `add/update` op в `spotik-syncd` — задача синк-клиента/приложения (см. `ARCHITECTURE.md` §4.5).
+Фетчер **не** пишет op-log на сервер: результат (`path`, `sha256`, `size_bytes`, `format`) лежит в state и в структурных логах; отправка `add/update` op в `ponify-syncd` — задача синк-клиента/приложения (см. `ARCHITECTURE.md` §4.5).
 
 Логи — JSON в stderr через `log/slog`. Логируются старт/стоп, проход и счётчики, смены статусов, ошибки и длительности; **не** логируются пароли, API-ключи, bearer-токены, cookie и query-параметры URL http-рецептов (URL логируется без userinfo/query).
 
@@ -304,23 +304,23 @@ State — один JSON-файл (атомарная запись tmp + `fsync` 
 Юниты лежат в `deploy/`:
 
 ```sh
-mkdir -p ~/.config/systemd/user ~/.config/spotik-fetcher ~/.local/share/spotik
-cp deploy/spotik-fetcher.service deploy/spotik-fetcher.timer ~/.config/systemd/user/
-cp deploy/config.example.json ~/.config/spotik-fetcher/config.json   # поправить пути/секреты
+mkdir -p ~/.config/systemd/user ~/.config/ponify ~/.local/share/ponify
+cp deploy/ponify-fetcher.service deploy/ponify-fetcher.timer ~/.config/systemd/user/
+cp deploy/config.example.json ~/.config/ponify/fetcher.json   # поправить пути/секреты
 systemctl --user daemon-reload
-systemctl --user enable --now spotik-fetcher.timer
-systemctl --user list-timers spotik-fetcher.timer
-journalctl --user -u spotik-fetcher.service -f
+systemctl --user enable --now ponify-fetcher.timer
+systemctl --user list-timers ponify-fetcher.timer
+journalctl --user -u ponify-fetcher.service -f
 ```
 
-`spotik-fetcher.service` — `Type=oneshot`, запускает `sync --snapshot %h/.local/share/spotik/snapshot.jsonl`; `--config` не передаётся, поэтому конфиг `~/.config/spotik-fetcher/config.json` необязателен (читается, только если существует). `spotik-fetcher.timer` — `OnBootSec=2min`, `OnUnitActiveSec=10min`, `Persistent=true`. Для снимка с сервера замените аргументы на `--server ... --token-file`-подобный вариант через `EnvironmentFile=%h/.config/spotik-fetcher/env` (`SPOTIK_TOKEN=...`) и `--server http://...` (переменные `SPOTIK_SERVER`/`SPOTIK_TOKEN` читаются автоматически). Альтернатива таймеру — один долгоживущий процесс `--watch --interval 10m` (например, отдельный user service с `Restart=on-failure`).
+`ponify-fetcher.service` — `Type=oneshot`, запускает `sync --snapshot %h/.local/share/ponify/snapshot.jsonl`; `--config` не передаётся, поэтому конфиг `~/.config/ponify/fetcher.json` необязателен (читается, только если существует). `ponify-fetcher.timer` — `OnBootSec=2min`, `OnUnitActiveSec=10min`, `Persistent=true`. Для снимка с сервера замените аргументы на `--server ... --token-file`-подобный вариант через `EnvironmentFile=%h/.config/ponify/env` (`PONIFY_TOKEN=...`) и `--server http://...` (переменные `PONIFY_SERVER`/`PONIFY_TOKEN` читаются автоматически). Альтернатива таймеру — один долгоживущий процесс `--watch --interval 10m` (например, отдельный user service с `Restart=on-failure`).
 
 ## Termux / Android
 
-- Сборка/установка: `go build` (или готовый arm64-бинарник) в `~/bin/spotik-fetcher`; `pkg install ffmpeg flac python` (ffprobe/ffmpeg/flac обязательны для верификации), `pip install -U "yt-dlp[default]"`, `pkg install deno` или `nodejs-lts` (для yt-dlp), при желании `pkg install aria2` (не требуется — http-исполнитель использует net/http).
-- Библиотека: `~/storage/shared/Music/Spotik` (после `termux-setup-storage`), incoming — рядом или в `$HOME/incoming` (межфС-импорт поддержан атомарным копированием, но лучше держать incoming на той же ФС). State и конфиг — в `$HOME/.local/state/spotik-fetcher/state.json` и `$HOME/.config/spotik-fetcher/config.json` (там работает `flock` и атомарный `rename`).
-- После импорта: `termux-media-scan -r ~/storage/shared/Music/Spotik` (или `am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://...`), чтобы плеер (Auxio/Musicolet) увидел файлы.
-- Запуск по расписанию: `termux-job-scheduler --script ~/bin/spotik-sync.sh --period-ms 900000 --persisted true --network unmetered` (минимум 15 минут; Doze может откладывать); надёжный ручной триггер — Termux:Widget или `RUN_COMMAND`-интент из patched-приложения (`com.termux.permission.RUN_COMMAND`, `allow-external-apps=true`).
+- Сборка/установка: `go build` (или готовый arm64-бинарник) в `~/bin/ponify-fetcher`; `pkg install ffmpeg flac python` (ffprobe/ffmpeg/flac обязательны для верификации), `pip install -U "yt-dlp[default]"`, `pkg install deno` или `nodejs-lts` (для yt-dlp), при желании `pkg install aria2` (не требуется — http-исполнитель использует net/http).
+- Библиотека: `~/storage/shared/Music/Ponify` (после `termux-setup-storage`), incoming — рядом или в `$HOME/incoming` (межфС-импорт поддержан атомарным копированием, но лучше держать incoming на той же ФС). State и конфиг — в `$HOME/.local/state/ponify-fetcher/state.json` и `$HOME/.config/ponify/fetcher.json` (там работает `flock` и атомарный `rename`).
+- После импорта: `termux-media-scan -r ~/storage/shared/Music/Ponify` (или `am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://...`), чтобы плеер (Auxio/Musicolet) увидел файлы.
+- Запуск по расписанию: `termux-job-scheduler --script ~/bin/ponify-sync.sh --period-ms 900000 --persisted true --network unmetered` (минимум 15 минут; Doze может откладывать); надёжный ручной триггер — Termux:Widget или `RUN_COMMAND`-интент из patched-приложения (`com.termux.permission.RUN_COMMAND`, `allow-external-apps=true`).
 - Soulseek на Android — `slskd.mode: "manual"` (или пустой `slskd.url`), треки помечаются `needs_manual` и разбираются вручную в Seeker; после ручного добавления файла в библиотеку следующий проход сам пометит трек `done` по `path`/`sha256`/длительности.
 - yt-dlp на Android отдаёт только lossy (Opus/AAC); если в манифесте `format: flac` и `sha256`, fallback на YouTube не пройдёт проверку формата/sha — это честно помечается ошибкой/`needs_manual` (см. компромиссы).
 
@@ -328,7 +328,7 @@ journalctl --user -u spotik-fetcher.service -f
 
 `go test ./...` — полностью герметичные, без сети и реальных загрузок:
 
-- `internal/config` — дефолты, JSON/duration, env-override (включая `SPOTIK_YOUTUBE_PROXY`), password_file, валидация (`qbt.metadata_timeout > 0`, схемы/host `youtube.proxy` без утечки пароля в ошибках), отклонение неизвестных полей (включая `http.max_size_bytes`);
+- `internal/config` — дефолты, JSON/duration, env-override (включая `PONIFY_YOUTUBE_PROXY`), password_file, валидация (`qbt.metadata_timeout > 0`, схемы/host `youtube.proxy` без утечки пароля в ошибках), отклонение неизвестных полей (включая `http.max_size_bytes`);
 - `internal/sanitize` — санитизация URL/ошибок (`URL`, `URLString`, `HTTPError` с сохранением `Unwrap`, `TextURLs`), отсутствие query/userinfo/секретов;
 - `internal/manifest` — JSONL/JSON-снимок/массив, `/v1/snapshot` через `httptest` (Bearer), безопасность путей, вывод пути;
 - `internal/state` — атомарная запись, повторное открытие, `flock`-конфликт, битый файл;
@@ -344,7 +344,7 @@ journalctl --user -u spotik-fetcher.service -f
 - **Фетчер не пишет манифест/ops**: он пишет только свой state и файлы; интеграция с op-log (`add/update` с `path/sha256/size`) остаётся синк-клиенту. Поэтому `sha256`/`format` в манифесте должны соответствовать ожидаемому результату: при заданном `sha256` верификация строго требует совпадения (`verify.ignore_manifest_sha256` отключает), при заданном `format` — совпадения формата. Для lossy-fallback (YouTube/Soulseek при `format: flac`) это осознанно приводит к ошибке/`needs_manual`, а не к тихой подмене качества.
 - **qBittorrent**: API проверен только на httptest-моке; реальный qBittorrent 5.2.4 не запускался — живая проверка 5.2.4 обязательна. Новый торрент добавляется запущенным (`paused=false`, `stopped=false`), filelist ждётся опросом `Files`/`Info` до `qbt.metadata_timeout`, затем `stop` с ожиданием `paused*`/`stopped*` (4.x/5.x), `filePrio` и `start`; завершение ждётся по прогрессу выбранного файла; при `delete_after_import=false` выполняется `stop` (seeding off). Для `.torrent`-URL без `infohash` `ListHashes` опрашивается до `metadata_timeout` в ожидании ровно одного нового хеша (несколько новых — ошибка неоднозначности, чужие не удаляются); если хеш так и не найден из-за ошибки/таймаута, остановить/удалить конкретный торрент невозможно — ошибка логируется. Хеш сохраняется в state и восстанавливается после рестарта; `Cleanup` вызывается и на ошибках Verify/Import после Fetch, а его ошибка сохраняется в `cleanup_hash` и повторяется на следующем проходе (если очистка не удалась и хеш неизвестен, повтор возможен только со следующим Fetch/очисткой). Возможные отличия: формат `id` в `filePrio` (`|` — по докам Web API v2), `save_path` в `info` для single-file торрентов, необходимость `Referer`/CSRF (передаётся).
 - **slskd**: эндпоинты `/api/v0/searches`, `/responses`, `/transfers/downloads/{peer}` и формат состояния трансфера (`Completed, Succeeded` и т.п.) реализованы по документации/типичным ответам slskd и проверены на httptest-моке; живой slskd не поднимался. Расположение готового файла в `slskd.downloads_dir` ищется по basename (и размеру), а не по внутренней раскладке slskd — при конфликте одинаковых имён выбирается самый свежий/с нужным размером. Авторизация `POST /api/v0/session` кэширует токен до 401, таймауты запросов покрыты тестами на моках.
-- **yt-dlp**: реальные загрузки не запускались; аргументы (включая `--proxy`) и разбор `after_move:filepath` проверены фейковым скриптом. На практике нужны актуальный yt-dlp, JS-рантайм (Deno/Node) и PO-token-провайдер; для YouTube может понадобиться SOCKS5/HTTP-прокси (`youtube.proxy`/`SPOTIK_YOUTUBE_PROXY`); загрузки с ограничениями/бот-чеком будут ошибкой рецепта → следующие рецепты/`failed`.
+- **yt-dlp**: реальные загрузки не запускались; аргументы (включая `--proxy`) и разбор `after_move:filepath` проверены фейковым скриптом. На практике нужны актуальный yt-dlp, JS-рантайм (Deno/Node) и PO-token-провайдер; для YouTube может понадобиться SOCKS5/HTTP-прокси (`youtube.proxy`/`PONIFY_YOUTUBE_PROXY`); загрузки с ограничениями/бот-чеком будут ошибкой рецепта → следующие рецепты/`failed`.
 - **Торрент-выбор**: при пустом `files[]` используется эвристика по токенам названия/артиста и предпочтению lossless; сложные дискографии/неоднозначные имена могут потребовать явного `files[]`.
 - **HTTP-резюм** живёт в workdir `<incoming>/.work/<track>-<recipeIndex>-<hash8 рецепта>`; очистка сверяет точный формат имени (`<sanitized>-<digits>-<16hex>`), чтобы не задеть чужие каталоги; при смене рецепта/исчерпании/успехе/ручном разборе каталоги трека удаляются, при retry с тем же рецептом — сохраняются для докачки. Таймаут общий на всю загрузку (не idle-таймаут).
 - **Секреты**: пароль qBittorrent, API-ключ slskd и значение/userinfo `youtube.proxy` не логируются (только `proxy=on/off`); URL http-рецептов, ошибки `url.Error`, stderr yt-dlp и `LastError`/state санитизируются (без query/userinfo/токенов). Содержимое манифеста (названия треков, пути) логируется — это не секреты.

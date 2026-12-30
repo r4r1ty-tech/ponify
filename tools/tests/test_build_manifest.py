@@ -583,7 +583,7 @@ def test_chunk_size_capped_by_server_limit(
     )
     for bad_size in (501, 1000):
         out_dir = tmp_path / f"out-{bad_size}"
-        with caplog.at_level(logging.ERROR, logger="spotik.build_manifest"):
+        with caplog.at_level(logging.ERROR, logger="ponify.build_manifest"):
             assert bm.main(["--catalog", str(catalog_path), "--out-dir", str(out_dir), "--chunk-size", str(bad_size)]) == 2
         assert not out_dir.exists()
         assert "превышает серверный лимит 500" in caplog.text

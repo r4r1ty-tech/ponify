@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"spotik-fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
 )
 
 func writeTemp(t *testing.T, dir, name, content string) string {

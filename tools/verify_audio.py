@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-LOGGER = logging.getLogger("spotik.verify_audio")
+LOGGER = logging.getLogger("ponify.verify_audio")
 
 DEFAULT_TOLERANCE_MS = 3000
 COMMAND_TIMEOUT_SEC = 600

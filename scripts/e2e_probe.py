@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTTP-зонд для E2E-проверок Spotik (только stdlib).
+"""HTTP-зонд для E2E-проверок Ponify (только stdlib).
 
 Подкоманды:
   http        — один HTTP-запрос с проверкой статуса/кода ошибки/заголовков;
@@ -45,7 +45,7 @@ def raw_request(
     body: bytes | None = None,
     timeout: float = 20.0,
 ) -> tuple[int, dict[str, str], bytes, float]:
-    headers = {"Accept": "application/json", "User-Agent": "spotik-e2e-probe/1"}
+    headers = {"Accept": "application/json", "User-Agent": "ponify-e2e-probe/1"}
     if body is not None:
         headers["Content-Type"] = "application/json"
     if token is not None:
@@ -193,7 +193,7 @@ def _oversize_once(
     try:
         conn.putrequest("POST", path, skip_accept_encoding=True)
         conn.putheader("Accept", "application/json")
-        conn.putheader("User-Agent", "spotik-e2e-probe/1")
+        conn.putheader("User-Agent", "ponify-e2e-probe/1")
         conn.putheader("Content-Type", "application/json")
         if token:
             conn.putheader("Authorization", f"Bearer {token}")
@@ -423,7 +423,7 @@ def cmd_duplicate(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="HTTP-зонд E2E Spotik")
+    parser = argparse.ArgumentParser(description="HTTP-зонд E2E Ponify")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_http = sub.add_parser("http")

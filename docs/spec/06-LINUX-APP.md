@@ -1,17 +1,17 @@
-# 06. Linux-приложение Spotik (форк Rustify)
+# 06. Linux-приложение **Ponify** (форк Rustify)
 
-> **Статус:** **T11 / T11-fix ACCEPT (T11R2)**: ADR-0004 и план интеграции приняты — основная база **Rustify**, запасная **Looper** (не требуется). **Практический spike T11R — ACCEPT (технический Go по ADR-0004):** desktop-сборка с **`-Prustify.loginHelper=false`** (без Spotify WebView; `webkit2gtk4.1-devel`/`gtk3-devel` опциональны), запуск на niri/XWayland, MPRIS, FLAC+Opus (pure-Rust `opus-pure 0.2.7`, 164 unsafe SIMD — нужен conformance/libopus-fallback до прода), `SpotikTheme`-прототип (M3E API CMP 1.13, light/dark/AMOLED, WCAG), `spotik-core` JVM (HLC, 8 векторов v1, живой контракт, 429/Retry-After, token-file 0600), CLI `--spotik-sync`, RPM. Ограничения spike: Seek O(n), только Ogg Opus (не WebM), `duration_ms` None для Opus → crossfade/BPM, `spotik-core` прототип (seed-штампы, `trk_local_hash`, нет SQLite/outbox/KMP). **Linux P0 — ACCEPT** (Spotik Linux, `fun.r4r1ty.spotik`, `spotik-linux`, namespace `com.varuna.rustify.*` сохранён (WM_CLASS остаточный риск), пути `~/.local/share/spotik`/`~/.config/spotik`/`~/.local/state/spotik`, апстрим-обвязка отключена, `spotikMode`/`SpotikUiPolicy` скрывает чужие разделы, `SpotikSecrets`=TokenStore, NOTICE BSD-3, иконка 512, RPM пересобран). **Linux L2 (тема/дизайн/шрифты/миграция цветов) — в работе, не принят.** Gates до MVP: conformance/libopus-fallback, prod `spotik-core` (SQLite/outbox/KMP), UI/M3U/fetcher bridge/systemd/E2E, WebM/`duration_ms`/crossfade/BPM, Seek O(n), формальный §13-чеклист Go. Учесть: первый синк — `GET /v1/snapshot?include_deleted=1` + tombstone-защита; `album_completion` — протокол v2 принят (сервер 0.2.0 ACCEPT; деплой O9 open) с v1-fallback; `contexts` — LWW всего массива (read-modify-write).
-> **Дата:** 2026-12-30
+> **Статус:** **T11 / T11-fix ACCEPT (T11R2)**: ADR-0004 и план интеграции приняты — основная база **Rustify**, запасная **Looper** (не требуется). **Практический spike T11R — ACCEPT (технический Go по ADR-0004):** desktop-сборка с **`-Prustify.loginHelper=false`** (без Spotify WebView; `webkit2gtk4.1-devel`/`gtk3-devel` опциональны), запуск на niri/XWayland, MPRIS, FLAC+Opus (pure-Rust `opus-pure 0.2.7`, 164 unsafe SIMD — нужен conformance/libopus-fallback до прода), `SpotikTheme` (внутреннее имя; M3E API CMP 1.13, light/dark/AMOLED, WCAG), `spotik-core` JVM (HLC, 8 векторов v1, живой контракт, 429/Retry-After, token-file 0600), CLI, RPM. Ограничения spike: Seek O(n), только Ogg Opus (не WebM), `duration_ms` None для Opus → crossfade/BPM. **Linux P0 (ребрендинг + отключение апстрим-интеграций) — ACCEPT:** приложение **Ponify**, app-id/desktop/MPRIS/keyring `fun.r4r1ty.ponify`, desktop `fun.r4r1ty.ponify.desktop`, MPRIS `org.mpris.MediaPlayer2.fun.r4r1ty.ponify`, RPM/package `ponify-linux`, бинарь `/opt/ponify-linux/bin/Ponify` и `/usr/bin/ponify-linux`, CLI `--ponify-sync`, systemd `ponify-sync.service/.timer`, env `PONIFY_UI_SCALE`/`PONIFY_TEST_*`; пути `~/.local/share/ponify` (`ponify/ponify.sqlite`), `~/.config/ponify` (token fallback 0600), `~/.local/state/ponify`, `~/.cache/ponify`; библиотека `~/Music/Ponify`; namespace `com.varuna.rustify.*`, классы `Spotik*`, модуль `spotik-core` — legacy internal (WM_CLASS остаточный риск); апстрим-обвязка отключена; `spotikMode`/`SpotikUiPolicy` скрывает чужие разделы (O12 default); NOTICE BSD-3 `opus-pure`, иконка 512, RPM пересобран. **Linux L2 (M3E-тема/шрифты/токены) — ACCEPT. Linux L3 (prod `spotik-core`: SQLite schema 2, outbox, сканер, trash/restore, M3U, CLI, systemd, live E2E PASS=36) — ACCEPT. HiDPI-фикс на niri — ACCEPT. UI 1:1 PixelPlayer (L4) — реализован, на повторном ревью** (не ACCEPT до подтверждения). Gates до MVP: conformance/libopus-fallback, HCT-палитра/Secret Service/subset шрифтов/golden, WebM/`duration_ms`/crossfade/BPM, Seek O(n), формальный §13-чеклист Go. Учесть: первый синк — `GET /v1/snapshot?include_deleted=1` + tombstone-защита; `album_completion` — протокол v2 принят (сервер 0.2.0 ACCEPT; деплой O9 open) с v1-fallback; `contexts` — LWW всего массива (read-modify-write).
+> **Дата:** 2026-12-30 (после ребрендинга Ponify, L2/L3/HiDPI ACCEPT; UI 1:1 PixelPlayer на повторном ревью)
 > **Основано на:** `docs/ADR-0004-linux-player.md`, `docs/linux-player-integration.md`, `docs/protocol.md`, `docs/protocol-test-vectors.json`, `docs/protocol-test-vectors-v2.json`, `fetcher/README.md`, `server/README.md` (0.2.0).
 
 ### Решения P0/T11R (зафиксировано)
 
 | Область | Решение |
 |---|---|
-| Имя и ID | Имя **Spotik Linux**; app-id/desktop/MPRIS/keyring SERVICE **`fun.r4r1ty.spotik`**; RPM/package **`spotik-linux`**; Kotlin namespace **`com.varuna.rustify.*`** сохранён (WM_CLASS — остаточный риск) |
-| Пути | Данные **`~/.local/share/spotik`**; конфиг и секреты **`~/.config/spotik`** (токен fallback `~/.config/spotik/token` **0600**); состояние **`~/.local/state/spotik`**; библиотека `~/Music/Spotik`; `trash/` вне корня |
-| Секреты/токен | GUI — Secret Service/keyring (SERVICE `fun.r4r1ty.spotik`), `SpotikSecrets` унифицирован с `TokenStore`; headless CLI — `--token-file ~/.config/spotik/token` (0600); токен не в конфиге/логах/аргументах |
-| Чужие разделы | `spotikMode`/`SpotikUiPolicy` скрывает Spotify/YouTube/Drive/AI/радио/подкасты/Wear/веб (O12 default); `CommandPalette`/`Visualizer` сохранены; глубоко не удалять до MVP |
+| Имя и ID | Имя **Ponify**; app-id/desktop/MPRIS/keyring SERVICE **`fun.r4r1ty.ponify`**; desktop **`fun.r4r1ty.ponify.desktop`**; MPRIS **`org.mpris.MediaPlayer2.fun.r4r1ty.ponify`**; RPM/package **`ponify-linux`**; бинарь `/opt/ponify-linux/bin/Ponify` + `/usr/bin/ponify-linux`; CLI `--ponify-sync`; systemd `ponify-sync.service/.timer`; Kotlin namespace **`com.varuna.rustify.*`** и классы `Spotik*`/`spotik-core` — legacy internal (WM_CLASS — остаточный риск) |
+| Пути | Данные **`~/.local/share/ponify`** (SQLite **`~/.local/share/ponify/ponify/ponify.sqlite`**, trash `~/.local/share/ponify/ponify/trash/`); конфиг и секреты **`~/.config/ponify`** (токен fallback `~/.config/ponify/token` **0600**); состояние **`~/.local/state/ponify`**; кэш **`~/.cache/ponify`**; библиотека `~/Music/Ponify`; `trash/` вне корня |
+| Секреты/токен | GUI — Secret Service/keyring (SERVICE `fun.r4r1ty.ponify`, `username=<device_id>`), `SpotikSecrets` (внутреннее имя) унифицирован с `TokenStore`; headless CLI — `--token-file ~/.config/ponify/token` (0600); токен не в конфиге/логах/аргументах |
+| Чужие разделы | `SpotikMode`/`SpotikUiPolicy` (внутренние имена) скрывает Spotify/YouTube/Drive/AI/радио/подкасты/Wear/веб (O12 default); `CommandPalette`/`Visualizer` сохранены; глубоко не удалять до MVP |
 | Отключено в P0 | Апстрим-обновления, ProblemReport, voice `MODEL_URLS`, MCP (порт 39517), ServerLink, `rustify://`, sponsors; App Links/апстрим-хосты в Android-модуле почищены; Rust-тест voice `fetch_model` без сети |
 | Лицензии/упаковка | NOTICE с BSD-3 `opus-pure`; иконка 512; RPM пересобран; GPL-3.0-only сохранён |
 
@@ -23,7 +23,7 @@
 4. [Что переиспользуем, что добавляем, что меняем](#что-переиспользуем-что-добавляем-что-меняем)
 5. [Общие KMP-модули `spotik-core` и `spotik-design`](#общие-kmp-модули-spotik-core-и-spotik-design)
 6. [Синхронизация по HTTPS API](#синхронизация-по-https-api)
-7. [Хранилище `spotik.sqlite` и маппинг](#хранилище-spotiksqlite-и-маппинг)
+7. [Хранилище `ponify.sqlite` и маппинг](#хранилище-ponifysqlite-и-маппинг)
 8. [Локальная библиотека, «Любимые песни», «Альбомы», M3U](#локальная-библиотека-любимые-песни-альбомы-m3u)
 9. [M3 Expressive-тема и единый стиль с PixelPlayer](#m3-expressive-тема-и-единый-стиль-с-pixelplayer)
 10. [Аудио, Opus и докачка](#аудио-opus-и-докачка)
@@ -36,7 +36,7 @@
 
 ## Зачем этот документ
 
-Android и Linux после ADR-0003 — **два разных приложения**, но с общим протоколом, тест-векторами и (по возможности) общими Kotlin Multiplatform-модулями. Здесь — всё для интеграции Spotik в Linux-форк Rustify: что уже есть, какие файлы менять, как получить M3E-тему как на Pixel, как синхронизироваться, как качать аудио и при каких условиях переключаемся на Looper.
+Android и Linux после ADR-0003 — **два разных приложения**, но с общим протоколом, тест-векторами и (по возможности) общими Kotlin Multiplatform-модулями. Здесь — всё для интеграции Ponify в Linux-форк Rustify: что уже есть, какие файлы менять, как получить M3E-тему как на Pixel, как синхронизироваться, как качать аудио и при каких условиях переключаемся на Looper.
 
 ## База: Rustify и факты аудита
 
@@ -49,7 +49,7 @@ Android и Linux после ADR-0003 — **два разных приложен�
 | Desktop | **opt-in**: `-Prustify.desktop=true`, модуль `:desktopApp` (JVM, jpackage); `createDistributable` → app-image; `packageDistributionForCurrentOS` → `.deb`/`.rpm`; `.AppImage` через `tools/desktop/make-appimage.sh`; релиз-ассеты Linux x86_64/aarch64 (94–102 МБ) |
 | Нативные зависимости Linux | **При `-Prustify.loginHelper=false`** (существующий флаг отключает `desktopApp/login`/Spotify WebView): `alsa-lib-devel dbus-devel rpm-build pkgconf-pkg-config clang cmake ninja-build` (+ `libopus`/ffmpeg при необходимости); **`webkit2gtk4.1-devel`/`gtk3-devel` опциональны** (только если `loginHelper=true`); без флага README требует `libasound2-dev libdbus-1-dev pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev`, `rpm`. **Для desktop-сборки также нужны Android SDK `platforms;android-37.1` и `ANDROID_HOME`/`local.properties`** (`settings.gradle.kts` всегда включает `:app`/`:wear`, `:shared` требует compileSdk 37.1); в runtime-образе jpackage нет `bin/java`. Проверить в spike. |
 | Локальная библиотека | `FileTreeMusicScanner` (`sharedUi/.../bridge/FileTreeMusicScanner.kt`), `LocalLibrary.kt`, `LocalFolders.kt`, `LocalTags.kt`; теги через Rust `lofty` (**включая ISRC**), обложки; кэш `local_music_cache.json`; dot-папки пропускаются (`walk`: `name.startsWith(".")`) |
-| БД | **SQLite/Room нет** (SharedPreferences/JSON-кэши) → добавить `spotik.sqlite` (Room KMP/SQLDelight или Rust `rusqlite`) |
+| БД | **SQLite/Room нет** (SharedPreferences/JSON-кэши) → добавить `ponify.sqlite` (Room KMP/SQLDelight или Rust `rusqlite`) |
 | M3U | **чтение и запись** (`shared/.../bridge/M3u.kt`, `M3uTest.kt`; абсолютные пути, `#EXTM3U`, `#EXTINF`), на desktop `file://` |
 | Аудио desktop | Rust-движок **Symphonia + cpal**: FLAC, MP3, AAC/ALAC, Vorbis, WAV, Matroska/WebM; **Opus не декодируется** (`core_engine/src/engine/decode.rs`: «No Opus decoder exists in Symphonia… Adding Opus is a libopus binding») — обязательно закрыть до Go |
 | MPRIS/система | Rust `media_controls.rs` (souvlaki, feature `media-controls`), keyring 3 (Secret Service, feature `secure-store`), трей, single instance, `rustify://` |
@@ -64,26 +64,26 @@ Android и Linux после ADR-0003 — **два разных приложен�
 
 ```
 ┌──────────────────────────── Linux (Fedora 45, niri/Wayland) ────────────────────────────┐
-│  Spotik Linux (форк Rustify: Compose Desktop + Rust core)      spotik-fetcher (Go)      │
+│  Ponify (форк Rustify: Compose Desktop + Rust core)      ponify-fetcher (Go)      │
 │  ├─ UI: Compose Material3 Expressive (общие токены с Pixel)     ├─ qBittorrent Web API   │
-│  ├─ локальная библиотека ~/Music/Spotik (сканер + lofty)       ├─ yt-dlp / slskd        │
+│  ├─ локальная библиотека ~/Music/Ponify (сканер + lofty)       ├─ yt-dlp / slskd        │
 │  ├─ spotik-core (KMP: API/HLC/редьюсер/outbox/SQLite)           └─ пишет файлы в библиотеку│
 │  ├─ плеер: Rust core (Symphonia+cpal, + Opus) + MPRIS                                   │
-│  └─ systemd --user: spotik-sync.timer, spotik-fetcher.timer (headless)                  │
+│  └─ systemd --user: ponify-sync.timer, ponify-fetcher.timer (headless)                  │
 └──────────────────────────────┬───────────────────────────────────────────────────────────┘
                                │ HTTPS + Bearer (player.r4r1ty.fun; Tailscale — опционально)
                                ▼
-                    glebprod: spotik-syncd (Go + SQLite)
+                    glebprod: ponify-syncd (Go + SQLite)
                                ▲
 ┌──────────────────────────────┴───────────────────────────────────────────────────────────┐
-│  Android Pixel: r4r1ty.player (форк PixelPlayer, fun.r4r1ty.player)                      │
+│  Android Pixel: Ponify (форк PixelPlayer, fun.r4r1ty.ponify)                      │
 │  ├─ тот же KMP spotik-core (Android target) + WorkManager/foreground sync                 │
 │  ├─ общие токены spotik-design (Compose)                                                  │
 │  └─ встроенная докачка в APK (HTTP/YouTube/торренты; Soulseek manual)                     │
 └───────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Принцип: VDS хранит только манифест/op-log; аудио — локально; докачка — рецепты `source`/`alt_sources` через `spotik-fetcher`.
+Принцип: VDS хранит только манифест/op-log; аудио — локально; докачка — рецепты `source`/`alt_sources` через `ponify-fetcher`.
 
 ## Что переиспользуем, что добавляем, что меняем
 
@@ -95,9 +95,9 @@ Android и Linux после ADR-0003 — **два разных приложен�
 | M3U | `shared/.../bridge/M3u.kt` (+ `M3uTest.kt`) | `parse/resolve/write`, абсолютные пути; добавить генератор `spotik/m3u` рядом |
 | Аудио | `core_engine/src/engine/*` (`decode.rs`, cpal), feature `desktop-audio` | FLAC/MP3/AAC/ALAC/Vorbis/WAV/WebM; **Opus добавить** |
 | MPRIS/медиаклавиши | `core_engine/src/media_controls.rs` (souvlaki), `desktopApp/.../MediaKeys.kt`, `Shortcuts.kt` | Проверить `playerctl -l`/metadata на niri |
-| Secret Service | `core_engine/src/secrets.rs` (`keyring`, feature `secure-store`) | Токен Spotik — отдельная запись, не в SQLite |
+| Secret Service | `core_engine/src/secrets.rs` (`keyring`, feature `secure-store`) | Токен Ponify — отдельная запись, не в SQLite |
 | HTTP/TLS | Rust `reqwest 0.12.7` (`rustls-tls`); Kotlin Ktor 3.6.3 | Для `spotik-core` — Ktor OkHttp; если синк уходит в Rust — reqwest |
-| Внешние CLI | `sharedUi/src/desktopMain/.../audio/DesktopCustomDownloads.kt` (`ProcessBuilder yt-dlp`), `EngineDownloads.kt` | Образец для запуска `spotik-fetcher` |
+| Внешние CLI | `sharedUi/src/desktopMain/.../audio/DesktopCustomDownloads.kt` (`ProcessBuilder yt-dlp`), `EngineDownloads.kt` | Образец для запуска `ponify-fetcher` |
 | Синк-паттерны | `sharedUi/.../sync/DriveSync.kt`, `RustifyBackup.kt`, `ui/screens/DriveSyncSection.kt` | Только UI-статусы/ошибки; редьюсер — по `docs/protocol.md` |
 | Оболочка desktop | `desktopApp/.../Main.kt`, `DesktopAppShell.kt`, `SingleInstance.kt`, трей, `AppDirs` (`~/.local/share/rustify`) | Сменить имя/ID форка; скрыть чужие разделы |
 | Тесты | 147 Kotlin-тест-файлов, тесты в 158 Rust-файлах | `:sharedUi:desktopTest`, `:shared:desktopTest`, `cargo test` |
@@ -111,11 +111,11 @@ spotik-core/                                  # НОВЫЙ KMP-модуль (And
     hlc.kt                                    # HLC 24-символьный UTC-мс, next = max(now, last+1ms), skew ≤5m
     reducer.kt                                # редьюсер (per-field LWW (ts,device_id,op_id), aliases, alt_sources)
     api.kt                                    # Ktor client: /healthz (protocol/features), /v1/time, /v1/ops POST/GET, /v1/snapshot?include_deleted=1, Bearer, ошибки
-    store.kt                                  # интерфейс + Room KMP/SQLDelight реализация (spotik.sqlite)
+    store.kt                                  # интерфейс + Room KMP/SQLDelight реализация (ponify.sqlite)
     sync.kt                                   # цикл синка (шаги 1–8), mutex/flock, retry/backoff
     scanner_diff.kt                           # diff local_tracks ↔ tracks; ops add/update/delete; trash-исключения
     m3u.kt                                    # liked_newest/liked_oldest/top_2026, абсолютные пути, tmp+rename
-    fetcher.kt                                # запись wanted + запуск внешнего spotik-fetcher
+    fetcher.kt                                # запись wanted + запуск внешнего ponify-fetcher
   src/androidMain/...                         # Android-драйвер (context/db path/WorkManager-вызовы) для PixelPlayer
   src/desktopMain/...                         # JVM-драйвер (XDG paths, lock-файл, ProcessBuilder)
   src/commonTest/...                          # тест-векторы docs/protocol-test-vectors.json, HLC, reducer, M3U, path validation
@@ -129,26 +129,26 @@ sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/spotik/
   SpotikDownloadsScreen.kt, SpotikLibraryScreen.kt
   spotik/SpotikController.kt, SpotikState.kt
 sharedUi/src/desktopMain/kotlin/com/varuna/rustify/spotik/
-  DesktopSpotikBridge.kt                      # путь БД, ключи, ProcessBuilder spotik-fetcher, systemd-подсказки
+  DesktopSpotikBridge.kt                      # путь БД, ключи, ProcessBuilder ponify-fetcher, systemd-подсказки
 sharedUi/src/commonMain/kotlin/com/varuna/rustify/sync/SpotikSync.kt   # адаптер spotik-core → Compose state
 ```
 
-> **Пакет:** решение зафиксировано (P0 ACCEPT): app-id/desktop/MPRIS/keyring SERVICE — `fun.r4r1ty.spotik`, RPM/package — `spotik-linux`, а Kotlin namespace оставлен `com.varuna.rustify.*` (WM_CLASS — остаточный риск). Помнить, что `fun` — ключевое слово Kotlin: в `package`/импортах потребуются обратные кавычки или пакет без `fun`. Пути: данные `~/.local/share/spotik`, конфиг/секреты `~/.config/spotik`, состояние `~/.local/state/spotik`.
+> **Пакет:** решение зафиксировано и реализовано (P0/ребрендинг ACCEPT): приложение **Ponify**, app-id/desktop/MPRIS/keyring SERVICE — `fun.r4r1ty.ponify`, desktop `fun.r4r1ty.ponify.desktop`, MPRIS `org.mpris.MediaPlayer2.fun.r4r1ty.ponify`, RPM/package — `ponify-linux`, бинарь `/opt/ponify-linux/bin/Ponify` + `/usr/bin/ponify-linux`, CLI `--ponify-sync`, systemd `ponify-sync.service/.timer`; Kotlin namespace `com.varuna.rustify.*` и внутренние имена `spotik-core`/`Spotik*` оставлены как legacy internal (WM_CLASS — остаточный риск). Пути: данные `~/.local/share/ponify` (`ponify/ponify.sqlite`), конфиг/секреты `~/.config/ponify`, состояние `~/.local/state/ponify`, кэш `~/.cache/ponify`.
 
 Также патчим:
 - `settings.gradle.kts` — `include(":spotik-core", ":spotik-design")`;
 - `gradle/libs.versions.toml` — только нужные версии (Room 2.8.5/SQLDelight, KSP, Material Symbols font asset, OFL-шрифт);
 - `sharedUi/.../theme/{Theme,Color,Type,Look,CoverAccent}.kt` — M3E-тема (см. §9);
-- `sharedUi/.../ui/{RustifyApp,AppShell}.kt`, `DesktopAppShell.kt` — стартовый экран Spotik/Library, скрытие Spotify/YouTube/Drive/AI/подкастов/радио на desktop (feature-флаг `spotikMode = true`), пункт настроек «Spotik»;
-- `FileTreeMusicScanner.kt`/`LocalLibrary.kt` — вызов `SpotikController.onScanFinished(...)`, скрытие/замена локальных плейлистов на Spotik-плейлисты (или сосуществование);
-- `desktopApp/.../Main.kt` — новый `main`-режим `--spotik-sync` (или отдельный launcher на JVM-класс из `spotik-core`), проверка единственности;
-- `desktopApp/build.gradle.kts` — имя пакета/приложения/иконка/desktop-файл Spotik, зависимости модулей.
+- `sharedUi/.../ui/{RustifyApp,AppShell}.kt`, `DesktopAppShell.kt` — стартовый экран Ponify/Library, скрытие Spotify/YouTube/Drive/AI/подкастов/радио на desktop (feature-флаг `spotikMode = true`), пункт настроек «Ponify»;
+- `FileTreeMusicScanner.kt`/`LocalLibrary.kt` — вызов `SpotikController.onScanFinished(...)`, скрытие/замена локальных плейлистов на Ponify-плейлисты (или сосуществование);
+- `desktopApp/.../Main.kt` — новый `main`-режим `--ponify-sync` (или отдельный launcher на JVM-класс из `spotik-core`), проверка единственности;
+- `desktopApp/build.gradle.kts` — имя пакета/приложения/иконка/desktop-файл Ponify, зависимости модулей.
 
 ### Что скрываем/выключаем (не удаляя глубоко)
 
 Spotify/YouTube-вход, радио, подкасты, Drive-синк, DJ/AI, Jam, Wear, веб-сервер — не нужны Linux-плееру:
 
-- `AppShell`/`DesktopAppShell`: стартовый экран — Spotik-библиотека (Любимые/Альбомы/Треки/Артисты), в настройках убрать пункты Spotify/YouTube/Drive/радио/подкастов/AI (проверить `SettingsSlot`, `SettingsLocalMusicSections.kt`, `DesktopSettingsSections.kt`);
+- `AppShell`/`DesktopAppShell`: стартовый экран — Ponify-библиотека (Любимые/Альбомы/Треки/Артисты), в настройках убрать пункты Spotify/YouTube/Drive/радио/подкастов/AI (проверить `SettingsSlot`, `SettingsLocalMusicSections.kt`, `DesktopSettingsSections.kt`);
 - вызовы сети к Spotify/YouTube не инициировать (локальный режим Rustify уже работает без аккаунтов);
 - в `desktopApp/build.gradle.kts` можно исключить `desktopApp/login` (Spotify WebView) вместе с `libwebkit2gtk-4.1-dev`, если сборка без него проходит (проверить в spike; иначе оставить);
 - глубокое удаление 100+ тыс. строк — отдельной задачей после MVP, чтобы не ломать ребейзы апстрима.
@@ -175,45 +175,45 @@ class SpotikEngine(config: SpotikConfig, store: SpotikStore) {
 
 ## Синхронизация по HTTPS API
 
-Транспорт: HTTPS + `Authorization: Bearer <token>` на `https://player.r4r1ty.fun` (или Tailscale-адрес/локальный стенд — для локальных/Tailscale URL при необходимости `LocalNetworkAccess`-аналог/просто HTTPS). Сервер: `spotik-syncd`. Контракт — `03-DATA-AND-SYNC.md`, `docs/protocol.md`.
+Транспорт: HTTPS + `Authorization: Bearer <token>` на `https://player.r4r1ty.fun` (или Tailscale-адрес/локальный стенд — для локальных/Tailscale URL при необходимости `LocalNetworkAccess`-аналог/просто HTTPS). Сервер: `ponify-syncd`. Контракт — `03-DATA-AND-SYNC.md`, `docs/protocol.md`.
 
 Цикл синка (`spotik-core/sync.kt`):
 
-1. Взять lock (`flock` на `~/.local/state/spotik/sync.lock`; в Android — mutex).
+1. Взять lock (`flock` на `~/.local/state/ponify/sync.lock`; в Android — mutex).
 2. Проверить сеть/токен; при 401/403 — статус `unauthorized`/`token_revoked` (без ретраев).
 3. `GET /v1/time` → синхронизировать HLC (`offset`, `last_ts`).
 4. Локальный diff (`scanner_diff`) → `outbox_ops` (`add`/`update`/`delete`), не отправляя ops с будущим `ts` >5 мин; валидация до постановки в outbox.
 5. `POST /v1/ops` батчами ≤500/≤1 MiB → `sent_at`; `duplicates` допустимы; `413` → уменьшить батч; `400 invalid_op` → ошибка на op.
 6. Pull: если курсора нет — **строго `GET /v1/snapshot?include_deleted=1`** (сохранить все треки, **включая tombstone**, и курсор `seq`), затем `GET /v1/ops?since=cursor&limit=500` в цикле, применить редьюсером к `tracks`, обновить `cursor` в той же транзакции; если пришли новые ops — повторить pull. Без `include_deleted=1` локальный скан может воскресить удалённый трек через `add`. `include_deleted=0` — только для отладочного просмотра.
 7. Для активных `tracks` без локального файла → `wanted(pending)`; `deleted` → файл в `trash/` (30 дней) и `wanted` очистить; `restore` → вернуть из `trash/` (или `wanted`). **Известный tombstone (`deleted=true` из снимка/ops) не воскрешается автоматическим `add`/`restore` при скане** — файл не индексируется/остаётся в `trash/`, UI показывает «удалён на другом устройстве»; `restore` — только явное действие пользователя.
-8. Перегенерировать M3U и уведомить UI/обновить библиотеку Rustify (кэш `local_music_cache.json`/перезагрузка `LocalLibrary`); поставить `spotik-fetcher` (или пометить `needs_manual` для slskd/manual).
+8. Перегенерировать M3U и уведомить UI/обновить библиотеку Rustify (кэш `local_music_cache.json`/перезагрузка `LocalLibrary`); поставить `ponify-fetcher` (или пометить `needs_manual` для slskd/manual).
 9. Офлайн: outbox копится, повтор при появлении сети; `op_id` защищает от дублей.
 
 **Конфиг и токен:**
 
-- `device_id` (например `linux-laptop`) и `base_url` — в настройках Rustify (`prefs`/`KeyValueStore`) и в `~/.config/spotik/config.json` (**0644**) для CLI: `base_url`, `device_id`, `library_root`, `wanted_path`, `log_path`; **токен в конфиге не хранится**.
-- Токен: в GUI — **Secret Service через `keyring`** (Rust `secrets.rs`, Linux Secret Service; либо KMP-обёртка/JNI); для headless CLI — основной путь `--token-file ~/.config/spotik/token` (**0600**, создаёт пользователь или кнопка «Экспорт токена для CLI» в приложении с `chmod 0600`), опционально отдельная запись Secret Service с атрибутами `service=spotik account=<device_id>` (не путать с ключом Rustify). Токен не передаётся аргументом CLI и не пишется в логи.
+- `device_id` (например `linux-laptop`) и `base_url` — в настройках Rustify (`prefs`/`KeyValueStore`) и в `~/.config/ponify/config.json` (**0644**) для CLI: `base_url`, `device_id`, `library_root`, `wanted_path`, `log_path`; **токен в конфиге не хранится**.
+- Токен: в GUI — **Secret Service через `keyring`** (Rust `secrets.rs`, Linux Secret Service; либо KMP-обёртка/JNI); для headless CLI — основной путь `--token-file ~/.config/ponify/token` (**0600**, создаёт пользователь или кнопка «Экспорт токена для CLI» в приложении с `chmod 0600`), опционально отдельная запись Secret Service с атрибутами `service=fun.r4r1ty.ponify account=<device_id>` (не путать с ключом Rustify). Токен не передаётся аргументом CLI и не пишется в логи.
 - UI настроек: сервер URL, `device_id`, токен (PasswordField), «Проверить соединение» (`GET /healthz` или `/v1/time`), «Автосинк», «Скачивать отсутствующие», папка библиотеки, кнопки «Синк»/«Докачать», показ `last sync`, `cursor/seq`, `pending outbox`, `missing`, `needs_manual`, последняя ошибка (masked).
 
 **Фоновая синхронизация на Linux:**
 
-- **Headless CLI** `SpotikSyncCli` (JVM `main` в `spotik-core`, запускается из jpackage-образа или `java -cp` установленного приложения): `spotik-sync --config ~/.config/spotik/config.json --token-file ~/.config/spotik/token`; единая логика с GUI; пишет в ту же `spotik.sqlite` (`sync_state`), поэтому открытое окно подхватывает статус; при закрытом окне — опционально `notify-send`, без секретов. Альтернатива — Rust-бинарник `spotik-sync` в `core_engine` (reqwest+rusqlite), если KMP на JVM для фона тяжёлый.
-- **systemd user units** (в форке `contrib/systemd/`): `spotik-sync.service` (`Type=oneshot`, `ExecStart=.../spotik-sync --config ... --token-file ...`, `Restart=no`), `spotik-sync.timer` (`OnCalendar=*:0/5`, `Persistent=true`); `spotik-fetcher.service`/`.timer` — `spotik-fetcher sync --wanted ...` каждые 5–10 минут или `--watch` (сам `spotik-fetcher` держит `flock`). Установка: `systemctl --user enable --now spotik-sync.timer spotik-fetcher.timer`.
+- **Headless CLI** `SpotikSyncCli` (JVM `main` в `spotik-core`, запускается из jpackage-образа или `java -cp` установленного приложения): `ponify-sync --config ~/.config/ponify/config.json --token-file ~/.config/ponify/token`; единая логика с GUI; пишет в ту же `ponify.sqlite` (`sync_state`), поэтому открытое окно подхватывает статус; при закрытом окне — опционально `notify-send`, без секретов. Альтернатива — Rust-бинарник `ponify-sync` в `core_engine` (reqwest+rusqlite), если KMP на JVM для фона тяжёлый.
+- **systemd user units** (в форке `contrib/systemd/`): `ponify-sync.service` (`Type=oneshot`, `ExecStart=.../ponify-sync --config ... --token-file ...`, `Restart=no`), `ponify-sync.timer` (`OnCalendar=*:0/5`, `Persistent=true`); `ponify-fetcher.service`/`.timer` — `ponify-fetcher sync --wanted ...` каждые 5–10 минут или `--watch` (сам `ponify-fetcher` держит `flock`). Установка: `systemctl --user enable --now ponify-sync.timer ponify-fetcher.timer`.
 - Пока окно открыто: ручная кнопка «Синк», автосинк по таймеру/после скана/на возврате фокуса/старте.
 
-## Хранилище `spotik.sqlite` и маппинг
+## Хранилище `ponify.sqlite` и маппинг
 
-Файл `$XDG_DATA_HOME/<app-id>/spotik/spotik.sqlite` (у Rustify сейчас `~/.local/share/rustify`; после ребрендинга — свой каталог; путь из `AppDirs.data` + `/spotik/`). WAL, `busy_timeout=5000`, все изменения в транзакциях; конкурентный доступ GUI и CLI — файловый lock `~/.local/state/spotik/sync.lock` (`flock`) + SQLite `busy_timeout`.
+Файл `~/.local/share/ponify/ponify/ponify.sqlite` (`$XDG_DATA_HOME/ponify/ponify/ponify.sqlite`; `AppDirs.data` = `~/.local/share/ponify`, подкаталог `ponify/`). WAL, `busy_timeout=5000`, все изменения в транзакциях; конкурентный доступ GUI и CLI — файловый lock `~/.local/state/ponify/sync.lock` (`flock`) + SQLite `busy_timeout`.
 
 Схема — та же, что в `03-DATA-AND-SYNC.md` §12 (`local_tracks`, `outbox_ops`, `sync_state`, `tracks`, `wanted`, `trash_index`), **без Android-специфичных таблиц** (нет `storage_actions`, `volume`/SAF/MediaStore). Правила:
 
 - `tracks` наполняется **`GET /v1/snapshot?include_deleted=1`** при первом синке (включая tombstone), затем инкрементально `GET /v1/ops?since=cursor`; `cursor` обновляется в той же транзакции. `payload` хранит канонический Track (включая `album_completion` v2, если сервер его отдаёт; v1-клиент/сервер игнорирует неизвестные поля — `ignoreUnknownKeys`).
 - `outbox_ops`: скан → diff → `add`/`update`/`delete`; `POST /v1/ops` батчами ≤500/≤1 MiB; при успехе `sent_at`; повтор с backoff; `op_id` уникален; `429` — уважать `Retry-After` (+ jitter, лимит попыток), не дёргать `/healthz`/`/v1/time` в цикле; `album_completion` отправлять только при `healthz protocol >= 2` (на v1 — `400 invalid_op`).
 - `payload` — канонический JSON `set` (`add`/`update`/`delete`/`restore`); `add` требует непустой `title`; `path` — POSIX-относительный, NFC, без `..`, сегменты ≤255 байт; проверять на клиенте до отправки. Верхнеуровневых `lossy`/`quality` в ops не писать (их нет в Track).
-- `trash_index`: `deleted=true` с сервера → файл **перемещается** в `trash/` (не `rm`), запись в `trash_index`, исходный путь удаляется из `local_tracks`; `restore` → обратно из `trash/` или в `wanted`; чистка старше 30 дней в sync/CLI. **`trash/` строго вне корня библиотеки:** `AppDirs.data/spotik/trash/` (обычно `~/.local/share/<app-id>/spotik/trash/`); `~/Music/Spotik` не содержит `trash`. `scanner_diff` явно игнорирует всё вне `library_root`; тест «trash не порождает `add`».
+- `trash_index`: `deleted=true` с сервера → файл **перемещается** в `trash/` (не `rm`), запись в `trash_index`, исходный путь удаляется из `local_tracks`; `restore` → обратно из `trash/` или в `wanted`; чистка старше 30 дней в sync/CLI. **`trash/` строго вне корня библиотеки:** `~/.local/share/ponify/ponify/trash/<track_id>/<basename>` (`AppDirs.data/ponify/trash/`); `~/Music/Ponify` не содержит `trash`. `scanner_diff` явно игнорирует всё вне `library_root`; тест «trash не порождает `add`».
 - Локальный файл пропал, но трек активен и был локально → `wanted(pending)`; трек никогда не был скачан → `wanted(pending)`.
-- M3U не внутри `local_tracks`; генерируются после sync/скана в `~/Music/Spotik/.spotik/playlists/{liked_newest,liked_oldest,top_2026}.m3u8` (dot-каталог пропускается сканером Rustify) — либо в `AppDirs.data/spotik/playlists/`; абсолютные пути `~/Music/Spotik/<rel>`, UTF-8, `#EXTM3U`, `#EXTINF:<sec>,<artist> - <title>`, tmp+rename.
-- Путь библиотеки по умолчанию `~/Music/Spotik` (реальный `$HOME`), корень настраивается в UI и хранится в настройках/`sync_state` (`library_root`).
+- M3U не внутри `local_tracks`; генерируются после sync/скана в `~/Music/Ponify/.ponify/playlists/{liked_newest,liked_oldest,top_2026}.m3u8` (dot-каталог пропускается сканером Rustify) — либо в `~/.local/share/ponify/ponify/playlists/`; абсолютные пути `~/Music/Ponify/<rel>`, UTF-8, `#EXTM3U`, `#EXTINF:<sec>,<artist> - <title>`, tmp+rename.
+- Путь библиотеки по умолчанию `~/Music/Ponify` (реальный `$HOME`), корень настраивается в UI и хранится в настройках/`sync_state` (`library_root`).
 
 **Маппинг path ↔ track_id ↔ локальный трек:**
 
@@ -224,11 +224,11 @@ class SpotikEngine(config: SpotikConfig, store: SpotikStore) {
 
 ## Локальная библиотека, «Любимые песни», «Альбомы», M3U
 
-- **Сканер:** Rustify уже обходит `~/Music/Spotik` (`FileTreeMusicScanner`), читает теги `lofty` (включая ISRC), кэширует по `mtime`, генерирует обложки; пропускает dot-каталоги. После скана: `SpotikController.onLibraryScanned(...)` → `scanner_diff` → outbox (новые/переименованные/исчезнувшие). Рескан — после `spotik-fetcher` (кнопка/таймер), при старте/по кнопке; filesystem-watcher в Rustify нет — добавить простой debounce-watcher на JVM (`WatchService` для `library_root`, событие → через 2–5 с рескан) как задача после MVP.
+- **Сканер:** Rustify уже обходит `~/Music/Ponify` (`FileTreeMusicScanner`), читает теги `lofty` (включая ISRC), кэширует по `mtime`, генерирует обложки; пропускает dot-каталоги. После скана: `SpotikController.onLibraryScanned(...)` → `scanner_diff` → outbox (новые/переименованные/исчезнувшие). Рескан — после `ponify-fetcher` (кнопка/таймер), при старте/по кнопке; filesystem-watcher в Rustify нет — добавить простой debounce-watcher на JVM (`WatchService` для `library_root`, событие → через 2–5 с рескан) как задача после MVP.
 - **«Любимые песни»:** канонический признак — `tracks.contexts` содержит `liked`; UI-раздел строит список из `tracks` (активные, локально доступные сверху/фильтр «только на устройстве»); лайк/анлайк в UI → op `update{contexts}`. **Семантика `contexts` в v1 — LWW всего массива на сервере** (`reduce.go`: обычное поле по `(ts, device_id, op_id)`; union+sort — только внутри `aliases`): UI делает **read-modify-write** — берёт актуальный `tracks.contexts` из локального канона, добавляет/убирает тег, сортирует/дедуплицирует и отправляет новый массив целиком с новым HLC; при конфликте/ошибке перечитывает после pull и повторяет намерение. Конкурентные офлайн-лайки двух устройств разрешаются LWW (массив проигравшего теряется — ограничение v1, отразить в UI-подсказке/README). Конфликт-свободные per-context ops (`contexts_add`/`contexts_remove`) — отдельное решение о протоколе v2+, в текущем плане не делаем. Не хранить liked только в JSON Rustify (`local_favorites` — производный кэш/фильтр, не источник истины для синка).
 - **«Альбомы»:** группировка `tracks` по `album`/`album_artist` (+ локальные обложки из `FileTreeMusicScanner`); при наличии `album_completion` (v2) ключ — `(album_completion.album_artist ?: artists[0], album_completion.album)`, иначе `(track.album_artist ?: artists[0], album)`; для треков без локального файла — «скачать» (`wanted`); воспроизведение — существующий движок Rustify по `abs_path` из `local_tracks`/`local:` id (отсутствующие — disabled/кнопка докачки). **`album_completion`:** протокол v2 — **ACCEPT (сервер 0.2.0; деплой O9 open)** (`docs/protocol.md` §10, `03-DATA-AND-SYNC.md` §16, `album_completion {album, album_artist, complete, expected_total, expected_track_ids}`, `protocol: 2`/`features: ["album_completion"]` в `/healthz`, `import-album-completion`, 42 альбома / 416 записей); для старых серверов v1 — v1-fallback: только уже импортированные 1745 треков, локальная таблица `spotik_album_completion`, `expected_total` скрыт, не-лайкнутые треки полного альбома отсутствуют/`needs_manual` («нет в манифесте»), клиент не создаёт `add`. Кнопка «Докачать альбом»: рецепт есть → `pending`, нет рецепта/только `soulseek` → `needs_manual` (`no_source_recipe`).
-- **M3U:** новый генератор в `spotik-core/m3u.kt` (на базе `M3u.write`/`M3u.pathOf`): `liked_newest.m3u8` (liked, `added_at`/лайк по убыванию, только локальные), `liked_oldest.m3u8` (обратный порядок), `top_2026.m3u8` (`top_rank` 1–99, только локальные); пути абсолютные `~/Music/Spotik/<rel>` (реальный `$HOME`, NFC), без `content://`; tmp+rename; `#EXTM3U`, `#EXTINF:<duration_sec>,<artist> - <title>`; писать после каждого sync/скана/загрузки; вызывать `notify-send`/лог; M3U-импорт Rustify (`M3u.parse/resolve`) оставить для пользовательских плейлистов. Тест: импорт сгенерированного M3U обратно Rustify и внешним парсером; файлы в dot-каталоге не попадают в сканер.
-- **Удаление/trash:** tombstone → move в `AppDirs.data/spotik/trash/<track_id>/<basename>` (сверка размера/при желании sha256), запись в `trash_index`, удаление из `LocalLibrary`-кэша и рескан; restore → обратно; чистка 30 дней. Ошибка move (нет прав/файл занят) → `last_error`, не терять трек.
+- **M3U:** новый генератор в `spotik-core/m3u.kt` (на базе `M3u.write`/`M3u.pathOf`): `liked_newest.m3u8` (liked, `added_at`/лайк по убыванию, только локальные), `liked_oldest.m3u8` (обратный порядок), `top_2026.m3u8` (`top_rank` 1–99, только локальные); пути абсолютные `~/Music/Ponify/<rel>` (реальный `$HOME`, NFC), без `content://`; tmp+rename; `#EXTM3U`, `#EXTINF:<duration_sec>,<artist> - <title>`; писать после каждого sync/скана/загрузки; вызывать `notify-send`/лог; M3U-импорт Rustify (`M3u.parse/resolve`) оставить для пользовательских плейлистов. Тест: импорт сгенерированного M3U обратно Rustify и внешним парсером; файлы в dot-каталоге не попадают в сканер.
+- **Удаление/trash:** tombstone → move в `AppDirs.data/ponify/trash/<track_id>/<basename>` (сверка размера/при желании sha256), запись в `trash_index`, удаление из `LocalLibrary`-кэша и рескан; restore → обратно; чистка 30 дней. Ошибка move (нет прав/файл занят) → `last_error`, не терять трек.
 
 ## M3 Expressive-тема и единый стиль с PixelPlayer
 
@@ -239,10 +239,10 @@ class SpotikEngine(config: SpotikConfig, store: SpotikStore) {
 **План приведения к единому стилю:**
 
 1. **Общие токены.** `spotik-design` (KMP commonMain): роли, `Shapes` (extraSmall 4/8, small 8/12, medium 12/16, large 16/20, extraLarge 24/28/32/48 — уточнить по M3-спеке и `Shapes` PixelPlayer), spacing 4/8/12/16/24, `Typography` (Roboto Flex OFL с кириллицей или Google Sans Flex `gflex_variable` — проверить лицензию/кириллицу; в PixelPlayer уже `gflex_variable.ttf`, но кириллических глифов нет — проверить `fonttools`/`fc-query`), `MotionScheme.expressive()`. PixelPlayer и Rustify подключают один модуль (Android target / JVM desktop target) или синхронизированные `design-tokens.json` + тест паритета.
-2. **Источники палитры на Linux:** (а) палитра текущей обложки (`CoverAccent.kt` уже есть — расширить до полной HCT-схемы `DynamicSchemeVariant.expressive` через `material-color-utilities`-совместимый генератор; портировать/вызвать HCT на JVM либо Rust-крейт `material_colors` в `core_engine` + JNI); (б) `~/.config/spotik/matugen.properties` (watcher/чтение при старте и смене файла) — аналог Monet на Linux; (в) системный акцент (портал/`systemAccent()`); (г) фиксированный seed Spotik. Режимы: System/Light/Dark/AMOLED + «Из обложки»/«Обои»/«Seed»; кэш схемы по ключу (seed/обложка/вариант).
+2. **Источники палитры на Linux:** (а) палитра текущей обложки (`CoverAccent.kt` уже есть — расширить до полной HCT-схемы `DynamicSchemeVariant.expressive` через `material-color-utilities`-совместимый генератор; портировать/вызвать HCT на JVM либо Rust-крейт `material_colors` в `core_engine` + JNI); (б) `~/.config/ponify/matugen.properties` (watcher/чтение при старте и смене файла) — аналог Monet на Linux; (в) системный акцент (портал/`systemAccent()`); (г) фиксированный seed Ponify. Режимы: System/Light/Dark/AMOLED + «Из обложки»/«Обои»/«Seed»; кэш схемы по ключу (seed/обложка/вариант).
 3. **Тема Rustify:** заменить `RustifyTheme` на `SpotikTheme(scheme, dark, amoled)` с `MaterialTheme(colorScheme, shapes, typography, motionScheme = MotionScheme.expressive())`; добавить `MaterialExpressiveTheme`/экспериментальные M3E-компоненты по мере поддержки material3 1.13 (проверить в spike: `MaterialExpressiveTheme`, `MotionScheme.expressive()`, `ButtonGroup`, `LoadingIndicator`, expressive FAB/прогресс); перевести прямые `AccentColor`/`AppBackground`/`DarkSurface` на `MaterialTheme.colorScheme` (grep по `sharedUi`, `desktopApp`).
 4. **Иконки/шрифты:** вместо/в дополнение к `material-icons-extended` (уже есть, 11 000 иконок обрезаются `TrimIcons` в `desktopApp/build.gradle.kts`) — бандл `Material Symbols Rounded`/`Outlined` (variable font, OFL) для навигации и плеера, как на Pixel; `Roboto Flex` (OFL, кириллица) или `gflex_variable.ttf` (если лицензия позволяет) в `appResourcesRootDir`/`composeResources`; тест кириллических глифов.
-5. **Экраны (MVP):** Библиотека (сегменты/вкладки: Любимые песни, Альбомы, Треки, Артисты — на основе `LibraryLocalMusic`/`AlbumScreen` и Spotik-запросов), Now Playing (M3E: обложка, wavy progress, transport, очередь в bottom sheet), Очередь, Mini-player, Синк/Докачка (статус, ошибки, кнопки `FilledButton`/`OutlinedButton`, chips), Настройки (сервер/токен/устройство/папка/тема/логи). Переиспользовать существующие плеерные контролы Rustify (`EnginePlayerController`, `QueuePlayer`, `TrackScreen`, `MiniPlayer`, `FloatingPlayer`), заменив оформление на общие токены.
+5. **Экраны (MVP):** Библиотека (сегменты/вкладки: Любимые песни, Альбомы, Треки, Артисты — на основе `LibraryLocalMusic`/`AlbumScreen` и Ponify-запросов), Now Playing (M3E: обложка, wavy progress, transport, очередь в bottom sheet), Очередь, Mini-player, Синк/Докачка (статус, ошибки, кнопки `FilledButton`/`OutlinedButton`, chips), Настройки (сервер/токен/устройство/папка/тема/логи). Переиспользовать существующие плеерные контролы Rustify (`EnginePlayerController`, `QueuePlayer`, `TrackScreen`, `MiniPlayer`, `FloatingPlayer`), заменив оформление на общие токены.
 6. **Проверка стиля:** golden/screenshot-тесты Compose (`desktopTest` + `grim` на niri) ключевых экранов в light/dark; unit-тест генерации `ColorScheme` из seed/обложки/обоев и контраста (WCAG AA); сравнение с PixelPlayer-скриншотами по токенам (цвета/формы/типографика/компоненты).
 
 ## Аудио, Opus и докачка
@@ -257,14 +257,14 @@ class SpotikEngine(config: SpotikConfig, store: SpotikStore) {
 
 В spike: 20 FLAC + 5 Opus, проверка `playerctl`, MPRIS metadata, `pw-top`/`pactl` (звук идёт), лог.
 
-### Докачка (`spotik-fetcher`)
+### Докачка (`ponify-fetcher`)
 
-- **`spotik-fetcher` остаётся внешним Go-бинарём** (`fetcher/`, `fetcher/README.md`; собранный бинарник `fetcher/spotik-fetcher` уже есть). Устанавливается в `~/.local/bin/spotik-fetcher` (или `/usr/local/bin`), конфиг — `~/.config/spotik-fetcher/config.json` (или `~/.config/spotik/fetcher.json` — согласовать; qBittorrent URL/секрет — через env/`*_file` 0600, не в логах; slskd, yt-dlp, каталоги `incoming`/`library_root`). Пример — `fetcher/deploy/config.example.json`.
-- **Из GUI:** `DesktopSpotikBridge` → `ProcessBuilder("spotik-fetcher", "sync", "--only", trackId)` (или без `--only`) с захватом stdout/stderr в лог `Spotik` (без секретов); `wanted`-очередь — в `spotik.sqlite`/JSON, совместимом с `--snapshot`/`wanted`-режимом фетчера (согласовать формат: фетчер читает снимок манифеста `manifest-snapshot.jsonl`/`/v1/snapshot`, а не нашу SQLite; поэтому либо генерировать `snapshot.jsonl`/`wanted.json` из `spotik-core` и передавать `--snapshot`, либо запускать `--server https://player.r4r1ty.fun --token-file ...`); по завершении — рескан и M3U. Кнопка «Докачать» в UI доступна всегда (в т.ч. для `needs_manual`: подсветить и открыть каталог/подсказку).
-- **Фон:** `spotik-fetcher.timer` (`OnUnitActiveSec=10min`/`--watch`, `flock`); статусы `pending → searching → downloading → verifying → importing → done | needs_manual | failed` — отображать в `wanted`/UI; после импорта обновлять `local_tracks`/outbox (`add/update` с `path`, `sha256`, `size_bytes`).
+- **`ponify-fetcher` остаётся внешним Go-бинарём** (`fetcher/`, `fetcher/README.md`; собранный бинарник `fetcher/ponify-fetcher` уже есть). Устанавливается в `~/.local/bin/ponify-fetcher` (или `/usr/local/bin`), конфиг — `~/.config/ponify/fetcher.json` (env-файл юнита — `~/.config/ponify/env`; qBittorrent URL/секрет — через env/`*_file` 0600, не в логах; slskd, yt-dlp, каталоги `incoming`/`library_root`). Пример — `fetcher/deploy/config.example.json`.
+- **Из GUI:** `DesktopSpotikBridge` → `ProcessBuilder("ponify-fetcher", "sync", "--only", trackId)` (или без `--only`) с захватом stdout/stderr в лог `Ponify` (без секретов); `wanted`-очередь — в `ponify.sqlite`/JSON, совместимом с `--snapshot`/`wanted`-режимом фетчера (согласовать формат: фетчер читает снимок манифеста `manifest-snapshot.jsonl`/`/v1/snapshot`, а не нашу SQLite; поэтому либо генерировать `snapshot.jsonl`/`wanted.json` из `spotik-core` и передавать `--snapshot`, либо запускать `--server https://player.r4r1ty.fun --token-file ...`); по завершении — рескан и M3U. Кнопка «Докачать» в UI доступна всегда (в т.ч. для `needs_manual`: подсветить и открыть каталог/подсказку).
+- **Фон:** `ponify-fetcher.timer` (`OnUnitActiveSec=10min`/`--watch`, `flock`); статусы `pending → searching → downloading → verifying → importing → done | needs_manual | failed` — отображать в `wanted`/UI; после импорта обновлять `local_tracks`/outbox (`add/update` с `path`, `sha256`, `size_bytes`).
 - **Важно:** фетчер **не пишет op-log** на сервер; результат (`path`, `sha256`, `size_bytes`, `format`) лежит в его state и логах; отправка `add/update` — задача клиента (`spotik-core`/сканер).
-- **Альтернатива/запасной контур:** systemd timer `spotik-fetcher --watch` без UI-интеграции + кнопка; на Android — встроенные исполнители (см. `05-ANDROID-APP.md`), не Termux.
-- **Автономный E2E:** скачать 1–2 тестовых трека (yt-dlp или локальный mock-источник), убедиться, что файл попал в `~/Music/Spotik`, скан подхватил, M3U обновился, op `add/update` ушёл на сервер.
+- **Альтернатива/запасной контур:** systemd timer `ponify-fetcher --watch` без UI-интеграции + кнопка; на Android — встроенные исполнители (см. `05-ANDROID-APP.md`), не Termux.
+- **Автономный E2E:** скачать 1–2 тестовых трека (yt-dlp или локальный mock-источник), убедиться, что файл попал в `~/Music/Ponify`, скан подхватил, M3U обновился, op `add/update` ушёл на сервер.
 
 ## Сборка, упаковка RPM/AppImage/Flatpak
 
@@ -289,44 +289,44 @@ grim artifacts/linux-screen.png; playerctl -l
 ```
 
 - Проверить, какой JVM модуль нужен jpackage (`modules("java.prefs","java.net.http","jdk.httpserver")` уже прописан; добавить при необходимости `java.sql`/`jdk.crypto.ec` для Ktor/TLS, если jlink не включит автоматически — `suggestRuntimeModules` в `desktopApp/build.gradle.kts`).
-- RPM устанавливается `sudo dnf install ./spotik-linux-...rpm`; `.desktop`/иконка/бинарь переименованы под Spotik Linux (`spotik-linux`, `fun.r4r1ty.spotik.desktop`, `APPLICATION_ID`/single-instance/URL scheme, MPRIS/keyring SERVICE `fun.r4r1ty.spotik`); проверить, что не конфликтует с PixelPlayer/апстримом; иконка 512, RPM пересобран (P0 ACCEPT).
+- RPM устанавливается `sudo dnf install ./ponify-linux-...rpm`; `.desktop`/иконка/бинарь переименованы под Ponify (`ponify-linux`, `/opt/ponify-linux/bin/Ponify`, `/usr/bin/ponify-linux`, `fun.r4r1ty.ponify.desktop`, `APPLICATION_ID`/single-instance/URL scheme, MPRIS/keyring SERVICE `fun.r4r1ty.ponify`, `org.mpris.MediaPlayer2.fun.r4r1ty.ponify`); иконка 512, RPM пересобран (P0/ребрендинг ACCEPT).
 - **Wayland/niri:** если окно не стартует нативно, проверить `xwayland-satellite`/`GDK_BACKEND` (для JVM — Skiko переменные `SKIKO_RENDER_API` и т.п. на актуальный момент), зафиксировать в логе; падение/фокус/ввод на niri — No-Go по ADR. (В `desktopApp/login` явно `tao` с feature `x11`; Wayland-кода в `desktopApp` нет — CMP/Skiko на niri может потребовать XWayland.)
-- **Flatpak (после RPM/MVP, опционально — открытый вопрос):** в апстриме манифеста нет. План: self-hosted манифест в форке (`flatpak/fun.r4r1ty.spotik.yml`), runtime `org.freedesktop.Platform` (текущий стабильный, уточнить в 2026) + `org.freedesktop.Sdk.Extension.openjdk21`; сборка из исходников требует офлайн-кэша Gradle/Rust-крейтов (сложно) — на первом этапе допустим манифест, упаковывающий собранный jpackage app-image (или RPM-распаковку) как модуль `simple`, либо AppImage как запасной формат. Цель — запуск в Flatpak-песочнице с доступом к `~/Music` (`--filesystem=xdg-music`) и сетью (`--share=network`), Secret Service через портал/`--talk-name=org.freedesktop.secrets`; проверить доступ к `spotik-fetcher` (в Flatpak внешние CLI хоста недоступны — либо `flatpak-spawn`, либо докачка только через host-сервис/systemd timer вне песочницы; отразить в UI). Не блокирует Go, если RPM/AppImage работают.
+- **Flatpak (после RPM/MVP, опционально — открытый вопрос):** в апстриме манифеста нет. План: self-hosted манифест в форке (`flatpak/fun.r4r1ty.ponify.yml`), runtime `org.freedesktop.Platform` (текущий стабильный, уточнить в 2026) + `org.freedesktop.Sdk.Extension.openjdk21`; сборка из исходников требует офлайн-кэша Gradle/Rust-крейтов (сложно) — на первом этапе допустим манифест, упаковывающий собранный jpackage app-image (или RPM-распаковку) как модуль `simple`, либо AppImage как запасной формат. Цель — запуск в Flatpak-песочнице с доступом к `~/Music` (`--filesystem=xdg-music`) и сетью (`--share=network`), Secret Service через портал/`--talk-name=org.freedesktop.secrets`; проверить доступ к `ponify-fetcher` (в Flatpak внешние CLI хоста недоступны — либо `flatpak-spawn`, либо докачка только через host-сервис/systemd timer вне песочницы; отразить в UI). Не блокирует Go, если RPM/AppImage работают.
 
 ## Логи, секреты, keyring/Secret Service
 
-- **Kotlin/Compose:** существующий `Log`/`DesktopLogBook` Rustify + единый тег `Spotik` (или `logger` с тегом); логировать: старт/конец `syncNow` (длительность, статус, cursor, counts — без токена), `scanner_diff` (число файлов/ops), запуск `spotik-fetcher` (команда без секретов, pid, код возврата, длительность), ошибки HTTP (код/тело ≤500 символов, `Authorization` вырезан), переключение темы (источник палитры), действия пользователя («Синк», «Докачка», смена сервера/папки), рескан.
+- **Kotlin/Compose:** существующий `Log`/`DesktopLogBook` Rustify + единый тег `Ponify` (или `logger` с тегом); логировать: старт/конец `syncNow` (длительность, статус, cursor, counts — без токена), `scanner_diff` (число файлов/ops), запуск `ponify-fetcher` (команда без секретов, pid, код возврата, длительность), ошибки HTTP (код/тело ≤500 символов, `Authorization` вырезан), переключение темы (источник палитры), действия пользователя («Синк», «Докачка», смена сервера/папки), рескан.
 - **Rust `core_engine`:** `log`/`tracing` по существующему паттерну; ошибки — `error`/`warn`, без `Debug`-печати токенов; `secrets.rs` не логирует значения.
 - **Секреты никогда:** bearer-токен, `Authorization`, тело токен-эндпоинтов, qBittorrent/slskd пароли, cookies — маскировать `<скрыто>`. В логах только факт наличия, длина, `device_id`, sha256-префикс токена (если нужно).
-- **Хранение:** GUI — Secret Service (`keyring`, отдельная запись `service=spotik account=<device_id>`, SERVICE `fun.r4r1ty.spotik`), `SpotikSecrets` унифицирован с `TokenStore`; headless CLI — `--token-file ~/.config/spotik/token` (0600); `~/.config/spotik/config.json` (0644, без токена); состояние — `~/.local/state/spotik`.
-- **Лог-файл:** `~/.local/state/spotik/app.log` (или лог-вьюер Rustify + файл), ротация; systemd CLI пишет в journald + тот же файл; тест `SpotikLog`: в логе нет синтетического токена.
+- **Хранение:** GUI — Secret Service (`keyring`, отдельная запись `service=fun.r4r1ty.ponify account=<device_id>`, SERVICE `fun.r4r1ty.ponify`), `SpotikSecrets` (внутреннее имя) унифицирован с `TokenStore`; headless CLI — `--token-file ~/.config/ponify/token` (0600); `~/.config/ponify/config.json` (0644, без токена); состояние — `~/.local/state/ponify`.
+- **Лог-файл:** `~/.local/state/ponify/app.log` (или лог-вьюер Rustify + файл), ротация; systemd CLI пишет в journald + тот же файл; тест `SpotikLog`: в логе нет синтетического токена.
 
 ## Тесты и E2E
 
 1. **Kotlin common/JVM (`spotik-core`):** тест-векторы `protocol-test-vectors.json` (все 8 кейсов, сравнение по значению JSON), HLC/кламп, валидация `path`/aliases/alt_sources/секретных ключей, outbox/idempotency, `scanner_diff` (20 FLAC+5 Opus, переименование, удаление, пропажа файла), trash (не сканируется, restore/purge 30 дней), M3U (порядок, абсолютные пути, NFC, atomic), статус-коды API (mock `MockEngine` Ktor: 401/403/400/413/500/дубли).
 2. **Rust (`core_engine`):** существующие тесты + Opus/FLAC decode-тест; если синк-часть в Rust — те же векторы и HTTP-тесты; `cargo test --locked`.
 3. **Compose desktop:** `:sharedUi:desktopTest`, unit-тесты темы/палитры/контраста, golden-скриншоты ключевых экранов (light/dark/AMOLED).
-4. **E2E на Linux (`scripts/linux-e2e.sh`):** локальный `spotik-syncd` на tmp-порту/SQLite; два клиента (`tmp/library-A`, `tmp/library-B`, device_id `linux-a`/`android-mock` через CLI `spotik-sync`); скан 20 FLAC+5 Opus на A → ops на сервер → sync B → `wanted`/докачка mock-фетчером → файл появился, M3U обновился; удалить трек на A → tombstone → B кладёт файл в trash (вне корня), не возвращает как `add`; restore; логи/артефакты в `artifacts/<timestamp>/`. Отдельный тест: systemd `--user` timer-юниты (dry-run), `flock`, отсутствие секретов в логах.
-5. **Реальный Linux smoke:** запуск GUI на niri, скриншот `grim`, `playerctl -l`/`playerctl status`, `pw-top`/звук FLAC и Opus, переключение темы (обложка/обои/seed, light/dark), скан `~/Music/Spotik` (1745 треков — замерить время/память), MPRIS, меню, трей.
+4. **E2E на Linux (`scripts/linux-e2e.sh`):** локальный `ponify-syncd` на tmp-порту/SQLite; два клиента (`tmp/library-A`, `tmp/library-B`, device_id `linux-a`/`android-mock` через CLI `ponify-sync`); скан 20 FLAC+5 Opus на A → ops на сервер → sync B → `wanted`/докачка mock-фетчером → файл появился, M3U обновился; удалить трек на A → tombstone → B кладёт файл в trash (вне корня), не возвращает как `add`; restore; логи/артефакты в `artifacts/<timestamp>/`. Отдельный тест: systemd `--user` timer-юниты (dry-run), `flock`, отсутствие секретов в логах.
+5. **Реальный Linux smoke:** запуск GUI на niri, скриншот `grim`, `playerctl -l`/`playerctl status`, `pw-top`/звук FLAC и Opus, переключение темы (обложка/обои/seed, light/dark), скан `~/Music/Ponify` (1745 треков — замерить время/память), MPRIS, меню, трей.
 6. **Пакет:** `rpm -qip`/установка/запуск из RPM, desktop-файл/иконка, удаление; по возможности AppImage/Flatpak bundle.
 7. **Android-совместимость `spotik-core`:** Android-таргет модуля собирается в PixelPlayer (или тестовом Android-проекте) и проходит те же векторы (JVM unit tests); ручной smoke на PixelPlayer-форке — вне Linux-этапа, но контракт модуля фиксируется сразу.
 
 ## Spike Rustify: чек-лист Go/No-Go (T11R)
 
-Таймбокс **1–2 рабочих дня**; отдельный клон/ветка (`/tmp/opencode/rustify-spike` или `app-linux/`), основной репозиторий Spotik не менять; артефакты — в `artifacts/`. Подробно — `docs/linux-player-integration.md` §13.
+Таймбокс **1–2 рабочих дня**; отдельный клон/ветка (`/tmp/opencode/rustify-spike` или `app-linux/`), основной репозиторий Ponify не менять; артефакты — в `artifacts/`. Подробно — `docs/linux-player-integration.md` §13.
 
 **День 0 / предусловия (после согласия):** JDK 21 и нативные пакеты (§11), `git clone --branch v6.1.2-beta https://github.com/PabloSoage/Rustify rustify-spike`, `git switch -c spotik-spike`, `git rev-parse HEAD = 36a6147…`.
 
 **День 1 — сборка, запуск, библиотека, звук:**
 1. `./gradlew -Prustify.desktop=true -Prustify.loginHelper=false :desktopApp:createDistributable` (при `ANDROID_HOME`/platform 37.1) — успех; зафиксировать время/размер/`build.log`; проверить, что `desktopApp/login` не собирался и `webkit2gtk4.1-devel`/`gtk3-devel` не понадобились (если нужны — вернуть `gtk3-devel`); ошибка зависимостей — классифицировать (Fedora-пакет/JDK/Rust/CompileSdk), обойти ≤2 ч.
 2. Запуск app-image на niri: окно/скриншот `grim`, без падений; `playerctl -l` видит MPRIS; лог `linux-run.log`.
-3. Локальная библиотека: `~/Music/Spotik` с 20 FLAC + 5 Opus, скан, альбомы/треки; FLAC играет, **Opus играет или есть рабочий прототип фикса** (libopus/ffmpeg) с логом; M3U записать/импортировать.
+3. Локальная библиотека: `~/Music/Ponify` с 20 FLAC + 5 Opus, скан, альбомы/треки; FLAC играет, **Opus играет или есть рабочий прототип фикса** (libopus/ffmpeg) с логом; M3U записать/импортировать.
 4. `./gradlew -Prustify.desktop=true -Prustify.loginHelper=false :desktopApp:packageDistributionForCurrentOS` → `.rpm`; установка/запуск, `.desktop`/иконка.
 
-**День 2 — M3/токены, Spotik-каркас:**
+**День 2 — M3/токены, Ponify-каркас:**
 5. Тема-прототип: `SpotikTheme` с `MaterialTheme(..., motionScheme = MotionScheme.expressive())`, light/dark, палитра из обложки/seed, Roboto Flex (кириллица), Material Symbols; скриншот сравнить с PixelPlayer-токенами; `desktopTest` (тема/контраст) зелёный.
-6. `spotik-core`/или Rust-модуль: скелет, все кейсы `docs/protocol-test-vectors.json`; локальный `spotik-syncd` (или mock `MockEngine`), `GET /v1/time`/`POST /v1/ops`/`GET /v1/ops?since`; токен в Secret Service/keyring; экран/маршрут Spotik в desktop-оболочке, лог с тегом `Spotik`, секретов нет.
-7. `spotik-fetcher` bridge: вызвать внешний бинарь (`--dry-run`/`--help`), лог, без секретов.
+6. `spotik-core`/или Rust-модуль: скелет, все кейсы `docs/protocol-test-vectors.json`; локальный `ponify-syncd` (или mock `MockEngine`), `GET /v1/time`/`POST /v1/ops`/`GET /v1/ops?since`; токен в Secret Service/keyring; экран/маршрут Ponify в desktop-оболочке, лог с тегом `Ponify`, секретов нет.
+7. `ponify-fetcher` bridge: вызвать внешний бинарь (`--dry-run`/`--help`), лог, без секретов.
 8. Базовые тесты: `:sharedUi:desktopTest`, `:shared:desktopTest`, `cargo test --locked`; зафиксировать результаты.
 
 **Go (все пункты обязательны):** сборка + запуск + RPM на Fedora/niri; FLAC и Opus играют; MPRIS; скан/альбомы/M3U; M3E-тема и общие токены компилируются и выглядят как Pixel; `spotik-core`/редьюсер проходит тест-векторы и HTTP-контракт; токен защищён; тесты зелёные; автономные скрипты/артефакты есть.
@@ -335,7 +335,7 @@ grim artifacts/linux-screen.png; playerctl -l
 
 **Желательно (не блокирует Go):** Flatpak-манифест/бандл; AppImage; systemd-юниты; UI-прототип экрана «Библиотека» в M3E.
 
-**Текущий статус T11 / T11R2 и spike T11R (на 2026-12-30):** клон Rustify и аудит выполнены; ADR-0004 и план обновлены (**T11/T11-fix ACCEPT — T11R2**). **Практический spike T11R выполнен и ACCEPT (технический Go по ADR-0004):** desktop-сборка с `-Prustify.loginHelper=false`, запуск на niri/XWayland, MPRIS, FLAC+Opus (pure-Rust `opus-pure 0.2.7`, 164 unsafe SIMD — нужен conformance/libopus-fallback до прода), `SpotikTheme`-прототип (M3E API CMP 1.13, light/dark/AMOLED, WCAG), `spotik-core` JVM (HLC, 8 векторов v1, живой контракт, 429/Retry-After, token-file 0600), CLI `--spotik-sync`, RPM. Ограничения: Seek O(n), только Ogg Opus (не WebM), `duration_ms` None для Opus → crossfade/BPM, `spotik-core` — прототип (seed-штампы, `trk_local_hash`, нет SQLite/outbox/KMP). **Linux P0 — ACCEPT** (имена/ID/пути/отключение апстрима/`spotikMode` — см. таблицу решений выше); **L2 (тема/дизайн/шрифты/миграция цветов) — в работе, не принят**. Формальный §13-чеклист Go не закрыт до MVP; дальше — UI/M3U/fetcher bridge/systemd/E2E, prod `spotik-core`, Opus conformance/libopus-fallback/WebM, `duration_ms`/crossfade/BPM, Seek O(n), RPM/AppImage. Looper не требуется (остаётся историческим fallback).
+**Текущий статус T11 / T11R2 и spike T11R (на 2026-12-30):** клон Rustify и аудит выполнены; ADR-0004 и план обновлены (**T11/T11-fix ACCEPT — T11R2**). **Практический spike T11R выполнен и ACCEPT (технический Go по ADR-0004):** desktop-сборка с `-Prustify.loginHelper=false`, запуск на niri/XWayland, MPRIS, FLAC+Opus (pure-Rust `opus-pure 0.2.7`, 164 unsafe SIMD — нужен conformance/libopus-fallback до прода), `SpotikTheme` (внутреннее имя), `spotik-core` JVM, CLI, RPM. **Linux P0/L2/L3/HiDPI + ребрендинг Ponify — ACCEPT** (имена/ID/пути/отключение апстрима/`SpotikMode` — см. таблицу решений выше). **UI 1:1 PixelPlayer (L4) — реализован, на повторном ревью** (не ACCEPT до подтверждения): тема/токены PixelPlayer, PonifyShell, экраны «Любимые»/«Альбомы»/«Синхронизация», DesktopPonifyBridge. Формальный §13-чеклист Go не закрыт до MVP; дальше — приёмка UI, fetcher bridge, Opus conformance/libopus-fallback/WebM, `duration_ms`/crossfade/BPM, Seek O(n), HCT/Secret Service/subset шрифтов/golden. Looper не требуется (остаётся историческим fallback).
 
 ## Запасной вариант: Looper и условия переключения
 
@@ -355,16 +355,16 @@ grim artifacts/linux-screen.png; playerctl -l
 
 **Что придётся сделать самим при переключении:**
 
-1. **Синк/БД:** Isar оставить для плеера; Spotik-состояние — в отдельном чистом Dart-пакете `packages/spotik_sync` (`http`, `crypto`, `sqlite3` FFI) с `spotik.sqlite` (схема §7), HLC/редьюсер/outbox/scan diff/M3U и `bin/spotik_sync.dart` → `dart compile exe` для systemd; тесты `dart test` по `protocol-test-vectors.json`. Общий код с PixelPlayer (Kotlin) невозможен — вторая реализация (риск расхождений, закрывается общими векторами).
-2. **Хуки:** после `LibraryNotifier.scanLibrary` (`lib/features/library/presentation/providers/library/library_notifier.dart`, `.../data/scanner/*`, `linux_tag_reader.dart` через `ffprobe`) — `spotik_sync` diff; root `~/Music/Spotik`; Isar-кэш обновлять после sync; UI-экран «Синк» (Riverpod) и пункт в `settings_category_screen.dart`.
-3. **Докачка:** `Process.run('spotik-fetcher', ...)` (Looper уже вызывает `ffprobe` в Dart) + systemd-юнит; `wanted`/статусы.
+1. **Синк/БД:** Isar оставить для плеера; Ponify-состояние — в отдельном чистом Dart-пакете `packages/spotik_sync` (`http`, `crypto`, `sqlite3` FFI) с `ponify.sqlite` (схема §7), HLC/редьюсер/outbox/scan diff/M3U и `bin/spotik_sync.dart` → `dart compile exe` для systemd; тесты `dart test` по `protocol-test-vectors.json`. Общий код с PixelPlayer (Kotlin) невозможен — вторая реализация (риск расхождений, закрывается общими векторами).
+2. **Хуки:** после `LibraryNotifier.scanLibrary` (`lib/features/library/presentation/providers/library/library_notifier.dart`, `.../data/scanner/*`, `linux_tag_reader.dart` через `ffprobe`) — `spotik_sync` diff; root `~/Music/Ponify`; Isar-кэш обновлять после sync; UI-экран «Синк» (Riverpod) и пункт в `settings_category_screen.dart`.
+3. **Докачка:** `Process.run('ponify-fetcher', ...)` (Looper уже вызывает `ffprobe` в Dart) + systemd-юнит; `wanted`/статусы.
 4. **M3U-экспорт:** `liked_newest.m3u8`, `liked_oldest.m3u8`, `top_2026.m3u8`, абсолютные пути, tmp+rename.
 5. **Тема:** light/dark/AMOLED + палитра из обложки/`matugen`/seed, бандл Roboto Flex (OFL, кириллица), Material Symbols вместо/в дополнение к Lucide (`material_symbols_icons`, `material_3_expressive`/`material_ui` по совместимости с Flutter 3.50.1), перевести цвета на токены PixelPlayer; `lib/l10n/app_ru.arb` уже почти полон.
 6. **Тесты:** в апстриме 0 — писать с нуля для sync/темы/M3U/сканера; `flutter test`/golden + E2E.
 7. **Упаковка:** `package.sh linux --build` → RPM (нужны `rpm-build`, `ffprobe` в зависимостях), AppImage; Flatpak — новый манифест.
 8. **Ребрендинг:** `APPLICATION_ID "com.looper.player"` в `linux/CMakeLists.txt`, имя/иконки/desktop, MPRIS bus name в `mpv_audio_kit`, `pubspec`/`PackageInfo`.
 
-**Условия переключения:** после **T11R ACCEPT (технический Go)** и Linux P0 ACCEPT Looper не требуется (Rustify основной по ADR-0004); Looper/Linthra остаются историческими запасными вариантами на случай будущего отказа Rustify. Формальный §13-чеклист Go закрывается до MVP (см. ограничения spike выше: Opus conformance/libopus-fallback, WebM/`duration_ms`/crossfade/BPM, Seek O(n), prod `spotik-core`, UI/M3U/fetcher bridge/systemd/E2E, WM_CLASS/namespace).
+**Условия переключения:** после **T11R ACCEPT (технический Go)** и Linux P0 ACCEPT Looper не требуется (Rustify основной по ADR-0004); Looper/Linthra остаются историческими запасными вариантами на случай будущего отказа Rustify. Формальный §13-чеклист Go закрывается до MVP (см. ограничения spike выше: Opus conformance/libopus-fallback, WebM/`duration_ms`/crossfade/BPM, Seek O(n), fetcher bridge/приёмка UI 1:1, WM_CLASS/namespace).
 
 ## Риски и меры
 
@@ -373,18 +373,18 @@ grim artifacts/linux-screen.png; playerctl -l
 | Beta/один мейнтейнер Rustify | `v6.1.2-beta`, 69 ★, апстрим меняется часто (5.x→6.x за месяцы) | Пин на тег `36a6147…`, ветка форка, минимальные патчи, осознанный ребейз |
 | Тема Rustify не соответствует заявке | Жёстко тёмная, без dynamic/M3E/шрифтов; экраны завязаны на `AccentColor`/`AppBackground` | Переписать `Theme.kt`/`Color.kt`/`Type.kt`/`Look.kt`, перевести экраны на `colorScheme`; golden/контраст-тесты |
 | Opus на desktop | Spike: pure-Rust `opus-pure 0.2.7` (164 unsafe SIMD) играет, Symphonia Opus не декодирует; только Ogg Opus (не WebM), `duration_ms` None → crossfade/BPM; Seek O(n) | До прода — conformance/libopus-fallback, тест; WebM/`duration_ms`/crossfade/BPM/Seek — в остатке L2+; ограничения зафиксированы (spike ACCEPT — технический Go) |
-| Desktop/Wayland | Spike: запуск на niri/XWayland и MPRIS проверены; WM_CLASS/namespace `com.varuna.rustify.*` — остаточный риск; тема-прототип есть, L2 в работе | Дальше L2/UI/E2E на niri, `grim`, ввод/фокус; ребрендинг/namespace не ломает сборку |
-| GPL-3.0-only и бренд | При распространении — исходники под GPL; не конфликтовать с апстримом/PixelPlayer | Имя/ID зафиксированы: Spotik Linux, `fun.r4r1ty.spotik`, package `spotik-linux` (P0 ACCEPT); сохранить `LICENSE`/уведомления, NOTICE BSD-3 `opus-pure` |
-| Лишний код/функции | Spotify/YouTube/Drive/AI/Wear/веб-сервер; jpackage ~100 МБ | P0 ACCEPT: `spotikMode`/`SpotikUiPolicy` скрывает чужие разделы (O12 default), CommandPalette/Visualizer сохранены; апстрим-обновления/ProblemReport/voice/MCP(39517)/ServerLink/`rustify://`/sponsors отключены; глубоко не удалять до MVP |
-| Нет SQLite | Rustify хранит JSON/SharedPreferences; `spotik-core` JVM в spike — прототип (seed-штампы, `trk_local_hash`, нет SQLite/outbox/KMP) | Prod `spotik-core`: SQLite/outbox/KMP (Room KMP/SQLDelight/rusqlite); векторы v1/v2 не зависят от БД |
-| Flatpak и внешний fetcher | В песочнице нет хостовых CLI (`spotik-fetcher`, `qBittorrent`, `yt-dlp`) | Докачка через host-systemd timer/`flatpak-spawn`; Flatpak не блокирует Go, если RPM/AppImage работают |
-| Фон при закрытом окне | JVM/Compose приложение закрыто | Headless CLI `spotik-sync` + systemd user timer; SQLite WAL + `flock`; статус в UI после старта |
+| Desktop/Wayland | Spike: запуск на niri/XWayland и MPRIS проверены; WM_CLASS/namespace `com.varuna.rustify.*` — остаточный риск; L2/HiDPI ACCEPT, UI 1:1 PixelPlayer на повторном ревью | UI 1:1/E2E на niri, `grim`, ввод/фокус; ребрендинг/namespace не ломает сборку |
+| GPL-3.0-only и бренд | При распространении — исходники под GPL; не конфликтовать с апстримом/PixelPlayer | Имя/ID зафиксированы и реализованы (P0/ребрендинг ACCEPT): **Ponify**, `fun.r4r1ty.ponify`, package `ponify-linux`; сохранить `LICENSE`/уведомления, NOTICE BSD-3 `opus-pure` |
+| Лишний код/функции | Spotify/YouTube/Drive/AI/Wear/веб-сервер; jpackage ~100 МБ | P0 (ребрендинг) ACCEPT: `SpotikMode`/`SpotikUiPolicy` скрывает чужие разделы (O12 default), CommandPalette/Visualizer сохранены; апстрим-обновления/ProblemReport/voice/MCP(39517)/ServerLink/`rustify://`/sponsors отключены; глубоко не удалять до MVP |
+| Нет SQLite | Rustify хранит JSON/SharedPreferences; prod `spotik-core` L3 добавлен — SQLite schema 2 (`~/.local/share/ponify/ponify/ponify.sqlite`), outbox, сканер, M3U, CLI, systemd — ACCEPT | Векторы v1/v2 не зависят от БД; прямые миграции — идемпотентны |
+| Flatpak и внешний fetcher | В песочнице нет хостовых CLI (`ponify-fetcher`, `qBittorrent`, `yt-dlp`) | Докачка через host-systemd timer/`flatpak-spawn`; Flatpak не блокирует Go, если RPM/AppImage работают |
+| Фон при закрытом окне | JVM/Compose приложение закрыто | Headless CLI `ponify-sync` + systemd user timer; SQLite WAL + `flock`; статус в UI после старта |
 | Секреты | Токен/Authorization/qBittorrent/slskd | Secret Service/файл 0600; маскирование в логах; тест на синтетический токен |
 | Liked/`contexts` | `update{contexts}` и union-семантика редьюсера не позволяют «убрать лайк» простым способом | Сверить с протоколом до UI лайков; при необходимости — согласованное расширение протокола (открытый вопрос) |
 
 ## Следующие шаги и оценка (Linux)
 
-- **Сделано и принято:** spike T11R — ACCEPT (технический Go; Rustify основной, Looper не нужен), Linux P0 — ACCEPT (имя/ID/пути/отключение апстрима/`spotikMode`/секреты/иконка 512/RPM).
-- **В работе (не принято):** **L2** — тема/дизайн/шрифты (Roboto Flex с кириллицей, Material Symbols) и миграция цветов на `SpotikTheme` (M3E API CMP 1.13, light/dark/AMOLED, WCAG).
-- **Дальше до MVP:** UI («Любимые песни», «Альбомы», экран синка, настройки), M3U/`trash`/`wanted`, `spotik-fetcher` bridge, systemd/CLI E2E, prod `spotik-core` (SQLite/outbox/KMP вместо прототипа), Opus conformance/libopus-fallback и WebM, `duration_ms` для Opus → crossfade/BPM, Seek O(n), RPM/AppImage, формальный §13-чеклист Go; Flatpak — опционально (O11), формат интеграции фетчера — O16, путь конфига фетчера — O19.
-- **Оценка:** исходный план **~3–4 недели** (см. `09-ROADMAP-AND-TASKS.md`); spike T11R и P0 выполнены, L2 в работе; точный остаток зависит от объёма UI/`spotik-core` prod и живого E2E.
+- **Сделано и принято:** spike T11R — ACCEPT (технический Go; Rustify основной, Looper не нужен); Linux P0 (ребрендинг/пути/отключение апстрима/секреты/иконка 512/RPM) — ACCEPT; **L2** (M3E-тема/токены/Roboto Flex/Material Symbols/OKLCH-миграция) — ACCEPT; **L3** (prod `spotik-core`: SQLite schema 2, outbox, сканер/trash/restore, M3U, CLI, systemd, live E2E `PASS=36/FAIL=0`) — ACCEPT; **HiDPI-фикс на niri** — ACCEPT; **ребрендинг Ponify** — ACCEPT (ACCEPT WITH FIXES, low-фиксы внесены).
+- **На повторном ревью:** **UI 1:1 PixelPlayer (L4)** — реализован (тема/токены/формы/типографика PixelPlayer, PonifyShell, экраны «Любимые»/«Альбомы»/«Синхронизация», DesktopPonifyBridge → `spotik-core`); не ACCEPT до подтверждения. Остаточные gate: HCT-палитра для не-`#6C4FF5` seed, Secret Service keyring в GUI, полный перенос подэкранов настроек, локализация Ponify-строк во все 9 локалей, golden-тесты.
+- **Дальше до MVP:** fetcher bridge (O16), Opus conformance/libopus-fallback и WebM, `duration_ms` для Opus → crossfade/BPM, Seek O(n), формальный §13-чеклист Go; Flatpak — опционально (O11); установка RPM/systemd на хост и smoke из установленного пакета.
+- **Оценка:** исходный план **~3–4 недели**; spike T11R, P0, L2, L3, HiDPI и ребрендинг выполнены; остаток — приёмка UI 1:1 и техдолг/Opus/§13.

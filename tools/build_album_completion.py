@@ -28,7 +28,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable
 
-LOGGER = logging.getLogger("spotik.build_album_completion")
+LOGGER = logging.getLogger("ponify.build_album_completion")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CATALOG = REPO_ROOT / "catalog.jsonl"
@@ -42,6 +42,8 @@ ULID_TRACK_RE = re.compile(r"^trk_[0-9A-HJKMNP-TV-Z]{26}$")
 TRACK_ID_RE = re.compile(r"^trk_[A-Za-z0-9_-]{1,64}$")
 CROCKFORD_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 SECRET_KEY_PARTS = ("cookie", "token", "authorization", "password", "secret", "session", "arl")
+# Историческая соль из эпохи Spotik: сохранена, чтобы детерминированные
+# trk_<ULID> уже сгенерированного album-completion.jsonl не менялись.
 ALBUM_MISSING_SALT = "spotik-album-missing"
 
 

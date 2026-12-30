@@ -22,7 +22,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-LOGGER = logging.getLogger("spotik.e2e.fixtures")
+LOGGER = logging.getLogger("ponify.e2e.fixtures")
 
 
 def log(msg: str, **fields: Any) -> None:

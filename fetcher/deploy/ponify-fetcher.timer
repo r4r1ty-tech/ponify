@@ -1,12 +1,12 @@
 [Unit]
-Description=Spotik fetcher: периодический проход очереди
+Description=Ponify fetcher: периодический проход очереди
 
 [Timer]
 OnBootSec=2min
 OnUnitActiveSec=10min
 Persistent=true
 RandomizedDelaySec=30
-Unit=spotik-fetcher.service
+Unit=ponify-fetcher.service
 
 [Install]
 WantedBy=timers.target

@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"spotik-fetcher/internal/manifest"
-	"spotik-fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/manifest"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
 )
 
 // renameFile вынесен для тестирования fallback при EXDEV.

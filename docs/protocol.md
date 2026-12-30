@@ -1,16 +1,16 @@
-# Spotik sync protocol (`spotik-syncd` v1/v2)
+# Ponify sync protocol (`ponify-syncd` v1/v2)
 
-Дата: 2026-12-29. Источник истины по манифесту медиатеки — сервер `spotik-syncd` (Go + SQLite). Аудио на сервере не хранится: только журнал операций (`ops`) и материализованный из него снимок.
+Дата: 2026-12-29 (статус v2 обновлён 2026-12-30). Источник истины по манифесту медиатеки — сервер `ponify-syncd` (Go + SQLite). Аудио на сервере не хранится: только журнал операций (`ops`) и материализованный из него снимок.
 
 Версия сервера `0.2.0` реализует протокол **v2** (`protocol: 2`, feature `album_completion`); все v1-запросы и ответы совместимы. Детали v2 — §10.
 
-Связанные документы: `ARCHITECTURE.md` (разделы 4, 8.4), `docs/protocol-test-vectors.json` (тест-векторы v1), `docs/protocol-test-vectors-v2.json` (тест-векторы v2), `server/README.md` (сборка/деплой/CLI).
+Связанные документы: `ARCHITECTURE.md` (разделы 4, 8.4), `docs/protocol-test-vectors.json` (тест-векторы v1), `docs/protocol-test-vectors-v2.json` (тест-векторы v2), `server/README.md` (сборка/деплой/CLI), `docs/API.md` (API `ponify-syncd`), `docs/CLIENTS.md` (клиенты Android/Linux).
 
 ## 1. Транспорт, адрес и безопасность
 
 - Сервер слушает `127.0.0.1:8787` (по умолчанию); публикация — по HTTPS через reverse proxy (Caddy/nginx) либо через Tailscale. Публичный endpoint защищён Bearer-авторизацией и rate limiter'ом (раздел 6.6).
 - Авторизация: заголовок `Authorization: Bearer <token>` для всех `/v1/*`, кроме `GET /healthz` и `GET /v1/time`.
-- Токены выдаёт `spotik-syncd token add <device_id>` (32 случайных байта, base64url, печатается один раз). В БД хранится только `sha256(token)` в hex; сравнение — constant-time.
+- Токены выдаёт `ponify-syncd token add <device_id>` (32 случайных байта, base64url, печатается один раз). В БД хранится только `sha256(token)` в hex; сравнение — constant-time.
 - `device_id` операции всегда берётся из токена. Если клиент прислал `device_id` в теле и он не совпал с токеном — `403 device_mismatch`.
 - Отозванный токен — `403 token_revoked`, неизвестный/битый — `401 unauthorized`.
 - Токены не логируются и не должны попадать в манифест. В `source`/`alt_sources` запрещены ключи, содержащие `cookie`, `token`, `authorization`, `password`, `secret`, `session`, `arl`.
@@ -242,12 +242,12 @@ In-memory token bucket (без внешних зависимостей), два 
 
 | Флаг | Env | Дефолт |
 |---|---|---|
-| `--rate-limit-unauth-per-min` | `SPOTIK_RATE_LIMIT_UNAUTH_PER_MIN` | `60` |
-| `--rate-limit-device-per-min` | `SPOTIK_RATE_LIMIT_DEVICE_PER_MIN` | `300` |
-| `--rate-limit-unauth-burst` | `SPOTIK_RATE_LIMIT_UNAUTH_BURST` | `20` |
-| `--rate-limit-device-burst` | `SPOTIK_RATE_LIMIT_DEVICE_BURST` | `60` |
-| `--rate-limit-burst` | `SPOTIK_RATE_LIMIT_BURST` | задаёт burst для обоих потоков (переопределяется отдельными флагами) |
-| `--trusted-proxies` (алиас `--trust-proxy`) | `SPOTIK_TRUSTED_PROXIES` | `127.0.0.1/32,::1/128` (`none` — пусто) |
+| `--rate-limit-unauth-per-min` | `PONIFY_RATE_LIMIT_UNAUTH_PER_MIN` | `60` |
+| `--rate-limit-device-per-min` | `PONIFY_RATE_LIMIT_DEVICE_PER_MIN` | `300` |
+| `--rate-limit-unauth-burst` | `PONIFY_RATE_LIMIT_UNAUTH_BURST` | `20` |
+| `--rate-limit-device-burst` | `PONIFY_RATE_LIMIT_DEVICE_BURST` | `60` |
+| `--rate-limit-burst` | `PONIFY_RATE_LIMIT_BURST` | задаёт burst для обоих потоков (переопределяется отдельными флагами) |
+| `--trusted-proxies` (алиас `--trust-proxy`) | `PONIFY_TRUSTED_PROXIES` | `127.0.0.1/32,::1/128` (`none` — пусто) |
 
 `0` в `*-per-min` полностью отключает соответствующий лимитер (удобно для тестов). Отрицательные значения `per-min`/burst отклоняются CLI-валидацией (`serve` не стартует с ошибкой). `burst = 0` трактуется как `1` (в `api.Options` любое `burst ≤ 0` → `1`).
 
@@ -255,7 +255,7 @@ In-memory token bucket (без внешних зависимостей), два 
 
 ## 7. Импорт каталога (`import-catalog`)
 
-`spotik-syncd import-catalog catalog.jsonl [--db PATH]` читает JSONL (1745 строк), валидирует каждую строку тем же валидатором и создаёт по одной `add`-операции на трек:
+`ponify-syncd import-catalog catalog.jsonl [--db PATH]` читает JSONL (1745 строк), валидирует каждую строку тем же валидатором и создаёт по одной `add`-операции на трек:
 
 - `ISRC` нормализуется: `strings.TrimSpace` + верхний регистр; после нормализации `id` обязан быть `trk_<ISRC>`, иначе ошибка с номером строки и полем `id`; пустые `artists`/`contexts`/`aliases` инициализируются как `[]`;
 - `device_id = "catalog"`, `track_id = row.id`;
@@ -270,7 +270,7 @@ In-memory token bucket (без внешних зависимостей), два 
 
 ### 7.1. Импорт album completion (`import-album-completion`)
 
-`spotik-syncd import-album-completion album-completion.jsonl [--db PATH]` читает JSONL операций (стройный `DecodeStrict`, неизвестные поля и trailing data запрещены). Каждая строка:
+`ponify-syncd import-album-completion album-completion.jsonl [--db PATH]` читает JSONL операций (стройный `DecodeStrict`, неизвестные поля и trailing data запрещены). Каждая строка:
 
 ```json
 {"track_id":"trk_...","set":{"add":{...}}}
@@ -292,7 +292,7 @@ In-memory token bucket (без внешних зависимостей), два 
 curl -s http://127.0.0.1:8787/healthz
 curl -s http://127.0.0.1:8787/v1/time
 
-TOKEN='...'  # из spotik-syncd token add linux-laptop
+TOKEN='...'  # из ponify-syncd token add linux-laptop
 BASE=http://127.0.0.1:8787
 
 # добавить операцию
@@ -336,9 +336,9 @@ curl -s -X POST "$BASE/v1/ops" -H "Authorization: Bearer $TOKEN" \
 
 Структурные JSON-строки в `stderr` (journald). На каждый HTTP-запрос: `msg:"http_request"`, `method`, `path`, `status`, `duration_ms`, `device_id`, `client_ip`, `req_bytes`, `resp_bytes`; без заголовков авторизации, токенов и тел запросов. Rate limit: `msg:"rate_limited"` (`scope`, `client_ip`, `device_id`, `retry_after_s`). События жизненного цикла: `server_started`, `server_stopping`, `server_stopped`, `token_issued`, `token_revoked`, `catalog_imported`, `album_completion_imported`, `backup_created`, `catalog_last_ts_future`.
 
-## 10. Протокол v2: `album_completion` (реализовано в `spotik-syncd` 0.2.0)
+## 10. Протокол v2: `album_completion` (реализовано в `ponify-syncd` 0.2.0; ACCEPT)
 
-Статус: **реализовано на сервере (T2 v2 / `import-album-completion`, версия 0.2.0)**. Клиентская часть (Room-миграция и UI) — отдельная задача Android/Linux; контракт совместимости ниже сохраняется.
+Статус: **реализовано на сервере (T2 v2 / `import-album-completion`, версия 0.2.0) — ACCEPT**. Клиентская часть (Android/Linux: `data/spotik/` и prod `spotik-core`) реализована; контракт совместимости ниже сохраняется.
 
 **Реализованные решения сервера v2.**
 - Константы протокола: `ProtocolVersion = 2`, `ProtocolFeatures = ["album_completion"]` (`server/internal/protocol/types.go`); `GET /healthz` отдаёт `"protocol": 2` и `"features": ["album_completion"]` (см. §6.1).
@@ -348,7 +348,7 @@ curl -s -X POST "$BASE/v1/ops" -H "Authorization: Bearer $TOKEN" \
 - `import-catalog` (`server/internal/protocol/catalog.go`) остаётся строго v1 (`DecodeStrict`/`DisallowUnknownFields`): поля `album_artist`, `track_no`, `disc_no`, `path`, `format`, `size_bytes`, `sha256`, `source`, `alt_sources`, `album_completion` и `trk_<ulid>` отклоняются. Для v2-данных — команда `import-album-completion` (§7.1).
 - Тест-векторы: `docs/protocol-test-vectors-v2.json` (`version: 2`, 11 кейсов: add с расширенными полями и `album_completion`, дефолт `null`, LWW-скаляр, tie-break, очистка `null` и старый `null`, `album_artist: null`, сборник, update/delete/restore, `trk_<ULID>` без ISRC, канонизация `expected_track_ids`); `docs/protocol-test-vectors.json` (v1) не изменён. Отклонение v2-полей v1-сервером покрыто Go/Python-тестами (`ParseCatalog`/`import-catalog`), отдельной секции в JSON нет.
 - Пайплайн сидирования: `tools/build_album_completion.py` формирует `album-completion.jsonl` (42 альбома по умолчанию: 292 update существующих каталожных треков + 124 add недостающих; 8 аномалий Deezer `total_tracks=1` исключены по умолчанию, 444 сингла 1/1 исключены; флаги `--include-anomalies`, `--strict`, `--missing-file`, `--album-artist-overrides`, `--with-search-recipes` — см. `tools/README.md`). В репозитории лежит сгенерированный `album-completion.jsonl`.
-- Миграция/откат: схема БД сервера **не меняется** (payload — JSON), у старых треков `album_completion: null`; перед обновлением — бэкап. **Откат на v1 допустим только если в журнале нет операций с `album_completion`** (v1-редьюсер отвергает неизвестное поле в сохранённых ops); для отката v1 должен работать на БД без v2-операций. Клиентская Room-миграция (`spotik_tracks.album_completion_json` + перестроение `spotik_album_completion`) и тест миграции — в клиентской задаче.
+- Миграция/откат: схема БД сервера **не меняется** (payload — JSON), у старых треков `album_completion: null`; перед обновлением — бэкап. **Откат на v1 допустим только если в журнале нет операций с `album_completion`** (v1-редьюсер отвергает неизвестное поле в сохранённых ops); для отката v1 должен работать на БД без v2-операций. Клиентская часть: Android Room `spotik_tracks.album_completion_json` (таблица `spotik_album_completion`) — сразу в схеме v1, без миграции 1→2 под поле (PM решение; в P7 добавлена таблица `spotik_downloads` → схема v2 и `MIGRATION_1_2`); Linux `spotik-core` SQLite v2 — `album_completion` в `tracks`.
 
 Совместимость и fallback:
 - Сервер v2 принимает все v1-запросы без изменений (поле `album_completion` необязательно, его отсутствие = `null`) и отдаёт v1-клиентам совместимые ответы; v1-клиенты обязаны игнорировать неизвестные поля в ответах (`album_completion` в `snapshot`/`ops`, `ignoreUnknownKeys = true` в парсере Kotlin).

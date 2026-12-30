@@ -20,9 +20,9 @@ import (
 	"sync"
 	"time"
 
-	"spotik-fetcher/internal/config"
-	"spotik-fetcher/internal/model"
-	"spotik-fetcher/internal/sanitize"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/sanitize"
 )
 
 // Slskd — исполнитель рецепта soulseek через slskd REST API (или manual-режим).
@@ -234,7 +234,7 @@ func (s *Slskd) sessionToken(ctx context.Context) (string, error) {
 func newSearchID() string {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf("spotik-%d", time.Now().UnixNano())
+		return fmt.Sprintf("ponify-%d", time.Now().UnixNano())
 	}
 	b[6] = (b[6] & 0x0f) | 0x40
 	b[8] = (b[8] & 0x3f) | 0x80
@@ -447,7 +447,7 @@ func SelectSlskdFile(responses []peerResponse, recipe model.Recipe, track model.
 			if f.BitDepth > 16 || f.SampleRate > 44100 {
 				score += 10
 			}
-			if strings.Contains(strings.ToLower(r.Username), "spotik") {
+			if strings.Contains(strings.ToLower(r.Username), "ponify") {
 				// без спец-бонусов
 			}
 			cands = append(cands, cand{peer: r.Username, file: f, score: score})

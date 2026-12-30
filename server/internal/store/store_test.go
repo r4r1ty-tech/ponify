@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"spotik/server/internal/protocol"
+	"github.com/r4r1ty-tech/ponify/server/internal/protocol"
 )
 
 func openTest(t *testing.T) (*Store, string) {

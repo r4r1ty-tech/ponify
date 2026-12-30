@@ -1,11 +1,11 @@
 [Unit]
-Description=Daily Spotik manifest backup (rootless Docker, glebprod)
+Description=Daily Ponify manifest backup (rootless Docker, glebprod)
 
 [Timer]
 OnCalendar=*-*-* 03:30:00 UTC
 Persistent=true
 RandomizedDelaySec=5m
-Unit=spotik-backup.service
+Unit=ponify-backup.service
 
 [Install]
 WantedBy=timers.target

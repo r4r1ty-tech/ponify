@@ -1,4 +1,4 @@
-// Package protocol implements the Spotik manifest wire format, validation and deterministic reducer.
+// Package protocol implements the Ponify manifest wire format, validation and deterministic reducer.
 package protocol
 
 import (

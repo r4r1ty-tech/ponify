@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"spotik-fetcher/internal/config"
-	"spotik-fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
 )
 
 // fakeTools создаёт исполняемые скрипты ffprobe/ffmpeg/flac в отдельном каталоге и кладёт его в PATH.

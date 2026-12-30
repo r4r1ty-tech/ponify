@@ -1,4 +1,4 @@
-# Spotik tools
+# Ponify tools
 
 Инструменты подготовки каталога, манифеста, v2 album completion, локальных M3U и проверки аудио.
 Только стандартная библиотека Python 3.11+ (проверено на 3.15), без системных
@@ -103,7 +103,7 @@ python3 tools/build_manifest.py --out-dir /tmp/out --limit 10 --dry-run
 
 ```bash
 python3 tools/build_manifest.py --sources sources/sources.jsonl \
-  --out-dir /tmp/spotik-manifest --stats-json
+  --out-dir /tmp/ponify-manifest --stats-json
 python3 tools/build_manifest.py --sources sources/sources.jsonl --dry-run --stats-json
 ```
 
@@ -209,7 +209,7 @@ python3 tools/build_manifest.py --sources sources/sources.jsonl --dry-run --stat
   `--sources`, ~2.4 МБ с `--sources`) для справки/валидации; одним `POST /v1/ops`
   его отправлять нельзя (лимит сервера
   ≤500 ops / ≤1 MiB) — для полного сидирования используйте
-  `spotik-syncd import-catalog catalog.jsonl`;
+  `ponify-syncd import-catalog catalog.jsonl`;
 - `initial-ops-000.json`, `initial-ops-001.json`, ... — компактные чанки
   ≤`--chunk-size` (по умолчанию 500) операций и ≤1 MiB каждый, готовые для
   последовательного `POST /v1/ops` (устаревшие `initial-ops-*.json` в
@@ -323,7 +323,8 @@ python3 tools/build_album_completion.py --strict --with-search-recipes \
   `null`); `expected_track_ids` = каталожные `trk_<ISRC>` + недостающие
   (`trk_<ISRC>`, если ISRC известен из `--missing-file`, иначе детерминированный
   `trk_<ULID 26 Crockford>` = `sha256("spotik-album-missing\0"+album_artist+"\0"+
-  album+"\0"+title_nfc_lower+"\0"+duration_s+"\0"+occurrence_index)`; при
+  album+"\0"+title_nfc_lower+"\0"+duration_s+"\0"+occurrence_index)` (историческая
+  соль из эпохи Spotik сохранена, чтобы уже сгенерированные ID не менялись); при
   `album_artist=null` в хэш идёт пустая строка; `occurrence_index` — номер
   повторения пары `(title, duration_s)` внутри альбома, начиная с 0);
   `expected_total = len(unique sorted expected_track_ids)` всегда. Расхождение
@@ -387,7 +388,7 @@ python3 tools/build_album_completion.py --strict --with-search-recipes \
 `The Breeders / Title Tk`: 4 vs 3). С `--include-anomalies`: 50 альбомов,
 316 `update` + 124 `add` = 440 записей. Сгенерированный файл лежит в корне
 репозитория: `album-completion.jsonl`, импортируется командой
-`spotik-syncd import-album-completion album-completion.jsonl --db ...`.
+`ponify-syncd import-album-completion album-completion.jsonl --db ...`.
 
 ## m3u.py
 
@@ -396,8 +397,8 @@ python3 tools/build_album_completion.py --strict --with-search-recipes \
 ```bash
 python3 tools/m3u.py \
   --snapshot manifest-snapshot.jsonl \
-  --library ~/Music/Spotik \
-  --out-dir ~/Music/Spotik
+  --library ~/Music/Ponify \
+  --out-dir ~/Music/Ponify
 ```
 
 Флаги: `--snapshot` (по умолчанию `manifest-snapshot.jsonl` в корне),

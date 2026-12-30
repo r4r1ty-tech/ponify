@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spotik: идемпотентный bootstrap окружения разработки (Android + Linux).
+# Ponify: идемпотентный bootstrap окружения разработки (Android + Linux).
 # Ничего не ставит в систему без беспарольного sudo; пользовательские тулчейны
 # кладёт в $HOME. Повторный запуск безопасен.
 #
@@ -35,7 +35,7 @@ NDK_SHA1="${NDK_SHA1:-090e8083a715fdb1a3e402d0763c388abb03fb4e}"
 CMAKE_VERSION="${CMAKE_VERSION:-3.22.1}"
 TINYDROID_VERSION="${TINYDROID_VERSION:-v0.11.5}"
 TINYDROID_DIR="${TINYDROID_DIR:-$HOME/.local/share/tinydroid}"
-CACHE_DIR="${SPOTIK_CACHE_DIR:-$HOME/.cache/spotik}"
+CACHE_DIR="${PONIFY_CACHE_DIR:-$HOME/.cache/ponify}"
 INSTALL_SYSTEM="${INSTALL_SYSTEM:-auto}"   # auto | never
 UPDATE_CMDLINE_TOOLS="${UPDATE_CMDLINE_TOOLS:-never}"  # auto | never (172 МБ; необязательно)
 INSTALL_FRB_CODEGEN="${INSTALL_FRB_CODEGEN:-0}"

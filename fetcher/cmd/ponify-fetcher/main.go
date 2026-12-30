@@ -1,4 +1,4 @@
-// Команда spotik-fetcher — исполнитель рецептов источников Spotik.
+// Команда ponify-fetcher — исполнитель рецептов источников Ponify.
 package main
 
 import (
@@ -16,13 +16,13 @@ import (
 	"syscall"
 	"time"
 
-	"spotik-fetcher/internal/config"
-	"spotik-fetcher/internal/engine"
-	"spotik-fetcher/internal/importer"
-	"spotik-fetcher/internal/manifest"
-	"spotik-fetcher/internal/model"
-	"spotik-fetcher/internal/state"
-	"spotik-fetcher/internal/verify"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/config"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/engine"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/importer"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/manifest"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/state"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/verify"
 )
 
 const version = "0.1.0"
@@ -48,21 +48,21 @@ type options struct {
 
 func defaultStatePath() string {
 	if dir := os.Getenv("XDG_STATE_HOME"); dir != "" {
-		return filepath.Join(dir, "spotik-fetcher", "state.json")
+		return filepath.Join(dir, "ponify-fetcher", "state.json")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "state.json"
 	}
-	return filepath.Join(home, ".local", "state", "spotik-fetcher", "state.json")
+	return filepath.Join(home, ".local", "state", "ponify-fetcher", "state.json")
 }
 
 func defaultLibrary() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "Music/Spotik"
+		return "Music/Ponify"
 	}
-	return filepath.Join(home, "Music", "Spotik")
+	return filepath.Join(home, "Music", "Ponify")
 }
 
 func defaultIncoming() string {
@@ -70,7 +70,7 @@ func defaultIncoming() string {
 	if err != nil {
 		return "incoming"
 	}
-	return filepath.Join(home, "Downloads", "spotik", "incoming")
+	return filepath.Join(home, "Downloads", "ponify", "incoming")
 }
 
 func expandHome(p string) string {
@@ -94,16 +94,16 @@ func parseArgs(args []string, errOut io.Writer) (string, options, *flag.FlagSet,
 		}
 	}
 	var o options
-	fs := flag.NewFlagSet("spotik-fetcher", flag.ContinueOnError)
+	fs := flag.NewFlagSet("ponify-fetcher", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	// Секреты и env-значения НЕ выставляем дефолтами флагов: их увидит -h/ошибка парсинга.
 	fs.StringVar(&o.snapshot, "snapshot", "", "файл снимка манифеста (JSONL или JSON)")
-	fs.StringVar(&o.server, "server", "", "URL spotik-syncd для GET /v1/snapshot")
-	fs.StringVar(&o.token, "token", "", "bearer-токен (не логируется; можно через SPOTIK_TOKEN)")
+	fs.StringVar(&o.server, "server", "", "URL ponify-syncd для GET /v1/snapshot")
+	fs.StringVar(&o.token, "token", "", "bearer-токен (не логируется; можно через PONIFY_TOKEN)")
 	fs.StringVar(&o.library, "library", defaultLibrary(), "папка библиотеки")
 	fs.StringVar(&o.incoming, "incoming", defaultIncoming(), "папка incoming для загрузок")
 	fs.StringVar(&o.statePath, "state", defaultStatePath(), "state-файл очереди")
-	fs.StringVar(&o.configPath, "config", "", "путь к config.json (по умолчанию ~/.config/spotik-fetcher/config.json)")
+	fs.StringVar(&o.configPath, "config", "", "путь к config.json (по умолчанию ~/.config/ponify/fetcher.json)")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "показать план без загрузки и изменения state")
 	fs.StringVar(&o.only, "only", "", "обработать только трек с указанным ISRC/ID")
 	fs.BoolVar(&o.once, "once", false, "один проход и выход (по умолчанию для sync)")
@@ -126,26 +126,26 @@ func parseArgs(args []string, errOut io.Writer) (string, options, *flag.FlagSet,
 	fs.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
 	// env читаем только после успешного Parse: флаг всегда перекрывает env.
 	if !explicit["snapshot"] {
-		o.snapshot = os.Getenv("SPOTIK_SNAPSHOT")
+		o.snapshot = os.Getenv("PONIFY_SNAPSHOT")
 	}
 	if !explicit["server"] {
-		o.server = os.Getenv("SPOTIK_SERVER")
+		o.server = os.Getenv("PONIFY_SERVER")
 	}
 	if !explicit["token"] {
-		o.token = os.Getenv("SPOTIK_TOKEN")
+		o.token = os.Getenv("PONIFY_TOKEN")
 	}
 	if !explicit["library"] {
-		if v := os.Getenv("SPOTIK_LIBRARY"); v != "" {
+		if v := os.Getenv("PONIFY_LIBRARY"); v != "" {
 			o.library = v
 		}
 	}
 	if !explicit["incoming"] {
-		if v := os.Getenv("SPOTIK_INCOMING"); v != "" {
+		if v := os.Getenv("PONIFY_INCOMING"); v != "" {
 			o.incoming = v
 		}
 	}
 	if !explicit["state"] {
-		if v := os.Getenv("SPOTIK_STATE"); v != "" {
+		if v := os.Getenv("PONIFY_STATE"); v != "" {
 			o.statePath = v
 		}
 	}
@@ -188,7 +188,7 @@ func run(args []string) int {
 		return 2
 	}
 	if cmd == "version" {
-		fmt.Println("spotik-fetcher " + version)
+		fmt.Println("ponify-fetcher " + version)
 		return 0
 	}
 
@@ -273,7 +273,7 @@ func run(args []string) int {
 		return manifest.Fetch(ctx, o.server, o.token)
 	}
 
-	log.Info("spotik-fetcher запуск",
+	log.Info("ponify-fetcher запуск",
 		"version", version, "library", library, "incoming", incoming, "state", statePath,
 		"snapshot", o.snapshot != "", "server", o.server != "", "dry_run", o.dryRun,
 		"only", o.only, "limit", o.limit, "watch", o.watch && !o.once)

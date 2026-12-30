@@ -1,4 +1,4 @@
-// Package manifest загружает снимок манифеста Spotik (JSONL-файл или HTTP /v1/snapshot).
+// Package manifest загружает снимок манифеста Ponify (JSONL-файл или HTTP /v1/snapshot).
 package manifest
 
 import (
@@ -16,8 +16,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"spotik-fetcher/internal/model"
-	"spotik-fetcher/internal/sanitize"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/model"
+	"github.com/r4r1ty-tech/ponify/fetcher/internal/sanitize"
 )
 
 const maxSnapshotSize = 128 << 20

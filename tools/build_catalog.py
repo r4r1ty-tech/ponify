@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-LOGGER = logging.getLogger("spotik.build_catalog")
+LOGGER = logging.getLogger("ponify.build_catalog")
 
 DEFAULT_LIKED = Path("/home/alex/Загрузки/Liked_Songs.csv")
 DEFAULT_TOP = Path("/home/alex/Загрузки/Your_Top_Songs_2026.csv")

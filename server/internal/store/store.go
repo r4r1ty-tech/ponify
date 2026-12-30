@@ -1,4 +1,4 @@
-// Package store persists the spotik operation log, devices and metadata in SQLite.
+// Package store persists the ponify operation log, devices and metadata in SQLite.
 package store
 
 import (
@@ -14,7 +14,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"spotik/server/internal/protocol"
+	"github.com/r4r1ty-tech/ponify/server/internal/protocol"
 )
 
 // Store wraps the SQLite database.

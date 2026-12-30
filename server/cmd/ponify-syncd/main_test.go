@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"spotik/server/internal/protocol"
-	"spotik/server/internal/store"
+	"github.com/r4r1ty-tech/ponify/server/internal/protocol"
+	"github.com/r4r1ty-tech/ponify/server/internal/store"
 )
 
 func TestImportCatalogCLIIdempotent(t *testing.T) {
@@ -253,12 +253,12 @@ func TestTokenListRejectsExtraArgs(t *testing.T) {
 
 func TestServeOptionsRateLimitsAndTrustedProxies(t *testing.T) {
 	for _, key := range []string{
-		"SPOTIK_RATE_LIMIT_UNAUTH_PER_MIN",
-		"SPOTIK_RATE_LIMIT_DEVICE_PER_MIN",
-		"SPOTIK_RATE_LIMIT_BURST",
-		"SPOTIK_RATE_LIMIT_UNAUTH_BURST",
-		"SPOTIK_RATE_LIMIT_DEVICE_BURST",
-		"SPOTIK_TRUSTED_PROXIES",
+		"PONIFY_RATE_LIMIT_UNAUTH_PER_MIN",
+		"PONIFY_RATE_LIMIT_DEVICE_PER_MIN",
+		"PONIFY_RATE_LIMIT_BURST",
+		"PONIFY_RATE_LIMIT_UNAUTH_BURST",
+		"PONIFY_RATE_LIMIT_DEVICE_BURST",
+		"PONIFY_TRUSTED_PROXIES",
 	} {
 		t.Setenv(key, "")
 	}
