@@ -1,8 +1,8 @@
-# 03. Данные и синхронизация (протокол v1/v2, сервер 0.2.0)
+# 03. Данные и синхронизация (протокол v1/v2, сервер 0.3.0)
 
-> **Статус:** контракт **v1** зафиксирован (`docs/protocol.md` + `docs/protocol-test-vectors.json`; сервер T2 их проходит); **v2 (`album_completion`) реализовано и ACCEPT на сервере `ponify-syncd` 0.2.0** (`docs/protocol.md` §10, `docs/protocol-test-vectors-v2.json`; T2 v2/O20 — ACCEPT, деплой O9 остаётся open). Фикс 413 — ACCEPT (bounded drain/chunked). Клиенты: **Android P0–P7 + ребрендинг ACCEPT** (Room `spotik_database.db` v1 сразу с `album_completion_json` — без миграции 1→2 под поле; в P7 добавлена `spotik_downloads` → схема v2 + `MIGRATION_1_2`; точные per-field клоки через replay ops `since=0` после `snapshot?include_deleted=1`); **Linux L3 ACCEPT** (`spotik-core`, SQLite schema 2, outbox/сканер/trash/M3U/CLI/systemd). Связанные справочники: `docs/API.md`, `docs/CLIENTS.md`.
+> **Статус:** контракт **v1** зафиксирован (`docs/protocol.md` + `docs/protocol-test-vectors.json`; сервер T2 их проходит); **v2 (`album_completion`, сервер 0.2.0; `artwork_url`/`lyrics`, сервер 0.3.0) реализовано и ACCEPT** (`docs/protocol.md` §10–§11, `docs/protocol-test-vectors-v2.json`; T2 v2/O20 и O22 — ACCEPT; **задеплоено на `glebprod` 2026-12-30, O9 resolved**). Фикс 413 — ACCEPT (bounded drain/chunked). Клиенты: **Android P0–P7 + ребрендинг + artwork/lyrics ACCEPT** (Room `spotik_database.db`: v1 сразу с `album_completion_json`, v2 + `spotik_downloads` / `MIGRATION_1_2`, **v3 + `artwork_url`/`lyrics` / `MIGRATION_2_3`**; 35 suites/228 Spotik-тестов, полный прогон 619 suites/4686 tests, androidTest 8 tests; feature-gating исходящих ops по `/healthz features`; точные per-field клоки через replay ops `since=0` после `snapshot?include_deleted=1`); **Linux L3 + artwork/lyrics ACCEPT** (`spotik-core`, SQLite **schema 3**, outbox/сканер/tagwriter/lyrics/trash/M3U/CLI/systemd; `scripts/linux-e2e.sh` PASS=36 на сервере 0.3.0); E2E-тестеры 6/6 PASS. Связанные справочники: `docs/API.md`, `docs/CLIENTS.md`.
 > **Дата:** 2026-12-30
-> **Основано на:** `docs/protocol.md` (§10 v2), `docs/protocol-test-vectors.json`, `docs/protocol-test-vectors-v2.json`, `server/README.md` (0.2.0), `tools/README.md`, `docs/pixelplayer-integration.md` §3/§3.8, `docs/linux-player-integration.md` §4–5.
+> **Основано на:** `docs/protocol.md` (§10 v2 `album_completion`, §11 `artwork_url`/`lyrics`), `docs/protocol-test-vectors.json`, `docs/protocol-test-vectors-v2.json`, `server/README.md` (0.3.0), `docs/API.md` (§7.2/§7.3), `tools/README.md`, `docs/pixelplayer-integration.md` §3/§3.8, `docs/linux-player-integration.md` §4–5.
 
 ## Оглавление
 
@@ -22,6 +22,7 @@
 14. [Тест-векторы](#тест-векторы)
 15. [Ошибки и их обработка на клиенте](#ошибки-и-их-обработка-на-клиенте)
 16. [Расширение протокола v2: `album_completion` (реализовано в сервере 0.2.0)](#расширение-протокола-v2-album_completion-реализовано-в-сервере-020)
+17. [Протокол 0.3.0: `artwork_url` и `lyrics`](#протокол-030-artwork_url-и-lyrics)
 
 ## Зачем этот документ
 
@@ -43,13 +44,16 @@
 | Мультиартисты | 470 строк с `;` (разбиты на `artists[]`) |
 | Длительность | ~**75,749 ч** суммарно |
 | `album`/`artists` пустые | 0 (все 1745 имеют альбом и хотя бы одного артиста) |
-| Лицензия/лейбл | `label` присутствует в `catalog.jsonl` |
+| Лицензия/лейбл | `label` присутствует у всех **1745** |
+| `artwork_url` (обогащение 2026-12-30) | **1663** non-null (1636 Deezer `cdn-images.dzcdn.net` + 27 iTunes `is1-ssl.mzstatic.com`; https), null **82**; `tools/fetch_artwork.py` |
+| `lyrics` (обогащение 2026-12-30) | **1223** из 1745 (70.1%): LRCLIB 1212, lyrics.ovh 11; confidence high 1206/medium 5/low 12; не найдено 520, instrumental 2, ошибок 0; `tools/fetch_lyrics.py` |
+| Карта источников (2026-12-30) | lossless **638** (FLAC 579, ALAC 55, WAV 4), lossy **1039** (youtube_verified 1022, lossy_torrent 17), needs_account **8** (Kunteynir, все с YouTube-fallback), unresolved **60**; манифест: torrent 640, youtube 1030, http 15, без source 60; `sources/coverage.json` (`generated_at 2026-12-30T14:03:59Z`) |
 | `album_artist` в каталоге | нет; при импорте сервера `null`; `build_manifest.py` пишет `album_artist: null` |
 
 Формат строки `catalog.jsonl`:
 
 ```json
-{"id":"trk_RUUM72100689","isrc":"RUUM72100689","title":"Но уже","artists":["LILDRUGHILL"],"album":"glow","release_date":"2021-08-13","duration_ms":125434,"label":"...","spotify_uri":"spotify:track:...","spotify_track_id":"...","added_at":"2026-12-29T05:08:19Z","contexts":["liked"],"aliases":[],"top_rank":null}
+{"id":"trk_RUUM72100689","isrc":"RUUM72100689","title":"Но уже","artists":["LILDRUGHILL"],"album":"glow","release_date":"2021-08-13","duration_ms":125434,"label":"...","spotify_uri":"spotify:track:...","spotify_track_id":"...","added_at":"2026-12-29T05:08:19Z","contexts":["liked"],"aliases":[],"top_rank":null,"artwork_url":"https://cdn-images.dzcdn.net/...","lyrics":"..."}
 ```
 
 Алиас в каталоге (исходная схема `build_catalog.py`): `track_uri`, `spotify_track_id`, `title`, `artists`, `album`, `duration_ms`, `context`; при импорте сервера/`build_manifest.py` приводится к каноническому алиасу (см. §3).
@@ -67,6 +71,8 @@
 | `title` | string\|null | обязателен в `add` (непустой) |
 | `artists` | string[] | |
 | `album`, `album_artist`, `label` | string\|null | |
+| `artwork_url` | string\|null | **протокол 0.3.0 (`docs/protocol.md` §11)**: http/https URL, ≤2048 байт UTF-8, host непустой, userinfo запрещён; `null` — очистка; LWW по полю; в снимке всегда |
+| `lyrics` | string\|null | **протокол 0.3.0 (`docs/protocol.md` §11)**: UTF-8 ≤65536 байт, control-символы запрещены кроме `\n`/`\r`/`\t`, `""` допустима и отлична от `null`; `null` — очистка; LWW по полю; в снимке всегда |
 | `release_date` | string\|null | свободная строка ≤32 |
 | `duration_ms` | int\|null | 0..86400000 |
 | `track_no`, `disc_no` | int\|null | 0..10000 |
@@ -149,7 +155,7 @@
 | `delete` | `{"deleted":true}` или `{"deleted":true,"deleted_at":"...Z"}` | Tombstone: `deleted=true`, `deleted_at` = указанный или `ts` операции. `deleted` обязан быть `true`. |
 | `restore` | `{"restore":true}` | Снимает tombstone: `deleted=false`, `deleted_at=null`. |
 
-Допустимые поля `add`/`update`: все поля модели трека, **кроме** `id`, `deleted`, `deleted_at`, `updated_at`, `updated_by`. Неизвестные поля и ключи в `set`/алиасах/операции отклоняются `400 invalid_op`/`invalid_json`. Значения `null` допускаются для `top_rank`, nullable-полей alias и (v2, сервер 0.2.0) для поля `album_completion` (очистка); остальные типы проверяются строго. Максимум **100** записей в `aliases[]` одной операции.
+Допустимые поля `add`/`update`: все поля модели трека, **кроме** `id`, `deleted`, `deleted_at`, `updated_at`, `updated_by`. Неизвестные поля и ключи в `set`/алиасах/операции отклоняются `400 invalid_op`/`invalid_json`. Значения `null` допускаются для `top_rank`, nullable-полей alias, (v2, сервер 0.2.0) поля `album_completion` и (0.3.0) полей `artwork_url`/`lyrics` (очистка); остальные типы проверяются строго. Максимум **100** записей в `aliases[]` одной операции.
 
 ## Канонизация и валидация
 
@@ -157,6 +163,7 @@
 - **`aliases` при сохранении:** дубли по `spotify_uri` **внутри одной операции** сливаются в порядке следования: не-null скалярные поля (`spotify_track_id`, `title`, `album`, `duration_ms`, `top_rank`) и непустой массив `artists` из более поздней записи перезаписывают ранние; пустая строка — обычное значение (не `null`) и перезаписывает предыдущее; пустой `artists: []` — **не** перезаписывает. `contexts` объединяются (union) и сортируются. После слияния массив сортируется по `spotify_uri` (лексикографически, байты UTF-8); дублей `spotify_uri` нет.
 - **`alt_sources`:** дедуплицируются и сортируются по каноническому JSON.
 - **`album_completion` (v2, реализовано в 0.2.0, §16):** `expected_track_ids` сортируются/дедуплицируются, канонический JSON — фиксированный порядок ключей (`album`, `album_artist`, `complete`, `expected_total`, `expected_track_ids`), `album_artist: null` — допустимое значение.
+- **`artwork_url`/`lyrics` (0.3.0, §17):** `artwork_url` — только `http`/`https` URL с непустым host, без userinfo, ≤2048 байт UTF-8; `lyrics` — строка UTF-8 ≤65536 байт, control-символы запрещены кроме `\n`/`\r`/`\t`, `""` — валидное значение и отлична от `null`.
 - **`set` в ответах `GET /v1/ops`** — в каноническом виде.
 - **Валидация `path`:** непустой UTF-8 ≤1024 байт в Unicode **NFC**; относительный POSIX-путь без ведущего `/`, без `\`, без NUL, без управляющих символов (`< 0x20`) и `DEL` (`0x7f`); сегменты не пустые, не `.` и не `..`, каждый ≤255 байт. Не-NFC пути отклоняются `400 invalid_op`.
 - **`op_id`/`track_id`/`ts`** — по регуляркам/формату выше; `ts` и `deleted_at` — строго 24 символа UTC-мс.
@@ -202,7 +209,7 @@
 
 | Метод | Путь | Авторизация | Назначение / ответ |
 |---|---|---|---|
-| GET | `/healthz` | нет | v1 (историческое, до 0.2.0): `{"status":"ok","version":"0.1.0","max_seq":1745}` без `protocol`/`features`; **сервер 0.2.0 (v2, §10 protocol.md):** `{"status":"ok","version":"0.2.0","max_seq":...}` + `"protocol": 2` и `"features": ["album_completion"]` — клиент определяет возможности сервера по этим полям (отсутствие `protocol` трактуется как `1`) |
+| GET | `/healthz` | нет | v1 (историческое, до 0.2.0): `{"status":"ok","version":"0.1.0","max_seq":1745}` без `protocol`/`features`; **сервер 0.3.0 (v2, §10–§11 protocol.md):** `{"status":"ok","version":"0.3.0","max_seq":...}` + `"protocol": 2` и `"features": ["album_completion","artwork","lyrics"]` — клиент определяет возможности сервера по этим полям (отсутствие `protocol` трактуется как `1`); фактически на проде `player.r4r1ty.fun`: `max_seq` 5754, 1869 треков |
 | GET | `/v1/time` | нет | `{"time":"...Z","unix_ms":...}` для HLC |
 | POST | `/v1/ops` | Bearer | Тело `{"ops":[...]}` (1..500 оп, ≤1 MiB). Ответ `{"accepted":[...],"duplicates":[...],"max_seq":N}`. Идемпотентно по `op_id`; существующая операция не перезаписывается; батч атомарен. |
 | GET | `/v1/ops?since=<seq>&limit=<n>` | Bearer | `since ≥ 0` (по умолчанию 0), `limit` 1..500 (по умолчанию 500); операции с `seq > since` по возрастанию `seq`. Ответ `{"ops":[{seq,op_id,device_id,track_id,ts,set,received_at}],"next_seq":N,"has_more":bool}`. `next_seq` — `seq` последней возвращённой (или `since`, если пусто); клиент сохраняет курсор в одной транзакции с применением операций. |
@@ -271,11 +278,11 @@
 
 ### Android (`SpotikDatabase`, Room, отдельная от `PixelPlayerDatabase`)
 
-Файл `spotik_database.db` (внутреннее legacy-имя); **Room v1 сразу с `album_completion_json`** (8 таблиц; БД новая и сервер v2 0.2.0 уже есть → миграция 1→2 под поле не нужна, PM решение). **P7** добавил таблицу `spotik_downloads` → схема **v2** + `MIGRATION_1_2` (это единственная миграция 1→2, для загрузок). Таблицы (по `docs/pixelplayer-integration.md` §3.2, `05-ANDROID-APP.md`, `docs/CLIENTS.md`):
+Файл `spotik_database.db` (внутреннее legacy-имя); **Room v1 сразу с `album_completion_json`** (8 таблиц; БД новая и сервер v2 уже есть → миграция 1→2 под поле не нужна, PM решение). **P7** добавил таблицу `spotik_downloads` → схема **v2** + `MIGRATION_1_2` (это единственная миграция 1→2, для загрузок). **Artwork/lyrics (ACCEPT)** добавил в `spotik_tracks` поля `artwork_url`/`lyrics` → схема **v3** + `MIGRATION_2_3` (schema `3.json`; `androidTest` на Tinydroid: миграция 1→2→3). Таблицы (по `docs/pixelplayer-integration.md` §3.2, `05-ANDROID-APP.md`, `docs/CLIENTS.md`):
 
 | Таблица | Назначение | Ключевые поля |
 |---|---|---|
-| `spotik_tracks` | материализованный канонический `Track` (включая tombstone из `snapshot?include_deleted=1`) | `id PK`, `isrc`, `title`, `artists_json`, `album`, `album_artist`, `label`, `release_date`, `duration_ms`, `track_no`, `disc_no`, `path`, `format`, `size_bytes`, `sha256`, `source_json`, `alt_sources_json`, `ids_json`, `contexts_json`, `top_rank`, `added_at`, `aliases_json`, `album_completion_json` (nullable, v2; поле есть в Room v1 — миграция 1→2 не требуется), `deleted`, `deleted_at`, `updated_at`, `updated_by` |
+| `spotik_tracks` | материализованный канонический `Track` (включая tombstone из `snapshot?include_deleted=1`) | `id PK`, `isrc`, `title`, `artists_json`, `album`, `album_artist`, `label`, `release_date`, `duration_ms`, `track_no`, `disc_no`, `path`, `format`, `size_bytes`, `sha256`, `source_json`, `alt_sources_json`, `ids_json`, `contexts_json`, `top_rank`, `added_at`, `aliases_json`, `album_completion_json` (nullable, v2; поле есть в Room v1 — миграция 1→2 не требуется), `artwork_url` (nullable, v3), `lyrics` (nullable, v3), `deleted`, `deleted_at`, `updated_at`, `updated_by` |
 | `spotik_field_clocks` | тройки-победители LWW по каждому полю; при первом синке заполняются точно через replay ops `since=0`, fallback seeded с warn | `track_id`, `field`, `ts`, `device_id`, `op_id`, `PK(track_id, field)` |
 | `spotik_aliases` / `spotik_sources` (опц.) | нормализованные алиасы/источники | `track_id`, `spotify_uri`, поля alias |
 | `spotik_local_tracks` | локальные файлы, сопоставленные манифесту | `track_id PK`, `file_path`, `content_uri`, `volume_name`, `relative_path`, `size_bytes`, `mtime_ms`, `sha256`, `format`, `duration_ms`, `isrc`, `media_store_id`, `scan_generation`, `last_seen_at`, `state` (`present`/`missing`/`trashed`) |
@@ -288,9 +295,11 @@
 
 Транзакции: применение pull-ops + `cursor_seq` — одной транзакцией; ack outbox — одной; скан-дифф → outbox — одной. Полные имена/классы — в `05-ANDROID-APP.md`.
 
+**Feature-gating исходящих ops (Android, 0.3.0):** `album_completion` отправляется только при `healthz.protocol >= 2`; `artwork_url`/`lyrics` — только при наличии соответствующих `features` (`"artwork"`/`"lyrics"`) в `/healthz`; при старом сервере поля не отправляются (входящие неизвестные поля игнорируются `ignoreUnknownKeys`).
+
 ### Linux (`ponify.sqlite`)
 
-Файл `~/.local/share/ponify/ponify/ponify.sqlite` (`$XDG_DATA_HOME/ponify/ponify/ponify.sqlite`; WAL, `busy_timeout=5000`, `schema_version=2`), lock `~/.local/state/ponify/sync.lock`. Схема (по `linux-player-integration.md` §4.1, prod `spotik-core` L3):
+Файл `~/.local/share/ponify/ponify/ponify.sqlite` (`$XDG_DATA_HOME/ponify/ponify/ponify.sqlite`; WAL, `busy_timeout=5000`, **`schema_version=3`** после artwork/lyrics — миграция 2→3; schema 2 была принята в L3), lock `~/.local/state/ponify/sync.lock`. Схема (по `linux-player-integration.md` §4.1, prod `spotik-core` L3 + artwork/lyrics):
 
 ```sql
 CREATE TABLE local_tracks (
@@ -298,6 +307,7 @@ CREATE TABLE local_tracks (
   size_bytes INTEGER NOT NULL, mtime_ms INTEGER NOT NULL, sha256 TEXT,
   format TEXT, duration_ms INTEGER, updated_at TEXT NOT NULL
 );
+-- schema 3: tracks/сканер/UI получают artwork_url и lyrics (payload JSON; AudioMetadata читает LYRICS/LABEL/TPUB/USLT/TXXX)
 CREATE TABLE outbox_ops (
   op_id TEXT PRIMARY KEY, track_id TEXT NOT NULL, ts_hlc TEXT NOT NULL,
   payload TEXT NOT NULL, created_at TEXT NOT NULL, sent_at TEXT
@@ -356,7 +366,7 @@ CREATE TABLE trash_index (
 | `add_after_delete_resurrects` | Более поздний `add` ставит `deleted=false` и перезаписывает переданные поля. |
 | `merge_duplicate_alias_in_one_op` | Дубли `spotify_uri` внутри одной операции: поздние non-null поля побеждают, непустой `artists` сохраняется, `contexts` union+sort, алиасы отсортированы по `spotify_uri`. |
 
-Где прогоняются: Go-сервер (`server/internal/protocol`, `go test ./...`), Python-кросс-тест (`tools/tests/test_protocol_compat.py`), Android JUnit (`app/src/test/resources/spotik/protocol-test-vectors.json`), Linux `commonTest`/`desktopTest`. Редьюсер обязан быть независим от порядка операций (тест дополнительно проверяет перестановки). Для v2 добавлен `docs/protocol-test-vectors-v2.json` (`version: 2`, 11 кейсов, ожидаемый снимок — полный Track, включая `"album_completion": null`; реализовано и ACCEPT в сервере 0.2.0); v1-файл не изменяется, отклонение v2-полей v1-сервером покрыто тестами, а не отдельной секцией JSON; в Android P0–P7 включены векторы v1 и v2 (ACCEPT); Linux L3 — `commonTest`/`desktopTest` (ACCEPT).
+Где прогоняются: Go-сервер (`server/internal/protocol`, `go test ./...`), Python-кросс-тест (`tools/tests/test_protocol_compat.py`), Android JUnit (`app/src/test/resources/spotik/protocol-test-vectors.json`), Linux `commonTest`/`desktopTest`. Редьюсер обязан быть независим от порядка операций (тест дополнительно проверяет перестановки). Для v2 добавлен `docs/protocol-test-vectors-v2.json` (`version: 2`, 11 кейсов, ожидаемый снимок — полный Track, включая `"album_completion": null`, а с 0.3.0 — и `"artwork_url": null`/`"lyrics": null`; реализовано и ACCEPT в сервере 0.2.0/0.3.0); v1-файл не изменяется, отклонение v2-полей v1-сервером покрыто тестами, а не отдельной секцией JSON; в Android P0–P7 и artwork/lyrics включены векторы v1 и v2 (ACCEPT); Linux L3 — `commonTest`/`desktopTest` (ACCEPT).
 
 ## Ошибки и их обработка на клиенте
 
@@ -371,10 +381,11 @@ CREATE TABLE trash_index (
 | `200` с `duplicates` | Считать операции доставленными (идемпотентность), удалить/пометить `acked`. |
 | `include_deleted` | **Первый синк/пересборка БД — только `include_deleted=1`** (сохранить tombstone, запретить авто-`add` для известного tombstone). `include_deleted=0` — для отладочного снимка/UI, не для первичного синка. |
 | Сервер v1 без `protocol` в `/healthz` | Клиент работает в v1-fallback: **не отправляет `album_completion`** (иначе `400 invalid_op`), не создаёт `add` для не-лайкнутых треков полного альбома; читает ответы с `ignoreUnknownKeys = true`. |
+| Старый сервер без features `artwork`/`lyrics` | Клиент (0.3.0) не отправляет `artwork_url`/`lyrics` в ops (feature-gating по `/healthz.features`); локальные поля сохраняются/используются; входящие поля от 0.3.0-сервера парсятся с `ignoreUnknownKeys = true`. |
 
 ## Расширение протокола v2: `album_completion` (реализовано в сервере 0.2.0)
 
-Полный текст — `docs/protocol.md` §10; план Android — `docs/pixelplayer-integration.md` §3.8. Статус: **v2 (`album_completion`) реализовано и ACCEPT на сервере `ponify-syncd` 0.2.0** — `protocol: 2`, `features: ["album_completion"]`, поле `album_completion` в `add`/`update`/снимке, команда `import-album-completion`, `docs/protocol-test-vectors-v2.json`, `tools/build_album_completion.py` (+ `album-completion.jsonl`: 42 альбома: 292 update + 124 add = 416; 8 аномалий Deezer по `--include-anomalies`; 444 сингла исключены; 2 warning MUSIC 35/30, Title Tk 4/3; флаги `--strict`/`--dry-run`/`--stats-json`/`--missing-file`/`--album-artist-overrides`/`--with-search-recipes`); клиент Android — Room v1 сразу с `album_completion_json` (миграция 1→2 под поле не нужна; в P7 добавлена `spotik_downloads` → схема v2 + `MIGRATION_1_2`), **P0–P7 ACCEPT**; Linux L3 — `album_completion` в `tracks` (ACCEPT); деплой сервера на `glebprod` — O9 (open).
+Полный текст — `docs/protocol.md` §10; план Android — `docs/pixelplayer-integration.md` §3.8. Статус: **v2 (`album_completion`) реализовано и ACCEPT на сервере `ponify-syncd` 0.2.0 (в 0.3.0 сохранено и задеплоено)** — `protocol: 2`, `features: ["album_completion","artwork","lyrics"]`, поле `album_completion` в `add`/`update`/снимке, команда `import-album-completion`, `docs/protocol-test-vectors-v2.json`, `tools/build_album_completion.py` (+ `album-completion.jsonl`: 42 альбома: 292 update + 124 add = 416; 8 аномалий Deezer по `--include-anomalies`; 444 сингла исключены; 2 warning MUSIC 35/30, Title Tk 4/3; флаги `--strict`/`--dry-run`/`--stats-json`/`--missing-file`/`--album-artist-overrides`/`--with-search-recipes`); клиент Android — Room v1 сразу с `album_completion_json` (миграция 1→2 под поле не нужна; в P7 добавлена `spotik_downloads` → схема v2 + `MIGRATION_1_2`; artwork/lyrics — v3 + `MIGRATION_2_3`), **P0–P7 ACCEPT**; Linux L3 — `album_completion` в `tracks` (ACCEPT, schema 3); **деплой сервера на `glebprod` выполнен 2026-12-30 (0.3.0, O9 resolved; `album_completion` 416)**.
 
 ### Что не умел сервер v1 (историческое, до 0.2.0)
 
@@ -384,7 +395,7 @@ CREATE TABLE trash_index (
 
 ### Версионирование и совместимость
 
-- Сервер 0.2.0 (v2) добавляет в `GET /healthz` поле `"protocol": 2` (целое; у v1 поля нет — клиент трактует отсутствие как `1`), `"features": ["album_completion"]`. Клиент проверяет `protocol >= 2` и/или feature **до отправки v2-полей**.
+- Сервер 0.3.0 (v2) отдаёт в `GET /healthz` поле `"protocol": 2` (целое; у v1 поля нет — клиент трактует отсутствие как `1`) и `"features": ["album_completion","artwork","lyrics"]` (в 0.2.0 было только `["album_completion"]`). Клиент проверяет `protocol >= 2` и/или соответствующий feature **до отправки v2/0.3.0-полей**.
 - Сервер v2 обязан принимать все v1-запросы без изменений (`album_completion` необязательно, отсутствие = `null`) и отдавать v1-клиентам совместимые ответы; v1-клиенты обязаны игнорировать неизвестные поля в ответах (`ignoreUnknownKeys = true` в Kotlin-парсере).
 - **v1-fallback (честно):** клиент v2 при сервере v1 **не отправляет** `album_completion`. Раздел «Альбомы» на v1 строится **только по уже импортированным трекам** каталога (1745 `liked`/`top2026`), сгруппированным по `(track.album_artist ?: artists[0], track.album)`; полнота — эвристика по `contexts`/локальной `spotik_album_completion`, бейдж `expected_total` скрыт; сборник с разными `artists[0]` и `album_artist = null` может разбиться на несколько групп — известное ограничение fallback. **Не-лайкнутые треки полных альбомов через v1 `import-catalog` импортировать нельзя**; в UI для отсутствующих треков — «нет в манифесте»/`needs_manual`, клиент **не создаёт `add` сам**.
 
@@ -423,4 +434,14 @@ CREATE TABLE trash_index (
 4. `docs/protocol-test-vectors-v2.json` создан (`version: 2`, 11 кейсов: добавление, LWW, очистка `null`, `album_artist: null`, сборники, `trk_<ULID>`, канонизация); v1-векторы (`docs/protocol-test-vectors.json`, 8 кейсов) не меняются; отклонение v2-полей v1-сервером покрыто Go/Python-тестами, отдельной секции «отклонение» в JSON нет.
 5. Миграция v1→v2: схема БД сервера не меняется (payload — JSON), у старых треков `album_completion: null`; перед обновлением — бэкап; откат на v1 допустим только если в журнале нет операций с новым полем. **Клиентская БД Android — Room v1 сразу с `album_completion_json` (8 таблиц `spotik_database.db`), миграция 1→2 под поле не требуется (БД новая, сервер v2 уже есть; PM решение); в P7 добавлена `spotik_downloads` (схема v2, `MIGRATION_1_2`).** Точные per-field клоки: replay ops `since=0` после snapshot (см. §11/§12; PM решение). **Linux L3:** SQLite schema 2 (`tracks`, `field_clocks`, `local_tracks`, `outbox_ops`, `sync_state`, `wanted`, `trash_index`), первый синк + replay, outbox/split/quarantine, сканер/trash/restore/wanted/M3U, CLI и systemd (`ponify-sync.service/.timer`), live E2E PASS=36.
 
-Открытый вопрос `O20` в `10-OPEN-QUESTIONS.md`: **resolved (ACCEPT сервера 0.2.0)**; деплой на `glebprod` — O9 (open).
+Открытый вопрос `O20` в `10-OPEN-QUESTIONS.md`: **resolved (ACCEPT сервера 0.2.0)**; деплой на `glebprod` — **выполнен 2026-12-30 (O9 resolved, сервер 0.3.0)**.
+
+## Протокол 0.3.0: `artwork_url` и `lyrics`
+
+Полный текст — `docs/protocol.md` §11, справочник API — `docs/API.md` §7.2/§7.3. Статус: **реализовано в `ponify-syncd` 0.3.0, ACCEPT, задеплоено на `glebprod` 2026-12-30** (`features: ["album_completion","artwork","lyrics"]`, `protocol` остаётся `2`; `max_seq` 5754).
+
+- **Поля Track:** `artwork_url` (string\|null; `http`/`https` URL ≤2048 байт UTF-8, host непустой, userinfo запрещён) и `lyrics` (string\|null; UTF-8 ≤65536 байт, control-символы запрещены кроме `\n`/`\r`/`\t`, `""` допустима и отлична от `null`). Оба nullable, участвуют в LWW **по полю** (скаляры), `null` — очистка, `delete`/`restore` их не трогают, в снимке присутствуют всегда (`null`, если не задано). `label` уже был и сохранён (1745).
+- **Импорт:** `import-catalog` с 0.3.0 принимает оба поля (валидирует; в `add` попадают только non-null, `null`/отсутствие опускаются), `import-album-completion` — тоже; `tools/build_manifest.py` переносит поля из `catalog.jsonl` в `manifest-snapshot.jsonl` и `initial-ops` (non-null).
+- **Обогащение каталога:** `tools/fetch_artwork.py` — `artwork_url` у **1663** треков (1636 Deezer `cdn-images.dzcdn.net` + 27 iTunes `is1-ssl.mzstatic.com`), null 82; `tools/fetch_lyrics.py` — `lyrics` у **1223** из 1745 (70.1%: LRCLIB 1212, lyrics.ovh 11; high 1206/medium 5/low 12; не найдено 520, instrumental 2, ошибок 0). `catalog.jsonl` = 1745 строк (artwork 1663, lyrics 1223).
+- **Клиенты:** Android — `Track.artworkUrl`/`Track.lyrics`, Room v3 (`MIGRATION_2_3`), feature-gating исходящих ops по `features` (`artwork`/`lyrics`), `SpotikCoverDownloader` (строгий отдельный OkHttp system-CA only, HTTPS-only, `image/jpeg|png|webp`, ≤5 MiB, кеш staging, ошибки не валят трек), теги `TITLE/ARTIST/ALBUM/ALBUMARTIST/ISRC/TRACKNUMBER/DISCNUMBER/DATE/LYRICS` + Front Cover, обложки в «Любимых»/«Альбомах» через Coil (ACCEPT; 35 suites/228 Spotik-тестов; полный прогон 619 suites/4686 tests; androidTest 8 tests на Tinydroid). Linux — `ponify-fetcher` `internal/tagwriter` (ffmetadata через ffmpeg: title/artist/album/album_artist/track/disc/date/label/ISRC (Vorbis ISRC; MP3 TSRC+TXXX:ISRC), lyrics (LYRICS/USLT), обложка (attached_pic; Opus METADATA_BLOCK_PICTURE), атомарно, настройки `tagging.*`, ошибки не валят импорт, state `manifest_sha256`/`manifest_size_bytes`, раздельная проверка SHA/size); `spotik-core`: `Track.artworkUrl`/`lyrics`, `AudioMetadata` читает `LYRICS`/`LABEL`/`TPUB`/`USLT`/`TXXX`, сканер, SQLite schema v3 (миграция 2→3), `lyricsForPath`, `ponifyLyricsText`, UI «Текст»; UI показывает обложки из манифеста (fallback `artworkUrl`; фикс подбора по артисту; ACCEPT); `scripts/linux-e2e.sh` PASS=36 (сервер 0.3.0, schema 3); RPM пересобран.
+- **Прод:** на `glebprod` 1700 update-операций (`artwork_url` 1663, `lyrics` 1223, `source` 573, `alt_sources` 566); снимок: 1869 треков, `source` non-null 1685 (http 15, torrent 640, youtube 1030), `artwork_url` 1663, `lyrics` 1223, `label` 1745, `album_completion` 416, `max_seq` 5754 (`artifacts/deploy-0.3.0-20261230T142913Z/REPORT.md`).
