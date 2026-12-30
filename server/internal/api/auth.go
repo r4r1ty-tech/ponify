@@ -648,6 +648,8 @@ func (s *Server) handleRevokeAuthDevice(w http.ResponseWriter, r *http.Request, 
 		writeError(w, http.StatusNotFound, "device_not_found", "device not found")
 		return
 	}
+	s.hub.DisconnectDevice(info.userID, targetDeviceID)
+	_ = s.store.DeleteDevicePushEndpoint(targetDeviceID)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":    "revoked",
 		"device_id": targetDeviceID,

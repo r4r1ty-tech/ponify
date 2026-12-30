@@ -115,8 +115,14 @@ func TestHealthAndTimeWithoutAuth(t *testing.T) {
 		t.Fatalf("healthz protocol=%v, want 2: %s", h["protocol"], body)
 	}
 	features, ok := h["features"].([]any)
-	if !ok || len(features) != 5 || features[0] != "album_completion" || features[1] != "artwork" || features[2] != "lyrics" || features[3] != "synced_lyrics" || features[4] != "auth_pair" {
-		t.Fatalf("healthz features=%v, want [album_completion artwork lyrics synced_lyrics auth_pair]: %s", h["features"], body)
+	want := []string{"album_completion", "artwork", "lyrics", "synced_lyrics", "auth", "connect", "stats", "auth_pair"}
+	if !ok || len(features) != len(want) {
+		t.Fatalf("healthz features=%v, want %v: %s", h["features"], want, body)
+	}
+	for i, w := range want {
+		if features[i] != w {
+			t.Fatalf("healthz features[%d]=%v, want %q: %s", i, features[i], w, body)
+		}
 	}
 	resp, body = e.request("GET", "/v1/time", "", nil)
 	if resp.StatusCode != 200 {

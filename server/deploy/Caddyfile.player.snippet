@@ -46,7 +46,16 @@ player.r4r1ty.fun {
 		max_size 2MB
 	}
 
-	reverse_proxy 127.0.0.1:18080
+	# SSE-поток Ponify Connect: отключаем буферизацию, чтобы события и keep-alive доходили сразу.
+	handle /v1/connect/stream {
+		reverse_proxy 127.0.0.1:18080 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:18080
+	}
 
 	header {
 		# Скрыть идентифицирующие заголовки прокси/апстрима; defer — применить
@@ -63,6 +72,33 @@ player.r4r1ty.fun {
 	# Access-лог без секретов: Caddy по умолчанию редактирует Authorization,
 	# Cookie и Set-Cookie. НЕ включать опцию `log_credentials` и не логировать
 	# заголовки вручную — bearer-токены не должны попадать в журнал.
+	log {
+		output stderr
+		format json
+	}
+}
+
+# UnifiedPush / ntfy (локальный контейнер ponify-ntfy на 127.0.0.1:18081).
+# Перед вставкой проверить DNS: A ntfy.r4r1ty.fun -> IP glebprod, AAAA -> ПУСТО.
+ntfy.r4r1ty.fun {
+	request_body {
+		max_size 256KB
+	}
+
+	reverse_proxy 127.0.0.1:18081 {
+		flush_interval -1
+	}
+
+	header {
+		-Server
+		-Via
+		-X-Powered-By
+		defer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+	}
+
 	log {
 		output stderr
 		format json

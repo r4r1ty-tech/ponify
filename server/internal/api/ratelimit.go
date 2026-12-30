@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"math"
 	"net"
 	"net/http"
@@ -18,7 +19,7 @@ const (
 	rateLimitCleanupTick = time.Minute
 )
 
-// Options configures API rate limiting, trusted reverse proxies, and auth.
+// Options configures API rate limiting, trusted reverse proxies, auth, and Connect.
 type Options struct {
 	UnauthPerMin    int
 	DevicePerMin    int
@@ -31,6 +32,13 @@ type Options struct {
 	TgWebhookSecret string
 	AllowedTgIDs    []int64
 	TgAPIBaseURL    string
+	NtfyPublicURL   string
+	NtfyInternalURL string
+	NtfyToken       string
+	// Injectable hooks for tests (nil = production defaults).
+	PushIPAllowed func(ip netip.Addr) bool
+	PushLookupIP  func(ctx context.Context, host string) ([]net.IP, error)
+	SSEHeartbeat  time.Duration
 }
 
 // DefaultOptions returns production defaults: 60/min (burst 20) per IP for

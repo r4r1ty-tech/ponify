@@ -102,6 +102,7 @@ type Track struct {
 	ArtworkURL      *string            `json:"artwork_url"`
 	Lyrics          *string            `json:"lyrics"`
 	SyncedLyrics    *string            `json:"synced_lyrics"`
+	Genres          []string           `json:"genres,omitempty"`
 	Deleted         bool               `json:"deleted"`
 	DeletedAt       *string            `json:"deleted_at"`
 	UpdatedAt       string             `json:"updated_at"`
@@ -496,6 +497,11 @@ func validateField(name string, raw json.RawMessage) (any, error) {
 		return parseLyrics(raw, "lyrics")
 	case "synced_lyrics":
 		return parseLyrics(raw, "synced_lyrics")
+	case "genres":
+		if string(bytes.TrimSpace(raw)) == "null" {
+			return nil, nil
+		}
+		return parseStringList(raw, 16, 64, true)
 	default:
 		return nil, verr("unknown field %q", name)
 	}

@@ -220,6 +220,11 @@ func buildTrack(ts *trackState) Track {
 		Lyrics:       strPtrField(ts.fields, "lyrics"),
 		SyncedLyrics: strPtrField(ts.fields, "synced_lyrics"),
 	}
+	if r, ok := ts.fields["genres"]; ok && r.set && r.val != nil {
+		if g, ok := r.val.([]string); ok && len(g) > 0 {
+			tr.Genres = g
+		}
+	}
 	if r, ok := ts.fields["deleted"]; ok && r.set {
 		tr.Deleted, _ = r.val.(bool)
 	}

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/netip"
 	"runtime/debug"
@@ -17,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/r4r1ty-tech/ponify/server/internal/connect"
 	"github.com/r4r1ty-tech/ponify/server/internal/protocol"
 	"github.com/r4r1ty-tech/ponify/server/internal/store"
 )
@@ -58,6 +60,14 @@ type Server struct {
 	allowedTgIDs    map[int64]bool
 	tgAPIBaseURL    string
 	httpClient      *http.Client
+
+	hub             *connect.Hub
+	sseHeartbeat    time.Duration
+	ntfyPublicURL   string
+	ntfyInternalURL string
+	ntfyToken       string
+	pushIPAllowed   func(ip netip.Addr) bool
+	pushLookupIP    func(ctx context.Context, host string) ([]net.IP, error)
 }
 
 func (s *Server) touchDevice(deviceID, now string) error {
@@ -93,6 +103,10 @@ func New(st *store.Store, logger *slog.Logger, version string, opts Options) *Se
 	if tgBase == "" {
 		tgBase = "https://api.telegram.org"
 	}
+	heartbeat := opts.SSEHeartbeat
+	if heartbeat <= 0 {
+		heartbeat = defaultSSEHeartbeat
+	}
 	return &Server{
 		store:           st,
 		logger:          logger,
@@ -107,6 +121,13 @@ func New(st *store.Store, logger *slog.Logger, version string, opts Options) *Se
 		allowedTgIDs:    allowed,
 		tgAPIBaseURL:    tgBase,
 		httpClient:      &http.Client{Timeout: 10 * time.Second},
+		hub:             connect.NewHub(),
+		sseHeartbeat:    heartbeat,
+		ntfyPublicURL:   strings.TrimRight(opts.NtfyPublicURL, "/"),
+		ntfyInternalURL: strings.TrimRight(opts.NtfyInternalURL, "/"),
+		ntfyToken:       opts.NtfyToken,
+		pushIPAllowed:   opts.PushIPAllowed,
+		pushLookupIP:    opts.PushLookupIP,
 	}
 }
 
@@ -277,6 +298,112 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, info *reqInfo) {
 			return
 		}
 		s.handleListAuthDevices(w, r, info)
+	case "/v1/connect/stream":
+		if r.Method != http.MethodGet {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodGet)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleConnectStream(w, r, info)
+	case "/v1/connect/devices":
+		if r.Method != http.MethodGet {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodGet)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleConnectDevices(w, r, info)
+	case "/v1/connect/state":
+		if r.Method != http.MethodPost {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodPost)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleConnectState(w, r, info)
+	case "/v1/connect/command":
+		if r.Method != http.MethodPost {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodPost)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleConnectCommand(w, r, info)
+	case "/v1/connect/transfer":
+		if r.Method != http.MethodPost {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodPost)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleConnectTransfer(w, r, info)
+	case "/v1/connect/event":
+		if r.Method != http.MethodPost {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodPost)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleConnectEvent(w, r, info)
+	case "/v1/connect/pending":
+		if r.Method != http.MethodGet {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodGet)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleConnectPending(w, r, info)
+	case "/v1/connect/push":
+		switch r.Method {
+		case http.MethodPut:
+			s.handleConnectPushPut(w, r, info)
+		case http.MethodDelete:
+			s.handleConnectPushDelete(w, r, info)
+		default:
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", "PUT, DELETE")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+		}
+	case "/v1/stats/events":
+		switch r.Method {
+		case http.MethodPost:
+			s.handleStatsEventsPost(w, r, info)
+		case http.MethodDelete:
+			s.handleStatsEventsDelete(w, r, info)
+		default:
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", "POST, DELETE")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+		}
+	case "/v1/stats/summary":
+		if r.Method != http.MethodGet {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodGet)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleStatsSummary(w, r, info)
 	default:
 		if strings.HasPrefix(r.URL.Path, "/v1/auth/devices/") && strings.HasSuffix(r.URL.Path, "/revoke") {
 			devID := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/auth/devices/"), "/revoke")
@@ -344,6 +471,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	features := append([]string(nil), protocol.ProtocolFeatures...)
+	features = append(features, "auth", "connect", "stats")
 	if s.telegramEnabled() {
 		features = append(features, "auth_telegram")
 	}

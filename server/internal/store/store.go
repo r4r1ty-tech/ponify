@@ -100,6 +100,44 @@ CREATE TABLE IF NOT EXISTS auth_challenges (
 CREATE INDEX IF NOT EXISTS auth_challenges_expires ON auth_challenges(expires_at);
 `
 
+const connectStatsSchema = `
+CREATE TABLE IF NOT EXISTS device_push_endpoints (
+  device_id  TEXT PRIMARY KEY REFERENCES devices(device_id),
+  endpoint   TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS connect_pending_commands (
+  cmd_id           TEXT PRIMARY KEY,
+  user_id          TEXT NOT NULL,
+  target_device_id TEXT NOT NULL,
+  from_device_id   TEXT NOT NULL,
+  command_json     TEXT NOT NULL,
+  created_at       TEXT NOT NULL,
+  expires_at       TEXT NOT NULL,
+  delivered_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS connect_pending_target ON connect_pending_commands(target_device_id, delivered_at, expires_at);
+CREATE TABLE IF NOT EXISTS listening_events (
+  event_id       TEXT NOT NULL,
+  user_id        TEXT NOT NULL,
+  device_id      TEXT NOT NULL,
+  track_id       TEXT NOT NULL,
+  title          TEXT NOT NULL DEFAULT '',
+  artists_json   TEXT NOT NULL DEFAULT '[]',
+  album          TEXT NOT NULL DEFAULT '',
+  genres_json    TEXT NOT NULL DEFAULT '[]',
+  started_at     TEXT NOT NULL,
+  listened_ms    INTEGER NOT NULL,
+  duration_ms    INTEGER NOT NULL DEFAULT 0,
+  completed      INTEGER NOT NULL DEFAULT 0,
+  source_context TEXT NOT NULL DEFAULT '',
+  received_at    TEXT NOT NULL,
+  PRIMARY KEY (user_id, event_id)
+);
+CREATE INDEX IF NOT EXISTS listening_events_user_started ON listening_events(user_id, started_at);
+CREATE INDEX IF NOT EXISTS listening_events_user_track ON listening_events(user_id, track_id);
+`
+
 // Open opens (creating if needed) the SQLite database and applies the schema.
 func Open(path string) (*Store, error) {
 	if path == "" {
@@ -140,6 +178,10 @@ func Open(path string) (*Store, error) {
 	if err := migrateV1ToV2(db); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate v1->v2: %w", err)
+	}
+	if err := migrateV2ToV3(db); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate v2->v3: %w", err)
 	}
 	if path != ":memory:" {
 		for _, p := range []string{path, path + "-wal", path + "-shm"} {

@@ -109,7 +109,32 @@ func migrateV1ToV2(db *sql.DB) error {
 	if _, err = tx.Exec(`CREATE INDEX IF NOT EXISTS devices_user ON devices(user_id)`); err != nil {
 		return fmt.Errorf("create devices_user index: %w", err)
 	}
-	if _, err = tx.Exec(`INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '2')`); err != nil {
+	var curVer string
+	_ = tx.QueryRow(`SELECT value FROM meta WHERE key = 'schema_version'`).Scan(&curVer)
+	if curVer == "" || curVer == "1" {
+		if _, err = tx.Exec(`INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '2')`); err != nil {
+			return fmt.Errorf("update schema_version: %w", err)
+		}
+	}
+
+	return tx.Commit()
+}
+
+func migrateV2ToV3(db *sql.DB) error {
+	tx, err := db.BeginTx(context.Background(), nil)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	if _, err = tx.Exec(connectStatsSchema); err != nil {
+		return fmt.Errorf("apply connect/stats schema: %w", err)
+	}
+	if _, err = tx.Exec(`INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '3')`); err != nil {
 		return fmt.Errorf("update schema_version: %w", err)
 	}
 

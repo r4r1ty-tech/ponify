@@ -54,8 +54,8 @@ INSERT INTO meta(key, value) VALUES ('schema_version', '1');
 		t.Fatalf("open v1 db: %v", err)
 	}
 	ver, err := st.SchemaVersion()
-	if err != nil || ver != "2" {
-		t.Fatalf("schema_version=%q err=%v, want 2", ver, err)
+	if err != nil || ver != "3" {
+		t.Fatalf("schema_version=%q err=%v, want 3", ver, err)
 	}
 	dev, ok, err := st.LookupDeviceByTokenHash(legacyHash)
 	if err != nil || !ok {
@@ -75,8 +75,8 @@ INSERT INTO meta(key, value) VALUES ('schema_version', '1');
 	}
 	defer st2.Close()
 	ver, err = st2.SchemaVersion()
-	if err != nil || ver != "2" {
-		t.Fatalf("schema_version after reopen=%q err=%v, want 2", ver, err)
+	if err != nil || ver != "3" {
+		t.Fatalf("schema_version after reopen=%q err=%v, want 3", ver, err)
 	}
 	devs, err := st2.ListDevicesForUser(defaultUserID)
 	if err != nil || len(devs) != 1 || devs[0].DeviceID != "legacy-laptop" {

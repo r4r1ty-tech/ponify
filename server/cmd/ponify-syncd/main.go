@@ -25,7 +25,7 @@ import (
 	"github.com/r4r1ty-tech/ponify/server/internal/store"
 )
 
-const version = "0.3.1"
+const version = "0.4.0"
 
 const defaultDB = "/var/lib/ponify/manifest.db"
 
@@ -528,6 +528,9 @@ func serveOptions(flags map[string]string) (api.Options, error) {
 		}
 		opts.AllowedTgIDs = ids
 	}
+	opts.NtfyPublicURL = strSetting(flags, "ntfy-public-url", "PONIFY_NTFY_PUBLIC_URL")
+	opts.NtfyInternalURL = strSetting(flags, "ntfy-internal-url", "PONIFY_NTFY_INTERNAL_URL")
+	opts.NtfyToken = strSetting(flags, "ntfy-token", "PONIFY_NTFY_TOKEN")
 	return opts, nil
 }
 
@@ -558,7 +561,8 @@ func serve(ctx context.Context, args []string) error {
 	flags, pos, err := parseArgs(args, "addr", "db", "tokens",
 		"rate-limit-unauth-per-min", "rate-limit-device-per-min", "rate-limit-burst",
 		"rate-limit-unauth-burst", "rate-limit-device-burst", "trusted-proxies", "trust-proxy",
-		"auth-secret", "tg-bot-token", "tg-bot-username", "tg-webhook-secret", "allowed-tg-ids")
+		"auth-secret", "tg-bot-token", "tg-bot-username", "tg-webhook-secret", "allowed-tg-ids",
+		"ntfy-public-url", "ntfy-internal-url", "ntfy-token")
 	if err != nil {
 		return err
 	}
@@ -636,6 +640,9 @@ func serve(ctx context.Context, args []string) error {
 					protocol.FormatTS(nowUTC.Add(-time.Hour)),
 				); err != nil {
 					logger.Warn("auth_cleanup_error", "error", err)
+				}
+				if _, err := st.CleanupExpiredCommands(protocol.FormatTS(nowUTC.Add(-time.Hour))); err != nil {
+					logger.Warn("connect_cleanup_error", "error", err)
 				}
 			}
 		}

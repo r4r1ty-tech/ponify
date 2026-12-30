@@ -36,6 +36,11 @@ services:
       # ponify-syncd` и задавать точный адрес/подсеть только после проверки
       # (см. README, раздел про PONIFY_TRUSTED_PROXIES). Не хардкодить 172.19.0.0/16.
       # PONIFY_TRUSTED_PROXIES: "127.0.0.1/32,::1/128"
+      #
+      # Пробуждение Android (Ponify Connect) через локальный ntfy / UnifiedPush:
+      # PONIFY_NTFY_PUBLIC_URL: "https://ntfy.r4r1ty.fun"
+      # PONIFY_NTFY_INTERNAL_URL: "http://ntfy:80"
+      # PONIFY_NTFY_TOKEN: ""
     ports:
       - "127.0.0.1:18080:8787"
     volumes:
@@ -66,6 +71,43 @@ services:
       retries: 3
       start_period: 10s
 
+  ntfy:
+    image: binwiederhier/ntfy:v2.11
+    container_name: ponify-ntfy
+    restart: unless-stopped
+    command:
+      - serve
+    environment:
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_BASE_URL: "https://ntfy.r4r1ty.fun"
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+    ports:
+      - "127.0.0.1:18081:80"
+    volumes:
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-lib:/var/lib/ntfy
+      # Для включения server.yml (auth-default-access: deny-all + открытые up*):
+      # - ./ntfy-server.yml:/etc/ntfy/server.yml:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 96M
+          pids: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   ponify-data:
     name: ponify-data
+  ntfy-cache:
+    name: ponify-ntfy-cache
+  ntfy-lib:
+    name: ponify-ntfy-lib

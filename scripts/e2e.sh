@@ -446,11 +446,11 @@ PORT="$(free_port)"
 BASE="http://127.0.0.1:$PORT"
 start_main_server || fail "ponify-syncd не поднялся"
 "$PY" "$PROBE" http --url "$BASE/healthz" --expect-status 200 --save-json "$ART/healthz.json" --out "$ART/probe-healthz.json" >/dev/null || fail "GET /healthz"
-py_assert "healthz: status=ok, version=0.3.1, protocol=2, features=[album_completion,artwork,lyrics,synced_lyrics]" - "$ART/healthz.json" <<'PY'
+py_assert "healthz: status=ok, version=0.4.0, protocol=2, features=[album_completion,artwork,lyrics,synced_lyrics]" - "$ART/healthz.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 assert d.get("status") == "ok", d
-assert d.get("version") == "0.3.1", d
+assert d.get("version") == "0.4.0", d
 assert d.get("protocol") == 2, d
 features = d.get("features") or []
 for feature in ("album_completion", "artwork", "lyrics", "synced_lyrics"):
@@ -1233,7 +1233,7 @@ lines.append("## Что покрыто")
 lines.append("")
 lines.append("- Сборка `server/ponify-syncd` и `fetcher/ponify-fetcher` из исходников в tmp (`GOCACHE=$TMP/gocache`).")
 lines.append("- Каталог-фикстура: 20 liked-only треков (FLAC) + 5 top-треков (Opus) из `catalog.jsonl` с сохранением полей/алиасов; `import-catalog` дважды (accepted=25/duplicates=0, затем accepted=0/duplicates=25); `verify_audio.py` на FLAC и Opus.")
-lines.append("- `/healthz`: `version=0.3.1`, `protocol=2`, features `album_completion`, `artwork`, `lyrics`, `synced_lyrics`.")
+lines.append("- `/healthz`: `version=0.4.0`, `protocol=2`, features `album_completion`, `artwork`, `lyrics`, `synced_lyrics`.")
 lines.append("- Клиент A (`linux-a`): первый синк строго `GET /v1/snapshot?include_deleted=1`, 25 update-ops (path/format/size_bytes/sha256/duration_ms), повторная отправка op -> `duplicates`; повторный синк без ops; M3U `liked_newest`/`liked_oldest`/`top_2026` с абсолютными существующими путями, `missing.m3u8` сверен с `wanted.json` (абсолютные ожидаемые пути), `wanted.json` с относительными путями/причинами.")
 lines.append("- Клиент B (`android-b`, пустая библиотека): первый синк с `include_deleted=1`, 25 треков в состоянии, `wanted=25`, пустые M3U.")
 lines.append("- Докачка: API add нового трека с `source.type=http` на локальный mock HTTP; реальный прогон `ponify-fetcher sync --server ... --only ...` (state `done`, файл в `library-B`, теги/ISRC записаны, sha256 протегированного файла/format/duration проверены); B синк -> update с `path/sha256/size_bytes`; A синк увидел трек и update от B.")

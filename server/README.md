@@ -566,6 +566,42 @@ slirp4netns/собственном netns, port-driver `builtin`; Caddy-блок 
    `client_ip`; решение о `PONIFY_TRUSTED_PROXIES` — только после этой
    проверки (см. раздел выше).
 
+## Ponify Connect и статистика прослушиваний (v0.4.0)
+
+С версии `0.4.0` схема SQLite мигрируется идемпотентно `v1 → v2 → v3` в транзакции: добавляются таблицы `device_push_endpoints`, `connect_pending_commands` и `listening_events`. В `/healthz` версия `0.4.0`, добавлены features `auth`, `connect`, `stats` (при сохранении `album_completion`, `artwork`, `lyrics`, `synced_lyrics`, `auth_pair` и опционально `auth_telegram`).
+
+В модели `Track` появилось опциональное nullable-поле `genres` (`json:"genres,omitempty"`, ≤16 тегов, каждый ≤64 байт UTF-8). Существующие тест-векторы v1 и v2 не затронуты.
+
+### Эндпоинты Ponify Connect (только Go stdlib, Bearer auth, изоляция по `user_id`)
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/v1/connect/stream` | SSE (`text/event-stream`, heartbeat `: ping` каждые 25 с, сразу шлёт `devices_updated` и неистёкшие `connect_pending_commands` с выставлением `delivered_at`) |
+| GET | `/v1/connect/devices` | Устройства пользователя со статусом `online` / `sleeping` / `offline`, `is_active`, `playback_state` |
+| POST | `/v1/connect/state` | Публикация состояния воспроизведения (обновляет hub, рассылает `state_updated` остальным устройствам) |
+| POST | `/v1/connect/command` | Команда (`play|pause|toggle|seek|next|prev|volume|shuffle|repeat|download_track|play_track`) |
+| POST | `/v1/connect/transfer` | Перенос воспроизведения (`track_id`, `position_ms`, `is_playing`, `queue_track_ids`, `queue_index`, `shuffle`, `repeat_mode`) |
+| POST | `/v1/connect/event` | Обратная связь клиента (в т.ч. `type: "track_missing"`), ретранслируется по SSE остальным устройствам |
+| GET | `/v1/connect/pending` | Забрать и подтвердить pending-команды по REST |
+| PUT / DELETE | `/v1/connect/push` | Регистрация/удаление UnifiedPush endpoint текущего устройства (с SSRF-проверкой `https://` и запретом loopback/RFC1918/link-local/CGNAT) |
+
+Если у `target_device_id` нет активного SSE-потока, команда сохраняется в `connect_pending_commands` (TTL 90 с). Если зарегистрирован UnifiedPush endpoint, сервер отправляет `POST` с `X-Priority: 5` и телом `{"type":"ponify_connect_wake","cmd_id":"...","from_device_id":"...","command_type":"..."}` (без Bearer-токенов и секретов). При совпадении префикса с `PONIFY_NTFY_PUBLIC_URL` адрес переписывается на `PONIFY_NTFY_INTERNAL_URL` (внутри Docker-сети), и только туда добавляется `PONIFY_NTFY_TOKEN`.
+
+### Статистика прослушиваний (опциональная, offline-first)
+
+| Метод | Путь | Описание |
+|---|---|---|
+| POST | `/v1/stats/events` | Батч `{events:[...]}` (≤200 событий, ≤512 KiB, идемпотентность по `event_id` → `{accepted, duplicates}`) |
+| GET | `/v1/stats/summary?period=7d\|30d\|365d\|all` | Агрегаты по `user_id`: `total_listened_ms`, `total_plays`, `top_tracks`, `top_artists`, `top_albums`, `top_genres` (≤50), `by_device` |
+| DELETE | `/v1/stats/events` | Удаление всех событий прослушивания текущего `user_id` |
+
+### Локальные конфиги ntfy / UnifiedPush
+
+- `docker-compose.yml`: сервис `ntfy` (`binwiederhier/ntfy:v2.11`, `127.0.0.1:18081:80`, `cap_drop: ALL`, `no-new-privileges`, memory limit `96M`, volume `ntfy-cache`).
+- `deploy/ntfy-server.yml.example`: UnifiedPush без upstream, `auth-default-access: deny-all` (анонимный доступ только к `up*`).
+- `deploy/Caddyfile.player.snippet`: `flush_interval -1` для `/v1/connect/stream` в `player.r4r1ty.fun` и отдельный блок `ntfy.r4r1ty.fun`.
+- `deploy/syncd.env.example`: `PONIFY_NTFY_PUBLIC_URL`, `PONIFY_NTFY_INTERNAL_URL`, `PONIFY_NTFY_TOKEN`.
+
 ## Структура
 
 ```

@@ -1,0 +1,34 @@
+# Пример конфига ntfy (UnifiedPush для Ponify Connect) -> /etc/ntfy/server.yml
+#
+# Цель: локальный ntfy только для UnifiedPush-пробуждений Android-клиента
+# без проксирования на публичный ntfy.sh (upstream-base-url пуст).
+#
+# Подготовка auth-file (выполняет оператор):
+#   ntfy user add --role=admin admin
+#   ntfy token add admin
+#   # Разрешить анонимным клиентам читать/писать только UnifiedPush-топики `up*`:
+#   ntfy access '*' 'up*' rw
+#   # Приватные топики остаются закрытыми (auth-default-access: deny-all).
+#
+# Если PONIFY_NTFY_TOKEN задан в ponify-syncd, создайте сервисный токен и
+# передайте его через env (в репозиторий секреты не коммитить).
+
+base-url: "https://ntfy.r4r1ty.fun"
+listen-http: ":80"
+behind-proxy: true
+
+# Отключить проксирование на внешний upstream (всё остаётся на локальном инстансе).
+upstream-base-url: ""
+
+# Кэш сообщений и пользователей/ACL на persistent volume.
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"
+auth-file: "/var/lib/ntfy/user.db"
+
+# По умолчанию всё закрыто; анонимный доступ разрешён только к `up*` через `ntfy access '*' 'up*' rw`.
+auth-default-access: "deny-all"
+
+# Не включать веб-клиент и вложения — нужны только UnifiedPush wake-уведомления.
+enable-login: false
+attachment-total-size-limit: "0"
+keepalive-interval: "45s"
