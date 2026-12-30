@@ -1,14 +1,14 @@
 # Ponify Server API
 
-Документация серверной части **Ponify** (`ponify-syncd` 0.3.1, протокол v2) для клиентских разработчиков (Ponify Android, Ponify для Linux), DevOps и разработки сервера.
+Документация серверной части **Ponify** (`ponify-syncd` 0.4.0, протокол v2 + Auth + Ponify Connect + Stats) для **единого кроссплатформенного клиента Ponify** (`r4r1ty-tech/ponify-linux`: Linux Desktop + Android), DevOps и разработки сервера.
 
 - Сервер: `ponify-syncd`, Go module `github.com/r4r1ty-tech/ponify/server`, Go 1.27.4.
 - Хранилище: SQLite (`modernc.org/sqlite`, pure Go, без cgo), файл по умолчанию `/var/lib/ponify/manifest.db`.
-- Публичный endpoint: `https://player.r4r1ty.fun` (домен не меняется при ребрендинге).
-- Протокол: v2 (`"protocol": 2`, features `"album_completion"`, `"artwork"`, `"lyrics"`, `"synced_lyrics"`), обратная совместимость с v1 сохранена.
-- Связанные документы: `server/README.md` (сборка, CLI, деплой), `docs/protocol.md` (исходный контракт v1/v2), `docs/protocol-test-vectors.json` (v1, 8 кейсов), `docs/protocol-test-vectors-v2.json` (v2, 11 кейсов), `docs/spec/03-DATA-AND-SYNC.md`, `docs/spec/04-SERVER-AND-DEPLOY.md` (исторические/legacy-внутренние имена `spotik-core`, `Spotik*`, `spotik_*` оставлены осознанно), `docs/CLIENTS.md` (как ходят клиенты).
+- Публичный endpoint: `https://player.r4r1ty.fun`.
+- Протокол: v2 (`"protocol": 2`; `ProtocolFeatures`: `"album_completion"`, `"artwork"`, `"lyrics"`, `"synced_lyrics"`; `GET /healthz` добавляет `"auth"`, `"connect"`, `"stats"`, `"auth_pair"` и при настроенном боте `"auth_telegram"`), обратная совместимость с v1 сохранена.
+- Связанные документы: `server/README.md`, `docs/protocol.md`, `docs/protocol-test-vectors.json` (v1, 8 кейсов), `docs/protocol-test-vectors-v2.json` (v2, 11 кейсов), `docs/CLIENTS.md` (единый клиент Ponify).
 
-Все примеры ниже проверены на локальном `ponify-syncd` 0.3.1 на временной БД; в примерах используется плейсхолдер `$TOKEN` вместо реального bearer-токена. Реальные токены в документацию, логи и git не попадают.
+В примерах используется плейсхолдер `$TOKEN` вместо реального bearer-токена. Реальные токены в документацию, логи и git не попадают.
 
 ## 1. Обзор
 
@@ -53,9 +53,9 @@ Caddy на хосте (player.r4r1ty.fun, TLS, request_body max 2MB, HSTS)
 
 ### 1.4. Версия и протокол
 
-- Версия сервера: `0.3.1` (`ponify-syncd --version` → `0.3.1`, также в `/healthz`).
-- Протокол: v2 (`ProtocolVersion = 2`), features: `["album_completion","artwork","lyrics","synced_lyrics"]`.
-- v2 добавляет поле `Track.album_completion`, команду `import-album-completion`, `"protocol": 2` и feature `album_completion` в `/healthz`, а также `docs/protocol-test-vectors-v2.json`; с 0.3.0 добавлены nullable-поля `Track.artwork_url` и `Track.lyrics` (обычные скалярные LWW-поля), features `"artwork"`/`"lyrics"` в `/healthz`, поддержка обоих полей в `import-catalog` и `import-album-completion`; с 0.3.1 добавлено nullable-поле `Track.synced_lyrics` (LRC-текст с временными метками, обычное скалярное LWW-поле), feature `"synced_lyrics"`, поддержка в `import-catalog`/`import-album-completion` и инструментах `fetch_lyrics.py`/`build_manifest.py`.
+- Версия сервера: `0.4.0` (`ponify-syncd --version` → `0.4.0`, также в `/healthz`).
+- Протокол: v2 (`ProtocolVersion = 2`). Константа `ProtocolFeatures` (`server/internal/protocol/types.go`): `["album_completion","artwork","lyrics","synced_lyrics"]` (поля `"genres"` в `ProtocolFeatures` нет — оно принимается как `omitempty` в модели `Track`). В `GET /healthz` сервер дополнительно дописывает `"auth"`, `"connect"`, `"stats"`, `"auth_pair"` и (если настроены `tgBotToken`, `tgBotUsername`, `tgWebhookSecret`) `"auth_telegram"`.
+- v2 добавляет `Track.album_completion`, `import-album-completion`, `Track.artwork_url`, `Track.lyrics`, `Track.synced_lyrics`, опциональное `Track.genres` (`omitempty`), а в `0.4.0` — эндпоинты `/v1/auth/*` (Telegram + QR-пейринг), `/v1/connect/*` (SSE + REST + `ntfy`/UnifiedPush) и `/v1/stats/*` (offline-first статистика).
 - Сервер v2 принимает все v1-запросы без изменений; v1-клиенты обязаны игнорировать неизвестные поля в ответах (`ignoreUnknownKeys = true`).
 
 ## 2. Быстрый старт локально
@@ -70,7 +70,7 @@ go build ./...
 go test ./...
 go test -race ./...
 go build -o /tmp/ponify-syncd ./cmd/ponify-syncd
-/tmp/ponify-syncd --version   # 0.3.1
+/tmp/ponify-syncd --version   # 0.4.0
 ```
 
 Зависимости: `modernc.org/sqlite v1.60.1` (pure Go SQLite), `golang.org/x/text v0.37.0` (Unicode NFC для валидации строк/путей) и транзитивные. Сеть при `go test` не нужна.
@@ -88,12 +88,12 @@ ponify-syncd token revoke <device_id> [--db PATH]
 ponify-syncd import-catalog <catalog.jsonl> [--db PATH]
 ponify-syncd import-album-completion <album-completion.jsonl> [--db PATH]
 ponify-syncd backup <dest.db> [--db PATH]           # VACUUM INTO, атомарная публикация
-ponify-syncd --version                              # 0.3.1
+ponify-syncd --version                              # 0.4.0
 ponify-syncd --help | help | -h
 ```
 
 - Флаги парсятся в формате `--flag value` и `--flag=value` в любом месте команды; `--` завершает список флагов. Неизвестный флаг/лишние позиционные аргументы — ошибка с кодом выхода `1`.
-- `stdout` команд: `token add` — только токен + `\n`; `token list` — отформатированный JSON-массив; `import-*` — JSON-сводка; `--version` — `0.3.1`. JSON-логи (`slog`) идут в `stderr`, поэтому при перенаправлении токена используйте `2>/dev/null` или отдельный файл лога.
+- `stdout` команд: `token add` — только токен + `\n`; `token list` — отформатированный JSON-массив; `import-*` — JSON-сводка; `--version` — `0.4.0`. JSON-логи (`slog`) идут в `stderr`, поэтому при перенаправлении токена используйте `2>/dev/null` или отдельный файл лога.
 - `token add` печатает **новый случайный токен один раз**; в БД сохраняется только `sha256(token)`.
 - `--db` по умолчанию: `$PONIFY_DB`, иначе `/var/lib/ponify/manifest.db`.
 
@@ -139,7 +139,8 @@ printf '%s\n' "$TOKEN"    # сохранить в secure storage клиента,
 # 5. Проверка (в другом терминале)
 BASE=http://127.0.0.1:8787
 curl -s "$BASE/healthz"
-# {"features":["album_completion","artwork","lyrics","synced_lyrics"],"max_seq":2161,"protocol":2,"status":"ok","version":"0.3.1"}
+# {"features":["album_completion","artwork","lyrics","synced_lyrics","auth","connect","stats","auth_pair"],"max_seq":2161,"protocol":2,"status":"ok","version":"0.4.0"}
+# (при настроенном Telegram-боте перед "auth_pair" добавляется "auth_telegram")
 curl -s "$BASE/v1/time"
 # {"time":"2026-12-30T00:01:26.548Z","unix_ms":1798588886548}
 curl -s -H "Authorization: Bearer $TOKEN" "$BASE/v1/snapshot?include_deleted=1" \
@@ -441,6 +442,7 @@ X-Content-Type-Options: nosniff
 | `artwork_url` | string | да | URL обложки `http`/`https` ≤2048 байт без userinfo (§7.2); **всегда присутствует в снимке** (`null`, если не задано/очищено) |
 | `lyrics` | string | да | текст песни UTF-8 ≤65536 байт, управляющие символы только `\n`/`\r`/`\t` (§7.2); **всегда присутствует в снимке** (`null`, если не задано/очищено) |
 | `synced_lyrics` | string | да | синхронизированный текст LRC (временные метки строк) UTF-8 ≤65536 байт, управляющие символы только `\n`/`\r`/`\t` (§7.2); **всегда присутствует в снимке** (`null`, если не задано/очищено) |
+| `genres` | string[] | да (`omitempty`) | опциональный массив жанров (`json:"genres,omitempty"` — при пустом значении/`nil` опускается из JSON снимка; пустой `[]` отдельно от `null` не сохраняется). Валидация: `maxItems = 16`, `maxLen = 64` байт UTF-8, непустые строки без NUL; при сохранении сортируется и дедуплицируется без `TrimSpace`/NFC. В `ProtocolFeatures` отдельного флага `"genres"` нет |
 | `deleted` | bool | нет | tombstone |
 | `deleted_at` | string | да | HLC-время удаления (24 символа) |
 | `updated_at` | string | нет (может быть `""` до ops) | `ts` операции с максимальным `(ts, device_id, op_id)` по треку |
@@ -675,16 +677,16 @@ curl -s -X POST "$BASE/v1/ops" -H "Authorization: Bearer $TOKEN" -H 'Content-Typ
 
 ### 7.3. `/healthz`, v1-fallback и совместимость
 
-- `/healthz` v2: `{"status":"ok","version":"0.3.1","max_seq":N,"protocol":2,"features":["album_completion","artwork","lyrics","synced_lyrics"]}`. `protocol` — целое; у v1 поля нет, клиент трактует отсутствие как `1`. `features` — массив строк.
+- `/healthz` v2 (`ponify-syncd 0.4.0`): `{"status":"ok","version":"0.4.0","max_seq":N,"protocol":2,"features":["album_completion","artwork","lyrics","synced_lyrics","auth","connect","stats","auth_pair"]}` (если Telegram-бот настроен, перед `"auth_pair"` также возвращается `"auth_telegram"`). `protocol` — целое; у v1 поля нет, клиент трактует отсутствие как `1`. `features` — массив строк.
 - Клиент обязан проверять `protocol >= 2` и/или наличие feature `album_completion` (а для `artwork_url`/`lyrics`/`synced_lyrics` — features `artwork`/`lyrics`/`synced_lyrics`) **до отправки** расширенных полей. На v1-сервере `album_completion` (и `artwork_url`/`lyrics`/`synced_lyrics` на старом сервере без соответствующей feature) отвергается `400 invalid_op` (неизвестное поле), поэтому клиент не должен отправлять их без подтверждённой поддержки.
 - v1-клиенты обязаны игнорировать неизвестные поля в ответах (`ignoreUnknownKeys = true` в Kotlin-парсере): v2-сервер отдаёт `album_completion` в `snapshot`/`ops`.
 - v2-клиент при старом сервере v1 работает в fallback: не отправляет `album_completion`; «Альбомы» строятся только по уже импортированным трекам каталога (`liked`/`top2026`), группировка `(track.album_artist ?: artists[0], track.album)`, полнота — эвристика по `contexts`/локальному индексу, `expected_total` скрыт; отсутствующие не-лайкнутые треки полного альбома — «нет в манифесте»/`needs_manual`, клиент **не создаёт `add` сам**.
 - Кто отправляет `album_completion`: серверный импорт `import-album-completion` (device `catalog`) и v2-клиенты (только при подтверждённом `protocol >= 2`). `import-catalog` остаётся строго v1 и `album_completion` не принимает.
 - Тест-векторы: `docs/protocol-test-vectors-v2.json` (`version: 2`, 11 кейсов) — `add_with_album_completion_and_extended_fields`, `v1_add_defaults_album_completion_null`, `album_completion_lww_replaces_whole_object`, `album_completion_tie_break_device_then_op_id`, `album_completion_update_null_clears`, `album_completion_old_null_does_not_override_new_object`, `album_completion_album_artist_null`, `album_completion_compilation_various_artists`, `album_completion_untouched_by_update_delete_restore`, `add_ulid_track_without_isrc`, `album_completion_canonicalizes_expected_track_ids`; v1-файл (`docs/protocol-test-vectors.json`, 8 кейсов) не изменился.
 
-### 7.2. Поля `artwork_url`, `lyrics` и `synced_lyrics` (ponify-syncd 0.3.0/0.3.1)
+### 7.2. Поля `artwork_url`, `lyrics` и `synced_lyrics` (сохранены в `ponify-syncd 0.4.0`)
 
-`protocol` остаётся `2`; в `/healthz` добавлены features `"artwork"`, `"lyrics"` (0.3.0) и `"synced_lyrics"` (0.3.1; итоговый список: `["album_completion","artwork","lyrics","synced_lyrics"]`). Все три поля необязательные, nullable, всегда присутствуют в снимке (`null`, если не задано/очищено), допустимы в `add`/`update` и участвуют в LWW как обычные скалярные поля по тройке `(ts, device_id, op_id)`; `null` очищает поле по LWW, более старый `null` не затирает новую строку; `delete`/`restore` поля не трогают. Поля независимы друг от друга.
+`protocol` остаётся `2`; базовые `ProtocolFeatures`: `["album_completion","artwork","lyrics","synced_lyrics"]` (в `/healthz` к ним добавляются `"auth"`, `"connect"`, `"stats"`, опционально `"auth_telegram"` и `"auth_pair"`). Поля `artwork_url`, `lyrics` и `synced_lyrics` необязательные, nullable, всегда присутствуют в снимке (`null`, если не задано/очищено), допустимы в `add`/`update` и участвуют в LWW как обычные скалярные поля по тройке `(ts, device_id, op_id)`; `null` очищает поле по LWW, более старый `null` не затирает новую строку; `delete`/`restore` поля не трогают. Поля независимы друг от друга.
 
 | Поле | Тип | Валидация | Канонизация |
 |---|---|---|---|
@@ -720,20 +722,32 @@ curl -s -X POST "$BASE/v1/ops" -H "Authorization: Bearer $TOKEN" -H 'Content-Typ
 ```json
 {
   "status": "ok",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "max_seq": 2161,
   "protocol": 2,
-  "features": ["album_completion", "artwork", "lyrics", "synced_lyrics"]
+  "features": [
+    "album_completion",
+    "artwork",
+    "lyrics",
+    "synced_lyrics",
+    "auth",
+    "connect",
+    "stats",
+    "auth_telegram",
+    "auth_pair"
+  ]
 }
 ```
+
+> `"auth_telegram"` присутствует только если заданы `tgBotToken`, `tgBotUsername` и `tgWebhookSecret`. Отдельной feature `"genres"` сервер не публикует.
 
 | Поле | Тип | Описание |
 |---|---|---|
 | `status` | string | `"ok"` |
-| `version` | string | версия сервера, `"0.3.1"` |
+| `version` | string | версия сервера, `"0.4.0"` |
 | `max_seq` | int | максимальный `seq` журнала (`0`, если пуст) |
 | `protocol` | int | версия протокола (v2 = `2`; в v1 поля нет — трактовать как `1`) |
-| `features` | string[] | `["album_completion","artwork","lyrics","synced_lyrics"]` |
+| `features` | string[] | список активных возможностей сервера |
 
 Ошибки: `405 method_not_allowed` (другой метод; `Allow: GET`), `429 rate_limited`, `500 internal_error` (`"database error"`). Публичный `/healthz` без авторизации раскрывает версию и размер журнала — осознанный риск теста.
 
@@ -945,6 +959,47 @@ curl -s -H "Authorization: Bearer $TOKEN" "$BASE/v1/tracks?include_deleted=0" | 
 | `method_not_allowed` | 405 | неподдерживаемый метод (есть `Allow`) | `method not allowed` |
 | `not_found` | 404 | неизвестный путь | `not found` |
 | `internal_error` | 500 | ошибка БД/внутренняя/panic | `database error` / `auth lookup failed` / `failed to store operations` / `failed to list operations` / `failed to load snapshot` / `encode failed` / `internal error` |
+
+### 8.8. Авторизация 0.4.0 (`/v1/auth/*`)
+
+| Метод и путь | Auth | Запрос (JSON) | Ответ `200` |
+|---|---|---|---|
+| `POST /v1/auth/telegram/start` | нет (IP limit) | `{"device_id?","device_name?","platform?"}` | `{"challenge_id","poll_token","bot_username","deep_link","expires_at"}` (или `503 telegram_auth_disabled`, если Telegram-бот не настроен) |
+| `POST /v1/auth/telegram/webhook` | секрет webhook | Telegram Update JSON | `{"ok":true}` (или `503 telegram_auth_disabled`, если Telegram-бот не настроен) |
+| `POST /v1/auth/pair/start` | нет (IP limit) | `{"device_id?","device_name?","platform?"}` | `{"challenge_id","poll_token","pair_code","qr_uri":"ponify://pair?c=...&code=...","expires_at"}` |
+| `POST /v1/auth/pair/approve` | Bearer | `{"challenge_id","pair_code"}` | `{"status":"approved","challenge_id"}` |
+| `POST /v1/auth/poll` | нет (IP limit) | `{"challenge_id","poll_token"}` | `pending` / `expired` / `denied` или `{"status":"approved","device_token","device_id","user_id"}` |
+| `GET /v1/auth/devices` | Bearer | — | `{"devices":[{"device_id","device_name","platform","created_by","created_at","last_seen_at","revoked","current"}]}` |
+| `POST /v1/auth/devices/{id}/revoke` | Bearer | — | `{"status":"revoked","device_id"}` |
+
+### 8.9. Ponify Connect и UnifiedPush (`ntfy`, 0.4.0)
+
+Все эндпоинты требуют `Authorization: Bearer <token>`. Лимит тела запросов Connect — `64 KiB`; `queue_track_ids` — до `2000` элементов.
+
+| Метод и путь | Назначение | Контракт |
+|---|---|---|
+| `GET /v1/connect/stream` | Realtime SSE-поток (`text/event-stream`, heartbeat `: ping` раз в 25 с) | События: `devices_updated`, `state_updated`, `command`, `transfer` (+ пользовательские `type` из `POST /v1/connect/event`) |
+| `GET /v1/connect/devices` | Список устройств пользователя и их последнее состояние | `{"devices":[{"device_id","device_name","platform","status":"online\|sleeping\|offline","is_active","current","last_seen_at","playback_state"}]}` |
+| `POST /v1/connect/state` | Публикация состояния текущего устройства | `{"track_id?","title?","artists?","album?","artwork_url?","position_ms","duration_ms?","is_playing","volume?","shuffle?","repeat_mode?","queue_track_ids?","queue_index?"}` → `{"status":"ok","is_active"}` |
+| `POST /v1/connect/command` | Команда управления соседнему устройству | `{"target_device_id","type","payload?"}`, где `type` ∈ `play`, `pause`, `toggle`, `seek`, `next`, `prev`, `volume`, `shuffle`, `repeat`, `download_track`, `play_track` → `{"status":"delivered\|queued_wake","cmd_id","woke_via_push"}` |
+| `POST /v1/connect/transfer` | Перенос воспроизведения на другое устройство | `{"target_device_id","track_id","position_ms","is_playing","queue_track_ids?","queue_index","shuffle","repeat_mode?"}` → `{"status":"delivered\|queued_wake","cmd_id","woke_via_push"}` |
+| `POST /v1/connect/event` | Обратное событие от целевого клиента | `{"type","track_id?","title?","skipped_to_track_id?","payload?"}` → `{"status":"ok"}` (`type`: `[A-Za-z0-9_-]{1,64}`) |
+| `GET /v1/connect/pending` | Получение ожидающих команд после пробуждения или без SSE (TTL 90 с) | `{"commands":[...]}` |
+| `PUT /v1/connect/push` | Регистрация UnifiedPush endpoint (self-hosted `ntfy`) | `{"endpoint":"https://..."}` (без `provider`; SSRF-фильтр, `https`, ≤1024 байт) → `{"status":"ok"}` |
+| `DELETE /v1/connect/push` | Удаление UnifiedPush-подписки устройства | `{"status":"ok"}` |
+
+> **Поведение при отсутствующем треке:** если после `POST /v1/connect/transfer` целевое устройство обнаруживает, что `track_id` отсутствует локально, оно пропускает его на следующий доступный трек, отправляет `POST /v1/connect/event` (например, `type: "track_missing"`, `track_id`, `skipped_to_track_id`) и предлагает пользователю скачать трек (встроенным загрузчиком на Android или через `ponify-fetcher` на Linux).
+> **Безопасность push:** `ntfy`-сообщение содержит только сигнал пробуждения (`{"type":"ponify_connect_wake","cmd_id","from_device_id","command_type"}`); Bearer-токен и приватные метаданные через push не передаются.
+
+### 8.10. Опциональная offline-first статистика (0.4.0)
+
+Все эндпоинты требуют `Authorization: Bearer <token>`. Сбор полностью опционален и отключается в настройках клиента.
+
+| Метод и путь | Назначение | Контракт |
+|---|---|---|
+| `POST /v1/stats/events` | Идемпотентная выгрузка событий из локального SQLite-буфера (лимиты: ≤`512 KiB`, ≤`200` событий, `listened_ms` `0..86400000`, `duration_ms` `0..86400000`) | `{"events":[{"event_id","track_id","title?","artists?","album?","genres?","started_at","listened_ms","duration_ms?","completed?","source_context?"}]}` → `{"accepted","duplicates"}` |
+| `GET /v1/stats/summary` | Сводка минут и прослушиваний | Query: `period` (`7d` \| `30d` \| `365d` \| `all`, default `30d`). Ответ: `{"period","total_listened_ms","total_plays","top_tracks","top_artists","top_albums","top_genres","by_device"}` |
+| `DELETE /v1/stats/events` | Полная очистка истории прослушиваний | `{"status":"deleted","deleted":N}` |
 
 ## 9. Импорт данных
 

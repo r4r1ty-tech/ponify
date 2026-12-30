@@ -1,70 +1,69 @@
 <p align="center">
   <a href="https://r4r1ty-tech.github.io/ponify/">
-    <img src="docs/assets/banner.png" alt="Ponify — сервер синхронизации манифеста и инструменты; на сервере только метаданные, аудио локально" width="100%">
+    <img src="docs/assets/banner.png" alt="Ponify — сервер синхронизации манифеста и единый кроссплатформенный клиент; на сервере только метаданные, аудио локально" width="100%">
   </a>
 </p>
 
 <h1 align="center">Ponify</h1>
 
 <p align="center">
-  <b>Сервер синхронизации манифеста · протокол · фетчер · инструменты</b>
+  <b>Self-hosted музыкальная экосистема для Linux Desktop и Android · сервер синхронизации, Connect и инструменты</b>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1DB954?style=for-the-badge&labelColor=07140d"></a>
-  <img alt="ponify-syncd" src="https://img.shields.io/badge/ponify--syncd-0.2.0-1DB954?style=for-the-badge&labelColor=07140d">
+  <img alt="ponify-syncd" src="https://img.shields.io/badge/ponify--syncd-0.4.0-1DB954?style=for-the-badge&labelColor=07140d">
   <img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-1DB954?style=for-the-badge&labelColor=07140d&logo=go&logoColor=white">
-  <img alt="Protocol v2" src="https://img.shields.io/badge/protocol-v2%20%C2%B7%20album__completion-1DB954?style=for-the-badge&labelColor=07140d">
+  <img alt="Protocol v2" src="https://img.shields.io/badge/protocol-v2%20%C2%B7%20Connect%20%C2%B7%20Stats-1DB954?style=for-the-badge&labelColor=07140d">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-pure%20Go-1DB954?style=for-the-badge&labelColor=07140d&logo=sqlite&logoColor=white">
 </p>
 
 <p align="center">
   <a href="https://r4r1ty-tech.github.io/ponify/"><b>Сайт проекта</b></a> ·
-  <a href="#repos">Три репо</a> ·
-  <a href="#protocol">Протокол v1/v2</a> ·
+  <a href="#repos">Репозитории</a> ·
+  <a href="#protocol">Протокол v2</a> ·
+  <a href="#connect">Ponify Connect</a> ·
   <a href="#api">API</a> ·
   <a href="#быстрый-старт">Быстрый старт</a> ·
-  <a href="#status">Статусы</a> ·
   <a href="docs/API.md">Документация API</a>
 </p>
 
 > ## Что это за репозиторий
 >
-> **Ponify — self-hosted замена Spotify: сервер синхронизации манифеста `ponify-syncd` (Go + SQLite) и инструменты.**
-> **На сервере хранится только манифест и журнал операций — аудиофайлов на сервере нет.**
+> **Ponify — self-hosted замена Spotify: сервер `ponify-syncd` (Go + SQLite), единый кроссплатформенный клиент для Linux Desktop и Android, фетчер `ponify-fetcher` и инструменты каталога.**
+> **На сервере хранятся только манифест, журнал операций, сессии устройств и опциональная статистика — аудиофайлов на сервере нет.**
 >
-> Здесь живут сам сервер `ponify-syncd 0.2.0`, исполнитель рецептов `ponify-fetcher`, Python-инструменты каталога,
-> контракт протокола и HTTP API, тест-векторы, E2E-скрипты и спецификация. Клиентские плееры вынесены в отдельные
-> репозитории (ссылки ниже). Проект ранее назывался **Spotik**; старые внутренние имена вроде ветки `spotik` или пакетов
-> в форках относятся к истории кода, а не к бренду.
+> Здесь живут сервер `ponify-syncd 0.4.0`, исполнитель рецептов `ponify-fetcher`, Python-инструменты каталога,
+> спецификация протокола и HTTP API, тест-векторы, E2E-скрипты и сайт GitHub Pages.
+> Единый кроссплатформенный клиент (Compose Multiplatform Material 3 Expressive, Linux + Android) развивается в **[r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux)**.
 
 ---
 
-## Принцип работы (коротко)
+## Принцип работы
 
 1. **Сервер — источник истины только по метаданным.** `ponify-syncd` принимает операции (`add` / `update` / `delete` / `restore`) и отдаёт журнал `ops` и материализованный снимок `tracks`.
 2. **Аудио лежит локально на устройствах.** Музыка и обложки никогда не загружаются на `ponify-syncd`.
-3. **Каждое устройство докачивает недостающее само** — по рецептам `source` / `alt_sources` из манифеста (HTTP, YouTube, SoundCloud, torrent, Soulseek), сверяя `sha256`, формат и длительность (±3 с).
+3. **Каждое устройство докачивает недостающее само** по рецептам `source` / `alt_sources` из манифеста (HTTP, YouTube, SoundCloud, торренты, Soulseek), сверяя `sha256`, формат и длительность (±3 с). На Android докачка встроена в APK, на Linux работает внешний `ponify-fetcher`.
+4. **Ponify Connect связывает ПК и телефон.** Управление и перенос воспроизведения в реальном времени через SSE + REST, пробуждение спящего Android через self-hosted `ntfy` + UnifiedPush и автоматический сценарий отсутствующего трека (пропуск на следующий трек + предложение скачать).
+5. **Авторизация без ручной копии токенов.** Вход через **Telegram**, **QR-пейринг** с уже подключённого устройства или классический Bearer-токен.
 
 <p align="center">
-  <img src="docs/assets/architecture.png" alt="Схема Ponify: клиенты обмениваются операциями манифеста с ponify-syncd по HTTPS, а аудио получают напрямую из источников" width="100%">
+  <img src="docs/assets/architecture.png" alt="Схема Ponify: единый клиент для Linux и Android синхронизируется с ponify-syncd по HTTPS, а аудио получает напрямую из источников" width="100%">
 </p>
 
 ---
 
 <a id="repos"></a>
 
-## Связанные репозитории
-
-Проект состоит из трёх независимых репозиториев. **Этот — серверный и протокольный.**
+## Репозитории экосистемы
 
 | Репозиторий | Роль | Стек · лицензия |
 |---|---|---|
-| **[r4r1ty-tech/ponify](https://github.com/r4r1ty-tech/ponify)** (этот) | Сервер синхронизации манифеста **`ponify-syncd`**, фетчер **`ponify-fetcher`**, CLI/инструменты, протокол, API и документация | Go 1.27 + SQLite · **MIT** |
-| **[r4r1ty-tech/ponify-player](https://github.com/r4r1ty-tech/ponify-player)** | **Android-клиент** Ponify (`fun.r4r1ty.ponify`) — плеер и синхронизация на телефоне · [описание клиента](https://github.com/r4r1ty-tech/ponify-player/blob/spotik/README.PONIFY.md) | Форк **PixelPlayer** · GPL-3.0-or-later |
-| **[r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux)** | **Linux-клиент** Ponify (`fun.r4r1ty.ponify`) — десктопный плеер и синхронизация на компьютере · [описание клиента](https://github.com/r4r1ty-tech/ponify-linux/blob/spotik/README.PONIFY.md) | Форк **Rustify** · GPL-3.0-only |
+| **[r4r1ty-tech/ponify](https://github.com/r4r1ty-tech/ponify)** (этот) | Сервер **`ponify-syncd` 0.4.0**, фетчер **`ponify-fetcher`**, инструменты каталога, протокол, HTTP API, сайт и документация | Go 1.27 + SQLite · **MIT** |
+| **[r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux)** | **Единый кроссплатформенный клиент Ponify (Linux Desktop + Android)** (`fun.r4r1ty.ponify`): общий адаптивный Compose Multiplatform Material 3 Expressive UI, единое KMP-ядро синка, 6 тем + `#000000` AMOLED + динамическая тема из обложки, Gem-Note, синхронные тексты, Ponify Connect, статистика, встроенный загрузчик на Android | Kotlin / Compose Multiplatform + Rust · **GPL-3.0-only** |
+| **[r4r1ty-tech/ponify-player](https://github.com/r4r1ty-tech/ponify-player)** | *Архивный legacy Android-клиент* — разработка перенесена в единый кроссплатформенный клиент [ponify-linux](https://github.com/r4r1ty-tech/ponify-linux) | Kotlin / Compose · **GPL-3.0-or-later** |
 
-> Как именно клиенты сканируют папки и качают аудио — описано в их собственных README по ссылкам выше и кратко в сводке [docs/CLIENTS.md](docs/CLIENTS.md) (а также в разделе скриншотов на [сайте проекта](https://r4r1ty-tech.github.io/ponify/#screenshots)).
+> Подробное описание взаимодействия клиентов с API — в [docs/CLIENTS.md](docs/CLIENTS.md), архитектура — в [ARCHITECTURE.md](ARCHITECTURE.md), скриншоты — на [сайте проекта](https://r4r1ty-tech.github.io/ponify/#screenshots).
 
 ---
 
@@ -72,85 +71,91 @@
 
 | Путь | Назначение |
 |---|---|
-| [`server/`](server/README.md) | **`ponify-syncd` 0.2.0** — Go 1.27 + SQLite (`modernc.org/sqlite`, pure Go, без cgo), один статический бинарник: HTTP API, op-log, HLC/LWW-редьюсер, токены, rate limiter, импорт каталога и `album_completion`, бэкап, Docker / systemd / Caddy-файлы |
-| [`fetcher/`](fetcher/README.md) | **`ponify-fetcher`** — исполнитель рецептов источников на чистой stdlib Go (`CGO_ENABLED=0`): `torrent` (qBittorrent Web API), `youtube`/`soundcloud` (yt-dlp), `http` (Range/416), политика `soulseek`/manual; проверка `ffprobe` / `flac -t` / декодирование / длительность ±3000 мс / `sha256` |
-| [`tools/`](tools/README.md) | Python-инструменты (только stdlib): сборка каталога, манифеста и карты источников, `album_completion`, M3U, проверка аудио — **96 тестов pytest** |
-| [`docs/`](docs/spec/README.md) | [docs/API.md](docs/API.md) (HTTP API), [протокол](docs/protocol.md) и тест-векторы v1/v2, [сводка клиентов](docs/CLIENTS.md), ADR, сборник ТЗ, статика сайта |
+| [`server/`](server/README.md) | **`ponify-syncd` 0.4.0** — Go 1.27 + SQLite (`modernc.org/sqlite`, pure Go, без cgo), один статический бинарник: HTTP API, op-log v2, HLC/LWW-редьюсер, авторизация Telegram/QR/Bearer, Ponify Connect (SSE + REST + `ntfy`/UnifiedPush), опциональная статистика, rate limiter, импорт каталога и `album_completion`, бэкап, Docker / systemd / Caddy |
+| [`fetcher/`](fetcher/README.md) | **`ponify-fetcher`** — исполнитель рецептов источников для Linux (`CGO_ENABLED=0`): `torrent` (qBittorrent Web API), `youtube`/`soundcloud` (yt-dlp), `http` (Range/416), политика `soulseek`/manual; запись тегов, обложек и LRC (`tagwriter`); проверка `ffprobe` / `flac -t` / длительность ±3000 мс / `sha256` |
+| [`tools/`](tools/README.md) | Python-инструменты (stdlib): сборка каталога, манифеста, карты источников, `album_completion`, `artwork_url`, `lyrics`/`synced_lyrics`, `genres`, M3U и проверка аудио |
+| [`docs/`](docs/spec/README.md) | [docs/API.md](docs/API.md), [протокол](docs/protocol.md) и тест-векторы v1/v2, [docs/CLIENTS.md](docs/CLIENTS.md), [M3E-DESIGN-PLAYBOOK.md](docs/M3E-DESIGN-PLAYBOOK.md), сборник ТЗ, сайт GitHub Pages |
 | [`scripts/`](scripts/e2e.sh) | Герметичный E2E `e2e.sh` (сервер + 2 клиента), `linux-e2e.sh`, `android-test.sh`, bootstrap |
-| [`catalog.jsonl`](catalog.jsonl), [`album-completion.jsonl`](album-completion.jsonl) | Каталог **1745 треков** и v2-данные комплектности **42 альбомов** (416 записей: 292 `update` + 124 `add`) |
+| [`catalog.jsonl`](catalog.jsonl), [`album-completion.jsonl`](album-completion.jsonl) | Каталог **1745 треков** (с обогащением обложками и текстами) и v2-данные комплектности **42 альбомов** (416 записей) |
 
 ---
 
 <a id="protocol"></a>
 
-## Протокол v1/v2 — ключевые правила
+## Протокол v2 — ключевые правила
 
 | Механизм | Контракт |
 |---|---|
-| **Версионирование (`protocol: 2`)** | `/healthz` отдаёт `version`, `max_seq`, **`protocol: 2`** и **`features: ["album_completion"]`**. Если поля `protocol` в `/healthz` нет — клиент считает сервер **v1**. Протокол v2 полностью обратно совместим с v1 |
-| **`album_completion` (v2)** | Nullable-поле из **ровно 5 ключей**: `album`, `album_artist`, `complete`, `expected_total`, `expected_track_ids` (`len(expected_track_ids) == expected_total`). Участвует в LWW как единый скаляр, `null` очищает. Передаётся в `POST /v1/ops` и через `import-album-completion`; схема БД не меняется |
-| **HLC + LWW** | Конфликты разрешаются **по каждому полю отдельно** победой тройки **`(ts, device_id, op_id)`**. `ts` — гибридное логическое время `YYYY-MM-DDTHH:MM:SS.mmmZ` (синхронизация часов через `GET /v1/time`, защита от будущего `MaxFutureSkew = 5m`). Редьюсер детерминирован и не зависит от порядка операций |
-| **Доставка и `seq`** | Журнал `ops` монотонен по **`seq`** (AUTOINCREMENT): `GET /v1/ops?since=<seq>&limit=<n>` возвращает `ops`, `next_seq` и `has_more`. Повторные `op_id` не меняют журнал и попадают в `duplicates` (`POST /v1/ops` батчем ≤500 оп / ≤1 MiB атомарно) |
-| **Tombstone и первый синк** | Удаление — не физическое стирание строки, а `deleted: true` / `deleted_at` с `restore`. Первый синк клиента начинается с **`GET /v1/snapshot?include_deleted=1`** (чтобы не воскресить удалённое и получить корректные клоки), далее — инкремент по `seq` |
-| **Снимок** | `GET /v1/snapshot` (и `/v1/tracks` для отладки) отдаёт консистентный в read-транзакции снимок `{seq, tracks}`; сервер кэширует его по `max_seq` |
-| **Тест-векторы** | Обязательная проверка реализаций: [v1 — 8 кейсов](docs/protocol-test-vectors.json) и [v2 — 11 кейсов](docs/protocol-test-vectors-v2.json). Прогоняются и Go-сервером, и клиентами |
-
-Источник истины по протоколу — **[docs/protocol.md](docs/protocol.md)**, по HTTP API — **[docs/API.md](docs/API.md)**.
+| **Версионирование (`protocol: 2`)** | `/healthz` отдаёт `version`, `max_seq`, **`protocol: 2`** и список `features`: `album_completion`, `artwork`, `lyrics`, `synced_lyrics`, `auth`, `connect`, `stats`, `auth_pair` и (при настроенном боте) `auth_telegram` |
+| **Расширенные метаданные** | `album_completion` (5 ключей: `album`, `album_artist`, `complete`, `expected_total`, `expected_track_ids`), `artwork_url` (`http`/`https` ≤2048 байт), `lyrics` (≤64 KiB), `synced_lyrics` (LRC ≤64 KiB), `genres` (nullable `[]string` для статистики и фильтрации) |
+| **HLC + LWW** | Конфликты разрешаются **по каждому полю отдельно** победой тройки **`(ts, device_id, op_id)`**. `ts` — гибридное логическое время `YYYY-MM-DDTHH:MM:SS.mmmZ` (синхронизация часов через `GET /v1/time`, защита от будущего `MaxFutureSkew = 5m`) |
+| **Доставка и `seq`** | Журнал `ops` монотонен по **`seq`**: `GET /v1/ops?since=<seq>&limit=<n>` возвращает `ops`, `next_seq` и `has_more`. Повторные `op_id` попадают в `duplicates` (`POST /v1/ops` батчем ≤500 оп / ≤1 MiB атомарно) |
+| **Tombstone и первый синк** | Удаление — tombstone `deleted: true` / `deleted_at` с явным `restore`. Первый синк начинается с **`GET /v1/snapshot?include_deleted=1`** + replay `ops?since=0` для точных per-field клоков, далее — инкремент по `seq` |
+| **Тест-векторы** | Обязательная проверка Go-сервера и KMP-ядра: [v1 — 8 кейсов](docs/protocol-test-vectors.json) и [v2 — 11 кейсов](docs/protocol-test-vectors-v2.json) |
 
 ---
 
-## Возможности сервера `ponify-syncd`
+<a id="connect"></a>
 
-Версия **0.2.0**, один бинарник, без внешних сервисов (ни PostgreSQL, ни брокеров, ни cgo).
+## Ponify Connect и статистика
+
+### Ponify Connect (удалённое управление и перенос воспроизведения)
+
+- **Realtime-канал:** сервер рассылает состояния и команды через **`GET /v1/connect/stream` (SSE)** с fallback на опрос `GET /v1/connect/pending`.
+- **Пробуждение спящего Android:** при недоступном SSE сервер отправляет push-сигнал через **self-hosted `ntfy` + UnifiedPush** на вашей VDS (регистрация и удаление подписки через `PUT`/`DELETE /v1/connect/push`). Токен и метаданные воспроизведения в push не передаются — клиент просыпается и забирает ожидающие команды с сервера.
+- **Отсутствующий трек на целевом устройстве:** если при переносе воспроизведения выбранного трека локально нет, клиент **пропускает его на следующий доступный трек**, отправляет событие через `POST /v1/connect/event` и предлагает скачать недостающий трек.
+
+### Offline-first статистика прослушиваний (опциональная)
+
+- **Отключается одной настройкой** на любом устройстве и может быть полностью очищена (`DELETE /v1/stats/events`).
+- **Offline-first:** события воспроизведения пишутся в локальный SQLite-буфер и синхронизируются на сервер батчами (`POST /v1/stats/events`) при появлении сети.
+- **Агрегация:** минуты и количество прослушиваний по трекам, артистам, альбомам и жанрам (`GET /v1/stats/summary`).
+
+---
+
+## Возможности сервера `ponify-syncd` 0.4.0
+
+Один статический бинарник без PostgreSQL, Redis и cgo.
 
 | Возможность | Как сделано |
 |---|---|
-| **Надёжная запись** | Батч валидируется целиком и пишется одной транзакцией; `device_id` берётся только из токена (`403 device_mismatch` при попытке подмены) |
-| **Токены** | `token add <device_id>` — 32 случайных байта base64url, печатается один раз. В БД только `sha256`, сравнение constant-time, мгновенный отзыв, права файла БД `0600`; bootstrap через `--tokens` / `PONIFY_TOKENS` |
-| **Rate limit (`429`)** | Два in-memory token bucket: **60 req/min** (burst 20) на IP без токена и **300 req/min** (burst 60) на авторизованное устройство; `Retry-After` и `X-RateLimit-*`; `X-Forwarded-For` только от `--trusted-proxies`, разбор справа налево |
-| **Лимиты и `413`** | Тело `POST /v1/ops` ≤ **1 MiB**, ≤ **500** операций; при превышении — стабильный `413 payload_too_large` с ограниченным drain (`4×MaxBodyBytes`) и `Connection: close` без RST (в т.ч. chunked) |
-| **Строгая валидация** | Неизвестные JSON-поля и trailing data запрещены; `path` — POSIX-относительный в Unicode NFC; в `source`/`alt_sources` запрещены секретные ключи (`cookie`, `token`, `authorization`, `password`, `secret`, `session`, `arl`); канонизация `contexts`/`aliases` |
-| **Импорт** | `import-catalog` (v1) и `import-album-completion` (v2): детерминированные `op_id`, монотонное время цепочки `catalog`, идемпотентный повтор (возвращает `accepted: 0` и `duplicates`), валидация файла до записи |
-| **Бэкап** | `ponify-syncd backup <dest.db>` — `VACUUM INTO` через временный файл, `fsync` и атомарная публикация `os.Link` (`0600`, не перезаписывает существующий файл); таймер ротации на 14 дней |
-| **Логи без секретов** | Структурный JSON (`http_request` — метод, путь, статус, длительность, `device_id`, байты): без `Authorization`, токенов и тел запросов |
-| **Деплой** | [`server/Dockerfile`](server/Dockerfile), [`server/docker-compose.yml`](server/docker-compose.yml), файлы systemd, Caddy и бэкапов в каталоге [`server/deploy/`](server/deploy/) (`ponify-syncd.service`, `ponify-backup.timer`, `Caddyfile.player.snippet`) |
+| **Авторизация** | **Telegram** (`/v1/auth/telegram/start` + webhook), **QR-пейринг** (`/v1/auth/pair/start`, `/approve`, `/poll`), список и отзыв устройств (`/v1/auth/devices`, `.../revoke`), плюс CLI `token add` |
+| **Надёжная запись** | Батч `POST /v1/ops` валидируется целиком и пишется одной транзакцией; `device_id` берётся только из токена (`403 device_mismatch`) |
+| **Токены** | 32 случайных байта base64url, печатаются один раз. В БД только `sha256`, сравнение constant-time, мгновенный отзыв, права файла БД `0600` |
+| **Rate limit (`429`)** | Token bucket: **60 req/min** (burst 20) на IP без токена и **300 req/min** (burst 60) на устройство; `Retry-After` и `X-RateLimit-*`; `X-Forwarded-For` только от `--trusted-proxies` |
+| **Лимиты и `413`** | Тело `POST /v1/ops` ≤ **1 MiB**, ≤ **500** операций; ограниченный drain (`4×MaxBodyBytes`) и `Connection: close` без RST |
+| **Импорт и бэкап** | `import-catalog`, `import-album-completion` (идемпотентно по детерминированным `op_id`); `backup <dest.db>` через `VACUUM INTO` + `fsync` + атомарный `os.Link` (`0600`, ротация 14 дней) |
+| **Логи без секретов** | Структурный JSON без `Authorization`, токенов и тел запросов |
+| **Деплой** | [`server/Dockerfile`](server/Dockerfile), [`server/docker-compose.yml`](server/docker-compose.yml), [`server/deploy/`](server/deploy/) (systemd, Caddy, backup-таймер) |
 
 ---
 
-## API
+<a id="api"></a>
 
-Все ответы — `application/json; charset=utf-8`. Bearer-токен обязателен для всех `/v1/*`, кроме `GET /v1/time` и `GET /healthz`.
+## HTTP API (кратко)
 
-| Метод | Путь | Авторизация | Назначение |
-|---|---|---|---|
-| `GET` | `/healthz` | нет | `{status, version, max_seq, protocol: 2, features: ["album_completion"]}` |
-| `GET` | `/v1/time` | нет | `{time, unix_ms}` — серверное время для HLC |
-| `POST` | `/v1/ops` | Bearer | Батч операций (1..500, ≤1 MiB): `{accepted, duplicates, max_seq}` |
-| `GET` | `/v1/ops?since=<seq>&limit=<n>` | Bearer | Операции с `seq > since` (limit 1..500, по умолчанию 500): `{ops, next_seq, has_more}` |
-| `GET` | `/v1/snapshot?include_deleted=0\|1` | Bearer | Снимок `{seq, tracks}`; `include_deleted=1` — с tombstone'ами |
-| `GET` | `/v1/tracks?include_deleted=0\|1` | Bearer | Синоним `/v1/snapshot` для отладки |
+Все ответы — `application/json; charset=utf-8` (кроме SSE-потока `text/event-stream`). Bearer-токен обязателен для всех защищённых `/v1/*`.
 
-Ошибки имеют единый вид `{"error":{"code":"...","message":"..."}}`: `unauthorized` (401), `token_revoked` / `device_mismatch` (403), `invalid_json` / `too_many_ops` / `invalid_op` / `invalid_query` (400), `payload_too_large` (413), `rate_limited` (429), `internal_error` (500).
+| Группа | Метод и путь | Назначение |
+|---|---|---|
+| Служебные | `GET /healthz`, `GET /v1/time` | Версия/features/seq и серверное UTC-время для HLC (без токена) |
+| Синхронизация | `POST /v1/ops`, `GET /v1/ops?since=&limit=` | Атомарная отправка и инкрементальная выгрузка op-log |
+| Снимок | `GET /v1/snapshot?include_deleted=0\|1`, `GET /v1/tracks` | Материализованный снимок `{seq, tracks}` |
+| Auth | `POST /v1/auth/telegram/start`, `POST /v1/auth/telegram/webhook` | Вход через Telegram-бота |
+| Auth | `POST /v1/auth/pair/start`, `POST /v1/auth/pair/approve`, `POST /v1/auth/poll` | QR-пейринг нового устройства с подтверждённого |
+| Устройства | `GET /v1/auth/devices`, `POST /v1/auth/devices/{id}/revoke` | Список и отзыв устройств |
+| Ponify Connect | `GET /v1/connect/stream`, `GET /v1/connect/devices`, `POST /v1/connect/state`, `POST /v1/connect/command`, `POST /v1/connect/transfer`, `POST /v1/connect/event`, `GET /v1/connect/pending` | SSE-поток, список онлайн-устройств, состояние, команды, перенос воспроизведения и события (вкл. отсутствующий трек) |
+| UnifiedPush | `PUT /v1/connect/push`, `DELETE /v1/connect/push` | Регистрация/удаление `ntfy` + UnifiedPush endpoint для пробуждения спящего Android |
+| Статистика | `POST /v1/stats/events`, `GET /v1/stats/summary`, `DELETE /v1/stats/events` | Offline-first события, сводка минут (треки/артисты/альбомы/жанры) и полная очистка |
 
-> ### 📖 Полный справочник API
-> Схемы JSON, форматы `set`, `album_completion`, заголовки, коды ошибок и готовые примеры запросов — в документе **[`docs/API.md`](docs/API.md)**.
-
-Пример за три команды:
-
-```bash
-# поднять локально сервер (после сборки из раздела «Быстрый старт»)
-TOKEN=$(ponify-syncd token add dev-1 --db /tmp/ponify.db)
-curl -s http://127.0.0.1:8787/healthz
-curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8787/v1/snapshot?include_deleted=1"
-```
+> ### Полный справочник API
+> Схемы JSON, события SSE, коды ошибок и примеры запросов — в **[`docs/API.md`](docs/API.md)** и **[`docs/protocol.md`](docs/protocol.md)**.
 
 ---
 
 ## Быстрый старт
 
 Нужны **Go 1.27+** и **Python 3.11+** (для инструментов). Системный SQLite не нужен — драйвер pure Go.
-
-### Сервер
 
 ```bash
 git clone https://github.com/r4r1ty-tech/ponify.git
@@ -160,96 +165,50 @@ go test ./...
 go build -o /tmp/ponify-syncd ./cmd/ponify-syncd
 
 DB=/tmp/ponify-manifest.db
-rm -f "$DB" "$DB-wal" "$DB-shm"
-
 /tmp/ponify-syncd import-catalog ../catalog.jsonl --db "$DB"
 /tmp/ponify-syncd import-album-completion ../album-completion.jsonl --db "$DB"
-TOKEN=$(/tmp/ponify-syncd token add linux-laptop --db "$DB")   # печатается один раз — сохраните
+TOKEN=$(/tmp/ponify-syncd token add linux-laptop --db "$DB")   # печатается один раз
 
 /tmp/ponify-syncd serve --addr 127.0.0.1:8787 --db "$DB"
 ```
 
-Проверка в другом терминале:
+Проверка:
 
 ```bash
 curl -s http://127.0.0.1:8787/healthz
-# {"status":"ok","version":"0.2.0","max_seq":1745,"protocol":2,"features":["album_completion"]}
+curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8787/v1/snapshot?include_deleted=1"
 ```
 
-CLI `ponify-syncd`: `serve`, `token add|list|revoke`, `import-catalog`, `import-album-completion`, `backup`, `--version`.
-Переменные окружения — с префиксом `PONIFY_*` (`PONIFY_DB`, `PONIFY_ADDR`, `PONIFY_TOKENS`, `PONIFY_RATE_LIMIT_*`, `PONIFY_TRUSTED_PROXIES`). Флаги и деплой подробно — в [`server/README.md`](server/README.md).
-
-### Фетчер, инструменты и E2E
+Фетчер и E2E:
 
 ```bash
-# ponify-fetcher (чистый stdlib, статический бинарник)
-cd fetcher
-go test ./...
-CGO_ENABLED=0 go build -o ~/bin/ponify-fetcher ./cmd/ponify-fetcher
-
-# инструменты: 96 тестов pytest
-cd ..
-python3 -m venv tools/.venv && tools/.venv/bin/pip install pytest
-tools/.venv/bin/python -m pytest tools/tests -q
-
-# герметичный E2E «сервер + 2 клиента» (~40 с, PASS=51 / FAIL=0)
-scripts/e2e.sh
+cd ../fetcher && go test ./... && CGO_ENABLED=0 go build -o ~/bin/ponify-fetcher ./cmd/ponify-fetcher
+cd .. && scripts/e2e.sh
 ```
 
-Запуск `ponify-fetcher` против сервера:
-
-```bash
-export PONIFY_TOKEN   # токен устройства из команды token add
-ponify-fetcher sync --server http://127.0.0.1:8787 --token "$PONIFY_TOKEN" \
-  --library ~/Music/Ponify --incoming ~/Downloads/ponify/incoming \
-  --state ~/.local/state/ponify-fetcher/state.json --limit 20
-```
+Переменные окружения сервера используют префикс `PONIFY_*`. Подробности деплоя на VDS, Caddy и `ntfy` — в [`server/README.md`](server/README.md).
 
 ---
 
-<a id="status"></a>
+## Документация
 
-## Стабильность и статусы
-
-**Протокол и сервер стабилизированы:** сервер, токены/rate limit, `413`, протокол v2 `album_completion`, бэкап и E2E прошли ревью (`ACCEPT`); сервер дополнительно проверен `go vet`, `go test ./...` и `go test -race ./...`, инструменты — 96 pytest, ребрендинг на `ponify-*` и `PONIFY_*` проверен повторным прогоном тестов и E2E.
-
-Срез на **2026-12-30** (по зафиксированным статусам приёмки в `PLAN.md`):
-
-| Компонент / этап | Статус |
-|---|---|
-| Сервер `ponify-syncd` 0.2.0 (API, HLC/LWW, токены, rate limit, 413, v2 `album_completion`, backup) | **ACCEPT** · протокол `0.2.0` / v2 |
-| Деплой-артефакты сервера (Docker, compose, Caddy, systemd, backup-таймер) | **ACCEPT** |
-| `ponify-fetcher` (рецепты, проверка аудио, state, очереди) | **Код ACCEPT**; живой E2E с внешними аккаунтами/сидированием источников открыт (O2/O3) |
-| Инструменты и каталог (`tools/`, 1745 треков, `--sources`) | **ACCEPT** · 96 pytest |
-| Герметичный E2E `scripts/e2e.sh` | **ACCEPT** · **PASS=51 / FAIL=0** |
-| E2E-тестеры клиентского контура (6 сценариев) | **PASS 6/6** |
-| Ребрендинг на Ponify (`ponify-*`, `PONIFY_*`, документация) | **Выполнен и проверен** (`ACCEPT WITH FIXES`, правки внесены) |
-| Клиенты (`ponify-player` и `ponify-linux` — отдельные репо) | **Приняты:** Android **P0–P7 + ребрендинг — ACCEPT**; Linux **P0 / L2 / L3 / HiDPI + ребрендинг / UI 1:1 — ACCEPT** (P8/P9 Android не начаты — см. их README) |
-| Деплой на VDS (`glebprod`, O9) | **Открыт:** код и deploy-файлы приняты, сам продакшен-деплой не выполнялся (нужно окно/согласие Алексея) |
+- **[docs/API.md](docs/API.md)** — полный контракт HTTP API `ponify-syncd 0.4.0` (Sync, Auth, Ponify Connect, UnifiedPush, Stats).
+- **[docs/protocol.md](docs/protocol.md)** — спецификация протокола v1/v2 (`album_completion`, `artwork_url`, `lyrics`, `synced_lyrics`, `genres`) и [тест-векторы v1](docs/protocol-test-vectors.json) / [v2](docs/protocol-test-vectors-v2.json).
+- **[docs/CLIENTS.md](docs/CLIENTS.md)** — единый кроссплатформенный клиент Ponify (Linux + Android) и его взаимодействие с сервером.
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — общая архитектура, потоки данных и исторические пометки.
+- **[docs/M3E-DESIGN-PLAYBOOK.md](docs/M3E-DESIGN-PLAYBOOK.md)** — дизайн-система Material 3 Expressive, 6 тем, AMOLED, динамическая тема из обложки и Gem-Note.
+- **[server/README.md](server/README.md)**, **[fetcher/README.md](fetcher/README.md)**, **[tools/README.md](tools/README.md)** — подробные руководства компонентов.
+- **[docs/spec/README.md](docs/spec/README.md)** — сборник технических спецификаций.
 
 ---
 
-## Документация этого репозитория
+## Лицензия и атрибуция
 
-- **[docs/API.md](docs/API.md)** — полная документация HTTP API `ponify-syncd` (модели, эндпоинты, ошибки, примеры).
-- **[docs/protocol.md](docs/protocol.md)** — спецификация протокола синхронизации v1/v2 и [тест-векторы v1](docs/protocol-test-vectors.json) / [v2](docs/protocol-test-vectors-v2.json).
-- **[docs/CLIENTS.md](docs/CLIENTS.md)** — как клиенты соприкасаются с API сервера (контрактный контекст клиентов).
-- **[PLAN.md](PLAN.md)** и **[ARCHITECTURE.md](ARCHITECTURE.md)** — план, приёмка этапов, архитектурные решения и открытые вопросы.
-- **[server/README.md](server/README.md)** — CLI, флаги, env, токены, деплой и бэкапы `ponify-syncd`.
-- **[fetcher/README.md](fetcher/README.md)** — `ponify-fetcher`: рецепты, флаги, конфиг и исполнители источников.
-- **[tools/README.md](tools/README.md)** — скрипты построения каталога, манифеста, M3U и проверки аудио.
-- **[docs/spec/README.md](docs/spec/README.md)** — сборник ТЗ: [01-PRODUCT](docs/spec/01-PRODUCT.md), [02-DECISIONS](docs/spec/02-DECISIONS.md), [03-DATA-AND-SYNC](docs/spec/03-DATA-AND-SYNC.md), [04-SERVER-AND-DEPLOY](docs/spec/04-SERVER-AND-DEPLOY.md), [09-ROADMAP](docs/spec/09-ROADMAP-AND-TASKS.md), [10-OPEN-QUESTIONS](docs/spec/10-OPEN-QUESTIONS.md), [CHANGELOG](docs/spec/CHANGELOG.md).
-- **ADR:** [ADR-0002](docs/ADR-0002-app-base.md) (история), [ADR-0003](docs/ADR-0003-pixelplayer.md) (Android), [ADR-0004](docs/ADR-0004-linux-player.md) (Linux), а также [RESEARCH.md](RESEARCH.md), [SOURCES.md](SOURCES.md) и [TORRENTS.md](TORRENTS.md).
-
----
-
-## Лицензия, маскот и атрибуция
-
-- **Этот репозиторий** (сервер `ponify-syncd`, фетчер `ponify-fetcher`, инструменты, скрипты, документация) — под лицензией **[MIT](LICENSE)**.
-- **Клиенты — отдельные GPL-форки с сохранённой атрибуцией апстримов:**
-  - [r4r1ty-tech/ponify-player](https://github.com/r4r1ty-tech/ponify-player) — форк [PixelPlayerHQ/PixelPlayer](https://github.com/PixelPlayerHQ/PixelPlayer), **GPL-3.0-or-later** (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` сохранены).
-  - [r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux) — форк [PabloSoage/Rustify](https://github.com/PabloSoage/Rustify), **GPL-3.0-only** (`LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES` сохранены).
-- **Фирменная эмблема Ponify** — геометрический металлический знак единорога с изумрудными гранями, созданный специально для проекта.
+- **Этот репозиторий** (сервер `ponify-syncd`, фетчер `ponify-fetcher`, инструменты, скрипты, документация) распространяется под лицензией **[MIT](LICENSE)**.
+- **Клиентские репозитории** распространяются под GPL с сохранением файлов `LICENSE`, `NOTICE` и `THIRD-PARTY-NOTICES` / `THIRD_PARTY_NOTICES.md`:
+  - [r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux) — единый кроссплатформенный клиент Ponify (Linux Desktop + Android), **GPL-3.0-only**.
+  - [r4r1ty-tech/ponify-player](https://github.com/r4r1ty-tech/ponify-player) — архивный legacy Android-клиент, **GPL-3.0-or-later**.
+- **Фирменный знак Ponify (Gem-Note)** — минималистичная геометрическая иконка с изумрудными и фиолетовыми гранями.
 
 <p align="center">
   <sub><a href="https://r4r1ty-tech.github.io/ponify/">Сайт проекта</a> · <a href="docs/API.md">API</a> · <a href="docs/protocol.md">Протокол</a> · <a href="LICENSE">MIT</a></sub>

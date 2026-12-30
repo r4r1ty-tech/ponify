@@ -1,5 +1,12 @@
 # 02. Решения и ADR
 
+> **Обновление 2026-12-30 (0.4.0, единая архитектура):**
+> - **Единый клиент вместо двух раздельных форков:** старый раздельный Android-форк (`docs/ADR-0003-pixelplayer.md`, `r4r1ty-tech/ponify-player`) **заменён** единым кроссплатформенным клиентом **Ponify** (`r4r1ty-tech/ponify-linux`, Compose Multiplatform M3E + общее KMP-ядро `:spotik-core`).
+> - **Авторизация:** Telegram-бот (`/v1/auth/telegram/*`) + QR-пейринг (`/v1/auth/pair/*`, `/poll`) + управление устройствами (`/v1/auth/devices`) + Bearer-токены.
+> - **Ponify Connect:** SSE (`GET /v1/connect/stream`) + REST + **self-hosted `ntfy` + UnifiedPush** (`PUT|DELETE /v1/connect/push`) для пробуждения спящего Android; при отсутствии трека на целевом устройстве — автоскип на следующий + событие `POST /v1/connect/event` + предложение скачать.
+> - **Статистика:** опциональная отключаемая offline-first статистика (SQLite-буфер → `POST /v1/stats/events` → `GET /v1/stats/summary` с разбивкой по трекам/артистам/альбомам/`genres` → `DELETE /v1/stats/events`).
+> - **Дизайн:** 6 тем + истинный `#000000` AMOLED + динамическая тема из обложки, фирменная иконка **Gem-Note**.
+
 > **Статус:** Accepted (принятые решения) + Open (открытые вопросы)
 > **Дата:** 2026-12-30 (вечер: сервер **0.3.0** `artwork_url`/`lyrics` — ACCEPT, **деплой на `glebprod` выполнен** (O9/O5 resolved), каталог 1663/1223, lossless 638/unresolved 60; Android P0–P7 + ребрендинг + artwork/lyrics ACCEPT; Linux L2/L3/HiDPI + ребрендинг + L4 + artwork/lyrics ACCEPT; E2E-тестеры 6/6 PASS; T13R2 ACCEPT WITH FIXES)
 > **Основано на:** `docs/ADR-0002-app-base.md` (superseded), `docs/ADR-0003-pixelplayer.md`, `docs/ADR-0004-linux-player.md`, `docs/protocol.md` (§10 v2, §11 `artwork_url`/`lyrics`), `SOURCES.md`, `sources/coverage.json` (`generated_at 2026-12-30T14:03:59Z`), `artifacts/pilot-10/report.md`, `artifacts/bootstrap-report.md`, `artifacts/deploy-0.3.0-20261230T142913Z/REPORT.md`, `docs/spec/*`, постановка T13/T13R (решения Алексея Q1–Q23).

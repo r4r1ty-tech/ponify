@@ -1,5 +1,14 @@
 # CHANGELOG сборника ТЗ Ponify
 
+## 2026-12-30 (финал) — единый клиент Ponify, сервер 0.4.0, Ponify Connect и статистика
+
+- **Единый кроссплатформенный клиент:** `r4r1ty-tech/ponify-linux` (локально `app-linux/`) закреплён как единый клиент Ponify для Linux Desktop и Android (Compose Multiplatform Material 3 Expressive, общее KMP-ядро `:spotik-core`, 6 тем + истинный `#000000` AMOLED + динамическая тема из обложки, Gem-Note, `synced_lyrics`). Отдельный Android-форк `r4r1ty-tech/ponify-player` помечен как архивный legacy.
+- **Сервер `ponify-syncd 0.4.0` (контракты документации):**
+  - Auth: `/v1/auth/telegram/start`, `/v1/auth/telegram/webhook`, `/v1/auth/pair/start`, `/v1/auth/pair/approve`, `/v1/auth/poll`, `/v1/auth/devices`, `/v1/auth/devices/{id}/revoke`.
+  - Ponify Connect: `GET /v1/connect/stream` (SSE), `GET /v1/connect/devices`, `POST /v1/connect/state`, `POST /v1/connect/command`, `POST /v1/connect/transfer`, `POST /v1/connect/event`, `GET /v1/connect/pending`, `PUT|DELETE /v1/connect/push` (self-hosted `ntfy` + UnifiedPush для пробуждения спящего Android). Описан сценарий отсутствующего трека: скип на следующий трек + предложение скачать.
+  - Статистика: опциональная отключаемая offline-first статистика (SQLite-буфер → `POST /v1/stats/events`, `GET /v1/stats/summary`, `DELETE /v1/stats/events`) с поддержкой `genres` (`string[] | null`).
+- **Обновлены:** `README.md`, `docs/index.html`, `ARCHITECTURE.md`, `docs/API.md`, `docs/CLIENTS.md`, `docs/protocol.md`, `docs/spec/*`, `app-linux/README.md`, `app-linux/README.PONIFY.md`, `app/README.md`, `app/README.PONIFY.md`.
+
 > **Ponify — ранее Spotik.** Android-приложение ранее называлось `r4r1ty.player`; внутренние legacy-имена (`spotik-core`, `Spotik*`, `spotik_*`, `data/spotik`, `com.pixel.player`, `com.varuna.rustify.*`) оставлены осознанно.
 >
 > **Статус:** история изменений сборника; текущая ревизия — **2026-12-30 (вечер): полные метаданные (`artwork_url`, `lyrics`), сервер 0.3.0, деплой на `glebprod`, lossless 638, E2E 6/6 PASS** (ранее в тот же день — ребрендинг Ponify, `docs/API.md`, `docs/CLIENTS.md`, `PLAN.md`; Android P0–P7 + ребрендинг ACCEPT; Linux L2/L3/HiDPI + ребрендинг ACCEPT; UI Linux 1:1 PixelPlayer (L4) — ACCEPT; E2E-тестеры 6/6 PASS; T13R2 ACCEPT WITH FIXES).
