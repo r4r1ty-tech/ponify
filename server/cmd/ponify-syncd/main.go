@@ -521,6 +521,7 @@ func serveOptions(flags map[string]string) (api.Options, error) {
 	opts.TgBotToken = strSetting(flags, "tg-bot-token", "PONIFY_TG_BOT_TOKEN")
 	opts.TgBotUsername = strSetting(flags, "tg-bot-username", "PONIFY_TG_BOT_USERNAME")
 	opts.TgWebhookSecret = strSetting(flags, "tg-webhook-secret", "PONIFY_TG_WEBHOOK_SECRET")
+	opts.TgAPIBaseURL = strSetting(flags, "tg-api-base-url", "PONIFY_TG_API_BASE_URL")
 	if rawIDs := strSetting(flags, "allowed-tg-ids", "PONIFY_ALLOWED_TG_IDS"); rawIDs != "" {
 		ids, err := parseAllowedTgIDs(rawIDs)
 		if err != nil {
@@ -561,7 +562,7 @@ func serve(ctx context.Context, args []string) error {
 	flags, pos, err := parseArgs(args, "addr", "db", "tokens",
 		"rate-limit-unauth-per-min", "rate-limit-device-per-min", "rate-limit-burst",
 		"rate-limit-unauth-burst", "rate-limit-device-burst", "trusted-proxies", "trust-proxy",
-		"auth-secret", "tg-bot-token", "tg-bot-username", "tg-webhook-secret", "allowed-tg-ids",
+		"auth-secret", "tg-bot-token", "tg-bot-username", "tg-webhook-secret", "tg-api-base-url", "allowed-tg-ids",
 		"ntfy-public-url", "ntfy-internal-url", "ntfy-token")
 	if err != nil {
 		return err

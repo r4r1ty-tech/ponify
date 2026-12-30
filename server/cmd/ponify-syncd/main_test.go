@@ -309,6 +309,24 @@ func TestVersion040(t *testing.T) {
 	}
 }
 
+func TestTgAPIBaseURLOption(t *testing.T) {
+	t.Setenv("PONIFY_TG_API_BASE_URL", "http://127.0.0.1:19999")
+	opts, err := serveOptions(map[string]string{})
+	if err != nil {
+		t.Fatalf("serveOptions env: %v", err)
+	}
+	if opts.TgAPIBaseURL != "http://127.0.0.1:19999" {
+		t.Fatalf("TgAPIBaseURL from env=%q, want http://127.0.0.1:19999", opts.TgAPIBaseURL)
+	}
+	opts, err = serveOptions(map[string]string{"tg-api-base-url": "http://127.0.0.1:20000"})
+	if err != nil {
+		t.Fatalf("serveOptions flag: %v", err)
+	}
+	if opts.TgAPIBaseURL != "http://127.0.0.1:20000" {
+		t.Fatalf("TgAPIBaseURL from flag=%q, want http://127.0.0.1:20000", opts.TgAPIBaseURL)
+	}
+}
+
 func testAlbumCompletionJSONL(t *testing.T) string {
 	t.Helper()
 	line1 := `{"track_id":"trk_AB12CD34EF56","set":{"update":{"album_completion":{"album":"Album","album_artist":"Artist","complete":true,"expected_total":2,"expected_track_ids":["trk_AB12CD34EF56","trk_01ARZ3NDEKTSV4RRFFQ69G5FAV"]},"album_artist":"Artist"}}}`
