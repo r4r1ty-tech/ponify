@@ -16,7 +16,6 @@
   <img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-1DB954?style=for-the-badge&labelColor=07140d&logo=go&logoColor=white">
   <img alt="Protocol v2" src="https://img.shields.io/badge/protocol-v2%20%C2%B7%20album__completion-1DB954?style=for-the-badge&labelColor=07140d">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-pure%20Go-1DB954?style=for-the-badge&labelColor=07140d&logo=sqlite&logoColor=white">
-  <img alt="Mascot" src="https://img.shields.io/badge/mascot-unicorn%20Ponify-6C4FF5?style=for-the-badge&labelColor=07140d">
 </p>
 
 <p align="center">
@@ -250,7 +249,7 @@ ponify-fetcher sync --server http://127.0.0.1:8787 --token "$PONIFY_TOKEN" \
 - **Клиенты — отдельные GPL-форки с сохранённой атрибуцией апстримов:**
   - [r4r1ty-tech/ponify-player](https://github.com/r4r1ty-tech/ponify-player) — форк [PixelPlayerHQ/PixelPlayer](https://github.com/PixelPlayerHQ/PixelPlayer), **GPL-3.0-or-later** (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` сохранены).
   - [r4r1ty-tech/ponify-linux](https://github.com/r4r1ty-tech/ponify-linux) — форк [PabloSoage/Rustify](https://github.com/PabloSoage/Rustify), **GPL-3.0-only** (`LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES` сохранены).
-- **Маскот Ponify** (белая пони-единорог с фиолетовой гривой, изумрудным кулоном и ромбами) — оригинальный персонаж проекта; проект не аффилирован с Hasbro и не использует ассеты My Little Pony.
+- **Фирменная эмблема Ponify** — геометрический металлический знак единорога с изумрудными гранями, созданный специально для проекта.
 
 <p align="center">
   <sub><a href="https://r4r1ty-tech.github.io/ponify/">Сайт проекта</a> · <a href="docs/API.md">API</a> · <a href="docs/protocol.md">Протокол</a> · <a href="LICENSE">MIT</a></sub>
