@@ -31,9 +31,10 @@
 | A3 | Протокол синка | Append-only op-log v2 + материализованный снимок, HLC/LWW `(ts, device_id, op_id)` по каждому полю, `MaxFutureSkew = 5m`, идемпотентность по `op_id`, tombstone-флаги. Поля v2: `album_completion`, `artwork_url`, `lyrics`, `synced_lyrics`, nullable `genres` (`[]string`). Первый синк строго `GET /v1/snapshot?include_deleted=1` + replay `GET /v1/ops?since=0` |
 | A4 | Единый клиент | `r4r1ty-tech/ponify-client` (локально `app-linux/`), `fun.r4r1ty.ponify` (Linux + Android, **GPL-3.0-only**). Общий адаптивный Compose Multiplatform M3E UI (`:sharedUi`), единое KMP-ядро синка (`:spotik-core`, внутреннее имя модуля), Rust audio core (`core_engine`) |
 | A5 | Дизайн-система | Material 3 Expressive (`MotionScheme.expressive()`, `LinearWavyProgressIndicator`, сгруппированные списки `2.dp`, Roboto Flex с `tnum`, Material Symbols Rounded). **6 тем + истинный `#000000` AMOLED + динамическая тема из обложки**, поддержка `matugen` на Linux, фирменная иконка **Gem-Note**. См. `docs/M3E-DESIGN-PLAYBOOK.md` |
-| A6 | Ponify Connect | SSE (`GET /v1/connect/stream`) + REST (`devices`, `state`, `command`, `transfer`, `event`, `pending`) + **self-hosted `ntfy` + UnifiedPush** (`PUT`/`DELETE /v1/connect/push`) для пробуждения спящего Android. Если перенесённого трека нет на целевом устройстве: скип на следующий доступный трек + событие `POST /v1/connect/event` + предложение скачать |
+| A6 | Ponify Connect | SSE (`GET /v1/connect/stream`) + REST (`devices`, `state`, `command`, `transfer`, `event`, `pending`) + **self-hosted `ntfy` (`/ntfy/*`) + UnifiedPush** (`PUT`/`DELETE /v1/connect/push`) для пробуждения спящего Android. Если перенесённого трека нет на целевом устройстве: скип на следующий доступный трек + событие `POST /v1/connect/event` + предложение скачать |
 | A7 | Статистика | Опциональная, отключаемая **offline-first статистика**: локальный SQLite-буфер на устройстве → батч `POST /v1/stats/events` → сводка минут по трекам/артистам/альбомам/жанрам (`GET /v1/stats/summary`) → полная очистка (`DELETE /v1/stats/events`) |
 | A8 | Докачка аудио | Android APK: встроенные исполнители (HTTP Range / безопасные редиректы, YouTube Opus/AAC, торренты с выбором файла и seeding off, Soulseek → `needs_manual`), запись в MediaStore. Linux: внешний Go-бинарник `ponify-fetcher` (qBittorrent / yt-dlp / HTTP / Soulseek, `tagwriter` для тегов/обложек/`SYNCEDLYRICS`) |
+| A9 | Политика сторонних источников | По умолчанию в Ponify видны и активны **только собственные источники Ponify**; сторонние бэкенды/сервисы (YouTube, Deezer, Subsonic, веб-плеер) скрыты за пользовательским переключателем `ponify_allow_external_sources` (дефолт **OFF**) в Настройках и контролируются единой `SpotikUiPolicy` на Linux и Android |
 
 ---
 
@@ -58,7 +59,7 @@
 │    │              event,pending,push}                                    │
 │    │   • Stats: /v1/stats/{events,summary}                               │
 │    │   • БД: только метаданные, устройства, буфер Connect и статистика   │
-│    └─ self-hosted ntfy (UnifiedPush relay для пробуждения Android)       │
+│    └─ self-hosted ntfy (/ntfy/*, UnifiedPush relay для пробуждения Android)│
 └────────────────────────────────────▲─────────────────────────────────────┘
                                      │ HTTPS + SSE + ntfy UnifiedPush wake
 ┌────────────────── Единый клиент Ponify (Android) ────────────────────────┐
