@@ -50,6 +50,8 @@ type TorrentInfo struct {
 	Progress    float64 `json:"progress"`
 	Size        int64   `json:"size"`
 	Downloaded  int64   `json:"downloaded"`
+	DlSpeed     int64   `json:"dlspeed"`
+	ETA         int64   `json:"eta"`
 }
 
 // New создаёт клиент. Таймаут HTTP-запроса — 30 секунд по умолчанию.

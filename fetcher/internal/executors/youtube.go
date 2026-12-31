@@ -344,7 +344,7 @@ func (y *YouTube) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 		"-f", streamFormat,
 		"--no-playlist",
 		"--newline",
-		"--progress-template", "download:%(progress._percent_str)s %(progress._speed_str)s %(progress._eta_str)s",
+		"--progress",
 		"-o", outputTemplate,
 		"--print", "after_move:filepath",
 	}
@@ -400,21 +400,16 @@ func (y *YouTube) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 		}
 	}()
 
-	var logMu sync.Mutex
-	var lastProgressLog time.Time
+	reporter := newProgressReporter(y.Log, track, kind)
 	stdoutW := &liveLineWriter{
 		onActivity: func() { lastActivity.Store(time.Now().UnixNano()) },
 		onLine: func(line string) {
 			trimmed := strings.TrimSpace(line)
-			if trimmed != "" && y.Log != nil && (strings.Contains(trimmed, "%") || strings.Contains(trimmed, "ETA")) {
-				logMu.Lock()
-				if time.Since(lastProgressLog) >= 2*time.Second {
-					lastProgressLog = time.Now()
-					logMu.Unlock()
-					y.Log.Info("yt-dlp прогресс", "isrc", track.Label(), "source", kind, "progress", trimmed)
-					return
-				}
-				logMu.Unlock()
+			if trimmed == "" || y.Log == nil {
+				return
+			}
+			if p, ok := parseYTDLPProgress(trimmed); ok {
+				reporter.emit(p.downloadedBytes, p.totalBytes, p.percent, p.speedBps, p.etaSec)
 			}
 		},
 	}

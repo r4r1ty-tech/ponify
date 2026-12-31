@@ -307,7 +307,7 @@ func (t *Torrent) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 
 	lastProgress := -1.0
 	lastAdvance := time.Now()
-	lastProgressLog := time.Time{}
+	reporter := newProgressReporter(t.Log, track, "torrent")
 
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
@@ -379,11 +379,21 @@ func (t *Torrent) Fetch(ctx context.Context, track model.Track, recipe model.Rec
 			t.stopTorrent(hash)
 			return model.FetchResult{}, fmt.Errorf("торрент %s: нет прогресса %s (stall, state=%s)", shortHash(hash), stallTimeout, cur.State)
 		}
-		if t.Log != nil && time.Since(lastProgressLog) >= 5*time.Second {
-			lastProgressLog = time.Now()
-			t.Log.Info("торрент прогресс", "isrc", track.Label(), "hash", shortHash(hash),
-				"progress_pct", int(curSel.Progress*100), "state", cur.State)
+		totalBytes := sel.Size
+		if totalBytes <= 0 {
+			totalBytes = cur.Size
 		}
+		downloadedBytes := cur.Downloaded
+		if totalBytes > 0 {
+			downloadedBytes = int64(curSel.Progress * float64(totalBytes))
+		}
+		etaSec := int64(-1)
+		if cur.ETA >= 0 && cur.ETA < 8640000 {
+			etaSec = cur.ETA
+		} else if totalBytes > downloadedBytes && cur.DlSpeed > 0 {
+			etaSec = (totalBytes - downloadedBytes) / cur.DlSpeed
+		}
+		reporter.emit(downloadedBytes, totalBytes, int(curSel.Progress*100), cur.DlSpeed, etaSec)
 		select {
 		case <-waitCtx.Done():
 			t.stopTorrent(hash)

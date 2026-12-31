@@ -176,7 +176,10 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 	})
 	defer stallTimer.Stop()
 
-	lastProgressLog := time.Now()
+	reporter := newProgressReporter(h.Log, track, "http")
+	pr := newProgressReader(resp.Body, offset, totalBytes, reporter, func(int) {
+		stallTimer.Reset(stallTimeout)
+	})
 	buf := make([]byte, 1<<20)
 	var copyErr error
 	for {
@@ -184,9 +187,8 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 			copyErr = err
 			break
 		}
-		n, rerr := resp.Body.Read(buf)
+		n, rerr := pr.Read(buf)
 		if n > 0 {
-			stallTimer.Reset(stallTimeout)
 			if written+int64(n) > maxSize {
 				copyErr = fmt.Errorf("http: размер превышает лимит %d", maxSize)
 				break
@@ -196,10 +198,6 @@ func (h *HTTP) Fetch(ctx context.Context, track model.Track, recipe model.Recipe
 				break
 			}
 			written += int64(n)
-			if h.Log != nil && time.Since(lastProgressLog) >= 5*time.Second {
-				lastProgressLog = time.Now()
-				h.Log.Info("http прогресс", "isrc", track.Label(), "bytes", written, "total", totalBytes)
-			}
 		}
 		if rerr == io.EOF {
 			break

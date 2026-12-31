@@ -1001,6 +1001,22 @@ curl -s -H "Authorization: Bearer $TOKEN" "$BASE/v1/tracks?include_deleted=0" | 
 | `GET /v1/stats/summary` | Сводка минут и прослушиваний | Query: `period` (`7d` \| `30d` \| `365d` \| `all`, default `30d`). Ответ: `{"period","total_listened_ms","total_plays","top_tracks","top_artists","top_albums","top_genres","by_device"}` |
 | `DELETE /v1/stats/events` | Полная очистка истории прослушиваний | `{"status":"deleted","deleted":N}` |
 
+### 8.11. Серверный streaming-proxy скачивания *(запланировано, спецификация «на бумаге»)*
+
+> **Статус:** запланированная спецификация «на бумаге» (см. `ARCHITECTURE.md` A10). Эндпоинт **ещё не реализован** в коде `ponify-syncd`.
+
+Цель эндпоинта — гарантированная доступность скачивания треков с мобильных и домашних сетей без VPN через `https://player.r4r1ty.fun` без долгосрочного хранения аудиофайлов на диске VDS.
+
+| Метод и путь | Назначение | Контракт (план) |
+|---|---|---|
+| `GET /v1/proxy/download?track_id=<id>` | Проксируемое streaming-скачивание аудио по рецепту трека из манифеста пользователя | Заголовки запроса: `Authorization: Bearer <token>`, опционально `Range: bytes=<start>-<end?>`. Ответ: `200 OK` / `206 Partial Content` с потоком байтов, `Content-Length`, `Accept-Ranges: bytes`, `Content-Type` |
+
+Запланированные правила реализации:
+- **HTTP / YouTube:** zero-disk streaming-мост (`io.Copy` с RAM-буфером `32–64 KiB`, проброс `Content-Length` и `Range`), централизованный `yt-dlp` и управление cookies / PO-token на стороне сервера.
+- **Торренты (FLAC):** sequential-стриминг через `anacrolix/torrent` во временный буфер с немедленным удалением сразу после отдачи клиенту (или с коротким TTL), без постоянного хранения файлов на сервере.
+- **Безопасность и лимиты:** обязательный `Authorization: Bearer <token>`; разрешение источника строго по `track_id` из манифеста пользователя (произвольные URL в параметрах запрещены — защита от SSRF и open-proxy); лимит конкурентности `1–2` одновременных потока на пользователя и жёсткие таймауты на upstream и отдачу.
+- **Клиентский режим:** настройка в клиенте — `auto` (fallback на `/v1/proxy/download` при ошибке прямой загрузки), `always` (всегда через сервер) и `direct` (только напрямую).
+
 ## 9. Импорт данных
 
 ### 9.1. `import-catalog`

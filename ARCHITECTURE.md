@@ -35,6 +35,7 @@
 | A7 | Статистика | Опциональная, отключаемая **offline-first статистика**: локальный SQLite-буфер на устройстве → батч `POST /v1/stats/events` → сводка минут по трекам/артистам/альбомам/жанрам (`GET /v1/stats/summary`) → полная очистка (`DELETE /v1/stats/events`) |
 | A8 | Докачка аудио | Android APK: встроенные исполнители (HTTP Range / безопасные редиректы, YouTube Opus/AAC, торренты с выбором файла и seeding off, Soulseek → `needs_manual`), запись в MediaStore. Linux: внешний Go-бинарник `ponify-fetcher` (qBittorrent / yt-dlp / HTTP / Soulseek, `tagwriter` для тегов/обложек/`SYNCEDLYRICS`) |
 | A9 | Политика сторонних источников | По умолчанию в Ponify видны и активны **только собственные источники Ponify**; сторонние бэкенды/сервисы (YouTube, Deezer, Subsonic, веб-плеер) скрыты за пользовательским переключателем `ponify_allow_external_sources` (дефолт **OFF**) в Настройках и контролируются единой `SpotikUiPolicy` на Linux и Android |
+| A10 | Серверный streaming-proxy скачивания *(запланировано, спецификация на бумаге)* | Запланированный эндпоинт `GET /v1/proxy/download?track_id=...` в `ponify-syncd` через `https://player.r4r1ty.fun`: zero-disk HTTP/YouTube-мост (`io.Copy` 32–64 КБ, `Range`/`Content-Length`, централизованный `yt-dlp` + cookies/PO-token), sequential-стриминг торрентов (`anacrolix/torrent`) во временный буфер с немедленным удалением/коротким TTL, строгий `Bearer` + разрешение только по `track_id` из манифеста, лимит 1–2 потока/пользователь и клиентский режим `auto` / `always` / `direct` |
 
 ---
 
@@ -145,6 +146,16 @@
 
 - **Android APK:** встроенный очередь-воркер для HTTP (`Range`/`If-Range`, безопасные редиректы, проверка `sha256` и длительности), YouTube (Opus/AAC), торрентов (выборочный файл, seeding off); Soulseek помечается `needs_manual`. Выбор качества — `ASK_EVERY_TIME` по умолчанию.
 - **Linux (`fetcher/`):** внешний Go-бинарник `ponify-fetcher` (`CGO_ENABLED=0`) — qBittorrent Web API, `yt-dlp` (YouTube/SoundCloud), HTTP, `slskd`/manual; `tagwriter` (ffmpeg) записывает теги, обложку и `SYNCEDLYRICS`.
+
+### 6.1. A10 — Серверный streaming-proxy скачивания (`/v1/proxy/download`) *(запланировано, спецификация на бумаге)*
+
+> **Статус:** запланировано, спецификация «на бумаге» — в коде `ponify-syncd` и клиентов ещё не реализовано.
+
+- **Мотивация:** гарантированная доступность загрузки треков с мобильных и домашних сетей без VPN через единый всегда доступный сервер (`https://player.r4r1ty.fun`), без долгосрочного хранения аудиофайлов на диске VDS.
+- **HTTP / YouTube:** zero-disk streaming-мост — передача потока напрямую клиенту через `io.Copy` с RAM-буфером 32–64 КБ, проброс `Content-Length` и `Range` для докачки, централизованный `yt-dlp` и управление cookies / PO-token на сервере.
+- **Торренты (FLAC):** sequential-стриминг через `anacrolix/torrent` во временный буфер с немедленным удалением сразу после отдачи клиенту (или с коротким TTL), без постоянного хранения аудиофайлов на сервере.
+- **Безопасность и лимиты:** обязательная авторизация по `Authorization: Bearer <token>`, разрешение источника строго по `track_id` из манифеста пользователя (запрет произвольных URL — защита от SSRF и open-proxy), ограничение конкурентности (1–2 одновременных потока на пользователя) и жёсткие таймауты на upstream и отдачу.
+- **Клиентская настройка:** гибридный режим проксирования в клиенте — `auto` (fallback на серверный прокси при ошибке прямой загрузки), `always` (всегда скачивать через сервер) и `direct` (только напрямую).
 
 ---
 
