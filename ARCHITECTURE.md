@@ -1,13 +1,11 @@
 # Ponify — архитектура
 
-Дата обновления: 2026-12-30. Статус: документация актуализирована под **единую архитектуру Ponify** — сервер **`ponify-syncd 0.4.0`** (Go + SQLite, протокол v2 + Auth + Ponify Connect + Stats) и **единый кроссплатформенный клиент Ponify** (`r4r1ty-tech/ponify-linux`, локально `app-linux/`) для **Linux Desktop и Android** на Compose Multiplatform Material 3 Expressive и едином KMP-ядре синхронизации (`:spotik-core` — legacy internal имя модуля).
+Дата обновления: 2026-12-31. Статус: документация актуализирована под **единую архитектуру Ponify** — сервер **`ponify-syncd 0.4.0`** (`r4r1ty-tech/ponify-server`, Go + SQLite, протокол v2 + Auth + Ponify Connect + Stats) и **единый кроссплатформенный клиент Ponify** (`r4r1ty-tech/ponify-client`, локально `app-linux/`) для **Linux Desktop и Android** на Compose Multiplatform Material 3 Expressive и едином KMP-ядре синхронизации (`:spotik-core` — внутреннее имя модуля).
 
-> **Историческая пометка о замене раздельных клиентов.**
-> - Ранние документы (`docs/ADR-0002-app-base.md`, `docs/linthra-integration.md`) описывали единый прототип на Flutter + Rust (`Linthra`). Он был отклонён и сохранён только как история.
-> - Позже проект временно вёл два раздельных клиента: отдельный Android-форк (**ADR-0003**, `r4r1ty-tech/ponify-player`, локально `app/`) и Linux-клиент (**ADR-0004**, `r4r1ty-tech/ponify-linux`, локально `app-linux/`).
-> - **Текущее решение:** старый раздельный Android-форк (ADR-0003 / `r4r1ty-tech/ponify-player`) **заменён единым кроссплатформенным клиентом Ponify** (`r4r1ty-tech/ponify-linux`), объединяющим Linux Desktop и Android в одной кодовой базе (Compose Multiplatform UI + общее KMP-ядро синка + Rust audio core). Репозиторий `r4r1ty-tech/ponify-player` переведён в архив (GPL-3.0-or-later).
+> **Единая структура репозиториев:**
+> Активная экосистема состоит из двух публичных репозиториев: **[r4r1ty-tech/ponify-server](https://github.com/r4r1ty-tech/ponify-server)** (сервер, фетчер, инструменты, спецификация и сайт) и **[r4r1ty-tech/ponify-client](https://github.com/r4r1ty-tech/ponify-client)** (единый клиент для Linux Desktop и Android).
 
-Связанные документы: [docs/API.md](docs/API.md), [docs/CLIENTS.md](docs/CLIENTS.md), [docs/protocol.md](docs/protocol.md), [docs/protocol-test-vectors.json](docs/protocol-test-vectors.json), [docs/protocol-test-vectors-v2.json](docs/protocol-test-vectors-v2.json), [docs/M3E-DESIGN-PLAYBOOK.md](docs/M3E-DESIGN-PLAYBOOK.md), [docs/spec/README.md](docs/spec/README.md), исторические ADR (`docs/ADR-0002-app-base.md`, `docs/ADR-0003-pixelplayer.md`, `docs/ADR-0004-linux-player.md`).
+Связанные документы: [docs/API.md](docs/API.md), [docs/CLIENTS.md](docs/CLIENTS.md), [docs/protocol.md](docs/protocol.md), [docs/protocol-test-vectors.json](docs/protocol-test-vectors.json), [docs/protocol-test-vectors-v2.json](docs/protocol-test-vectors-v2.json), [docs/M3E-DESIGN-PLAYBOOK.md](docs/M3E-DESIGN-PLAYBOOK.md), [docs/spec/README.md](docs/spec/README.md).
 
 ---
 
@@ -31,7 +29,7 @@
 | A1 | Сервер | `ponify-syncd 0.4.0` (Go 1.27 + `modernc.org/sqlite`, pure Go, без cgo). Один бинарник в rootless Docker на `glebprod` (`127.0.0.1:18080→8787`) за Caddy (`https://player.r4r1ty.fun`, TLS, HSTS). Ежедневные бэкапы (`VACUUM INTO` + `docker cp`, ротация 14 дней) |
 | A2 | Авторизация | Гибридная схема: **Telegram-бот** (`/v1/auth/telegram/start`, webhook), **QR-пейринг** (`/v1/auth/pair/start`, `/approve`, `/poll`), список и отзыв устройств (`/v1/auth/devices`, `.../revoke`) + классический Bearer-токен через CLI `token add`. В БД хранится только `sha256(token)`, сравнение constant-time |
 | A3 | Протокол синка | Append-only op-log v2 + материализованный снимок, HLC/LWW `(ts, device_id, op_id)` по каждому полю, `MaxFutureSkew = 5m`, идемпотентность по `op_id`, tombstone-флаги. Поля v2: `album_completion`, `artwork_url`, `lyrics`, `synced_lyrics`, nullable `genres` (`[]string`). Первый синк строго `GET /v1/snapshot?include_deleted=1` + replay `GET /v1/ops?since=0` |
-| A4 | Единый клиент | `r4r1ty-tech/ponify-linux` (локально `app-linux/`), `fun.r4r1ty.ponify` (Linux + Android, **GPL-3.0-only**). Общий адаптивный Compose Multiplatform M3E UI (`:sharedUi`), единое KMP-ядро синка (`:spotik-core`, legacy internal имя модуля), Rust audio core (`core_engine`). Архивный `r4r1ty-tech/ponify-player` (ADR-0003) заменён этим клиентом |
+| A4 | Единый клиент | `r4r1ty-tech/ponify-client` (локально `app-linux/`), `fun.r4r1ty.ponify` (Linux + Android, **GPL-3.0-only**). Общий адаптивный Compose Multiplatform M3E UI (`:sharedUi`), единое KMP-ядро синка (`:spotik-core`, внутреннее имя модуля), Rust audio core (`core_engine`) |
 | A5 | Дизайн-система | Material 3 Expressive (`MotionScheme.expressive()`, `LinearWavyProgressIndicator`, сгруппированные списки `2.dp`, Roboto Flex с `tnum`, Material Symbols Rounded). **6 тем + истинный `#000000` AMOLED + динамическая тема из обложки**, поддержка `matugen` на Linux, фирменная иконка **Gem-Note**. См. `docs/M3E-DESIGN-PLAYBOOK.md` |
 | A6 | Ponify Connect | SSE (`GET /v1/connect/stream`) + REST (`devices`, `state`, `command`, `transfer`, `event`, `pending`) + **self-hosted `ntfy` + UnifiedPush** (`PUT`/`DELETE /v1/connect/push`) для пробуждения спящего Android. Если перенесённого трека нет на целевом устройстве: скип на следующий доступный трек + событие `POST /v1/connect/event` + предложение скачать |
 | A7 | Статистика | Опциональная, отключаемая **offline-first статистика**: локальный SQLite-буфер на устройстве → батч `POST /v1/stats/events` → сводка минут по трекам/артистам/альбомам/жанрам (`GET /v1/stats/summary`) → полная очистка (`DELETE /v1/stats/events`) |
@@ -121,7 +119,7 @@
 
 ---
 
-## 5. Единый кроссплатформенный клиент (`r4r1ty-tech/ponify-linux`)
+## 5. Единый кроссплатформенный клиент (`r4r1ty-tech/ponify-client`)
 
 - **UI (`:sharedUi`):** Compose Multiplatform Material 3 Expressive, адаптивный для широкого окна ПК (rail 232 dp) и экрана телефона. Общие экраны: «Главная», «Поиск», «Медиатека», «Любимые песни», «Альбомы», «Синхронизация», «Ponify Connect», «Статистика», «Сейчас играет» (с `synced_lyrics` LRC-скроллом), «Настройки».
 - **Темы и брендинг:** 6 цветовых пресетов + истинный `#000000` AMOLED + динамическая тема из обложки (+ `matugen` на Linux), Roboto Flex (`tnum`), Material Symbols Rounded, фирменная иконка Gem-Note.
@@ -152,7 +150,7 @@
 ## 7. Структура репозиториев
 
 ```
-~/dev/spotik/                  # локальная рабочая папка; репозиторий r4r1ty-tech/ponify (MIT)
+~/dev/spotik/                  # локальная рабочая папка; репозиторий r4r1ty-tech/ponify-server (MIT)
   README.md, ARCHITECTURE.md
   server/                      # Go: ponify-syncd 0.4.0, Dockerfile, docker-compose.yml, deploy/
   fetcher/                     # Go: ponify-fetcher для Linux
@@ -160,9 +158,8 @@
   scripts/                     # e2e.sh, linux-e2e.sh, android-test.sh, bootstrap
   docs/                        # index.html + assets/ (GitHub Pages), API.md, CLIENTS.md,
                                # protocol.md, protocol-test-vectors*.json, M3E-DESIGN-PLAYBOOK.md,
-                               # spec/*, исторические ADR-0002/0003/0004
-  app-linux/                   # r4r1ty-tech/ponify-linux (GPL-3.0-only): ЕДИНЫЙ клиент Linux + Android
-  app/                         # r4r1ty-tech/ponify-player (GPL-3.0-or-later): АРХИВНЫЙ legacy Android-клиент
+                               # spec/*
+  app-linux/                   # r4r1ty-tech/ponify-client (GPL-3.0-only): ЕДИНЫЙ клиент Linux + Android
 ```
 
 ---

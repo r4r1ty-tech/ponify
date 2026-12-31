@@ -1,9 +1,9 @@
 # Единый клиент Ponify (Linux Desktop + Android)
 
-Описание того, как **единый кроссплатформенный клиент Ponify** (`r4r1ty-tech/ponify-linux`, локально `app-linux/`, `fun.r4r1ty.ponify`) взаимодействует с сервером **`ponify-syncd 0.4.0`**. Полный контракт HTTP API — в [docs/API.md](API.md), протокол синхронизации — в [docs/protocol.md](protocol.md).
+Описание того, как **единый кроссплатформенный клиент Ponify** (`r4r1ty-tech/ponify-client`, локально `app-linux/`, `fun.r4r1ty.ponify`) взаимодействует с сервером **`ponify-syncd 0.4.0`**. Полный контракт HTTP API — в [docs/API.md](API.md), протокол синхронизации — в [docs/protocol.md](protocol.md).
 
-> **Важно (миграция с раздельных форков).**
-> Старый раздельный Android-форк (`r4r1ty-tech/ponify-player`, `docs/ADR-0003-pixelplayer.md`) **заменён единым кроссплатформенным клиентом Ponify** (`r4r1ty-tech/ponify-linux`). Репозиторий `ponify-player` переведён в архив и сохраняется только для истории и GPL-3.0-or-later атрибуции. Обе платформы (Linux Desktop и Android) теперь используют **единый Compose Multiplatform Material 3 Expressive UI** и **единое KMP-ядро синхронизации** (`:spotik-core` — legacy internal имя модуля).
+> **Единая кодовая база.**
+> Обе платформы (Linux Desktop и Android) разрабатываются в едином репозитории **`r4r1ty-tech/ponify-client`** на базе **Compose Multiplatform Material 3 Expressive UI** и **единого KMP-ядра синхронизации** (`:spotik-core` — внутреннее имя модуля).
 
 ---
 
@@ -88,9 +88,3 @@
 - `trash/` всегда вне корня сканируемой библиотеки (30 дней); tombstone не воскрешается автоматически.
 - В push-уведомлениях `ntfy`/UnifiedPush не передаются Bearer-токены и приватные метаданные.
 - URL сервера валидируется: незашифрованный `http` разрешён только для loopback (`localhost`, `127.0.0.1`, `[::1]`) или явного debug-флага.
-
----
-
-## 5. Архивный legacy Android-клиент (`r4r1ty-tech/ponify-player`)
-
-Отдельный репозиторий `r4r1ty-tech/ponify-player` (локально `app/`) больше не получает новых функций и **не участвует в Ponify Connect, UnifiedPush, Telegram/QR-авторизации и статистике `0.4.0`**. Он сохранён исключительно как исторический архив этапа до объединения платформ (GPL-3.0-or-later).

@@ -13,8 +13,8 @@
   <meta property="og:title" content="Ponify — твоя музыка. Твои устройства. В облаке — только манифест.">
   <meta property="og:description" content="Self-hosted экосистема музыки: ponify-syncd 0.4.0 и единый кроссплатформенный клиент Ponify для Linux Desktop и Android. Аудио хранится только у тебя.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://r4r1ty-tech.github.io/ponify/">
-  <meta property="og:image" content="https://r4r1ty-tech.github.io/ponify/assets/og-image.png">
+  <meta property="og:url" content="https://r4r1ty-tech.github.io/ponify-server/">
+  <meta property="og:image" content="https://r4r1ty-tech.github.io/ponify-server/assets/og-image.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -23,13 +23,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Ponify — self-hosted экосистема музыки">
   <meta name="twitter:description" content="Аудио локально на устройствах, на сервере только манифест. Сервер ponify-syncd 0.4.0 и единый клиент для Linux и Android.">
-  <meta name="twitter:image" content="https://r4r1ty-tech.github.io/ponify/assets/og-image.png">
+  <meta name="twitter:image" content="https://r4r1ty-tech.github.io/ponify-server/assets/og-image.png">
   <meta name="twitter:image:alt" content="Ponify — эмблема и вордмарк проекта">
 
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="alternate icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="canonical" href="https://r4r1ty-tech.github.io/ponify/">
+  <link rel="canonical" href="https://r4r1ty-tech.github.io/ponify-server/">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,7 +57,7 @@
         <a href="#server">Сервер</a>
         <a href="#start">Старт</a>
       </nav>
-      <a class="header-cta" href="https://github.com/r4r1ty-tech/ponify" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="header-cta" href="https://github.com/r4r1ty-tech/ponify-client/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">Скачать <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
@@ -91,9 +91,9 @@
             и собирает опциональную offline-first статистику — без аудиофайлов в облаке.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#start">Быстрый старт <span aria-hidden="true">→</span></a>
-            <a class="btn btn-tonal" href="#players">Единый клиент</a>
-            <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/ponify" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+            <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify-client/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">Релиз v0.0.0-dev2 <span aria-hidden="true">↗</span></a>
+            <a class="btn btn-tonal" href="#start">Поднять сервер</a>
+            <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/ponify-server" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
           </div>
           <ul class="hero-facts" aria-label="Ключевые факты">
             <li><strong>Go 1.27</strong> + SQLite</li>
@@ -113,7 +113,7 @@
       <div class="hero-bottom">
         <div class="wrap rebrand-note">
           <span class="rebrand-chip">unified</span>
-          <p><strong>Единая кодовая база для ПК и телефона.</strong> Клиенты Linux и Android объединены в <code>r4r1ty-tech/ponify-linux</code>: общий Material 3 Expressive UI, единое KMP-ядро синхронизации, синхронные тексты <code>synced_lyrics</code>, 6 тем + истинный <code>#000000</code> AMOLED и динамическая тема из обложки.</p>
+          <p><strong>Единая кодовая база для ПК и телефона.</strong> Клиенты Linux и Android живут в <code>r4r1ty-tech/ponify-client</code>: общий Material 3 Expressive UI, единое KMP-ядро синхронизации, синхронные тексты <code>synced_lyrics</code>, 6 тем + истинный <code>#000000</code> AMOLED и динамическая тема из обложки.</p>
         </div>
       </div>
     </section>
@@ -123,38 +123,38 @@
       <div class="wrap">
         <div class="section-head">
           <p class="eyebrow"><span class="dot" aria-hidden="true"></span> открытая архитектура</p>
-          <h2>Один сервер и единый кроссплатформенный клиент</h2>
-          <p>Весь проект открыт. Сервер, фетчер и инструменты — оригинальный код под MIT. Единый клиент для Linux Desktop и Android распространяется под GPL-3.0-only с сохранённой атрибуцией.</p>
+          <h2>Два репозитория: сервер и единый клиент</h2>
+          <p>Весь проект открыт. Сервер, фетчер и инструменты распространяются под MIT. Единый клиент для Linux Desktop и Android — под GPL-3.0-only с сохранённой атрибуцией.</p>
         </div>
 
         <div class="repo-grid">
-          <a class="repo-card featured" href="https://github.com/r4r1ty-tech/ponify" target="_blank" rel="noopener">
+          <a class="repo-card featured" href="https://github.com/r4r1ty-tech/ponify-server" target="_blank" rel="noopener">
             <div class="repo-top">
-              <span class="mono-dim">01 / SERVER &amp; CORE</span>
-              <span class="pill">этот репозиторий</span>
+              <span class="mono-dim">01 / SERVER &amp; TOOLS</span>
+              <span class="pill">v0.0.0-dev2</span>
             </div>
-            <h3>ponify</h3>
-            <p class="repo-role">Сервер · фетчер · протокол · инструменты</p>
+            <h3>ponify-server</h3>
+            <p class="repo-role">Сервер · фетчер · протокол · сайт</p>
             <p class="repo-desc">
               <strong><code>ponify-syncd</code> 0.4.0</strong> (Go + SQLite, только метаданные и операции, без аудио),
               <strong>Ponify Connect</strong> (SSE + REST + <code>ntfy</code>/UnifiedPush), Telegram/QR-авторизация,
-              статистика, <strong>ponify-fetcher</strong> и документация API.
+              статистика, <strong>ponify-fetcher</strong> и полная спецификация API.
             </p>
             <ul class="tags">
-              <li>Go 1.27</li><li>SQLite</li><li>SSE + ntfy</li><li>protocol v2</li>
+              <li>Go 1.27</li><li>SQLite</li><li>SSE + ntfy</li><li>Docker</li>
             </ul>
             <div class="repo-foot">
               <span class="lic">MIT</span>
-              <span class="repo-link">Открыть репозиторий <span aria-hidden="true">↗</span></span>
+              <span class="repo-link">Открыть ponify-server <span aria-hidden="true">↗</span></span>
             </div>
           </a>
 
-          <a class="repo-card" href="https://github.com/r4r1ty-tech/ponify-linux" target="_blank" rel="noopener">
+          <a class="repo-card" href="https://github.com/r4r1ty-tech/ponify-client" target="_blank" rel="noopener">
             <div class="repo-top">
               <span class="mono-dim">02 / LINUX + ANDROID</span>
               <span class="pill pill-lv">единый клиент</span>
             </div>
-            <h3>ponify-linux</h3>
+            <h3>ponify-client</h3>
             <p class="repo-role">Приложение «Ponify» · <code>fun.r4r1ty.ponify</code></p>
             <p class="repo-desc">
               <strong>Единый кроссплатформенный клиент Ponify</strong> для Linux Desktop и Android: общий адаптивный
@@ -166,27 +166,7 @@
             </ul>
             <div class="repo-foot">
               <span class="lic">GPL-3.0-only</span>
-              <span class="repo-link">Открыть репозиторий <span aria-hidden="true">↗</span></span>
-            </div>
-          </a>
-
-          <a class="repo-card" href="https://github.com/r4r1ty-tech/ponify-player" target="_blank" rel="noopener">
-            <div class="repo-top">
-              <span class="mono-dim">03 / ARCHIVE</span>
-              <span class="pill">legacy</span>
-            </div>
-            <h3>ponify-player</h3>
-            <p class="repo-role">Архивный Android-клиент</p>
-            <p class="repo-desc">
-              Предыдущее отдельное Android-приложение сохранено для истории и атрибуции.
-              Актуальная разработка Android и Linux ведётся в едином репозитории <strong>ponify-linux</strong>.
-            </p>
-            <ul class="tags">
-              <li>Archive</li><li>Legacy</li><li>Android</li>
-            </ul>
-            <div class="repo-foot">
-              <span class="lic">GPL-3.0-or-later</span>
-              <span class="repo-link">Открыть архив <span aria-hidden="true">↗</span></span>
+              <span class="repo-link">Открыть ponify-client <span aria-hidden="true">↗</span></span>
             </div>
           </a>
         </div>
@@ -199,7 +179,7 @@
         <div class="section-head">
           <p class="eyebrow"><span class="dot" aria-hidden="true"></span> единый клиент · linux + android</p>
           <h2>Один интерфейс — адаптирован под ПК и телефон</h2>
-          <p>Compose Multiplatform и единое KMP-ядро синхронизации убрали дублирование между платформами. Общие дизайн-токены, одинаковые экраны, один протокол и сквозной Ponify Connect.</p>
+          <p>Compose Multiplatform и единое KMP-ядро синхронизации дают одинаковый UX на обеих платформах: общие дизайн-токены, одинаковые экраны, один протокол и сквозной Ponify Connect.</p>
         </div>
 
         <div class="devices-banner">
@@ -220,8 +200,8 @@
             <p class="client-id">app-id / applicationId <code>fun.r4r1ty.ponify</code> · Gem-Note</p>
             <p>Адаптивный Compose Multiplatform Material 3 Expressive: боковая панель (rail) на ПК и мобильная навигация на телефоне, <strong>6 цветовых тем + истинный <code>#000000</code> AMOLED + динамическая тема из обложки</strong>, синхронные тексты <code>synced_lyrics</code> и фирменная иконка <strong>Gem-Note</strong>.</p>
             <div class="client-actions">
-              <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify-linux" target="_blank" rel="noopener">Открыть ponify-linux <span aria-hidden="true">↗</span></a>
-              <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/M3E-DESIGN-PLAYBOOK.md" target="_blank" rel="noopener">Дизайн-гайд M3E</a>
+              <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify-client/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">Скачать v0.0.0-dev2 <span aria-hidden="true">↗</span></a>
+              <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/M3E-DESIGN-PLAYBOOK.md" target="_blank" rel="noopener">Дизайн-гайд M3E</a>
             </div>
           </article>
 
@@ -234,12 +214,12 @@
             <p class="client-id">HTTP / YouTube / торренты · <code>ponify-fetcher</code></p>
             <p>Вход через <strong>Telegram</strong>, <strong>QR-пейринг</strong> или Bearer-токен. <strong>Ponify Connect</strong> переносит воспроизведение и будит спящий Android через self-hosted <code>ntfy</code> + UnifiedPush; если трека нет на устройстве — пропускает на следующий и предлагает скачать. Опциональная <strong>offline-first статистика</strong> буферизуется в SQLite и синкается при сети.</p>
             <div class="client-actions">
-              <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/CLIENTS.md" target="_blank" rel="noopener">Документация клиентов <span aria-hidden="true">↗</span></a>
-              <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/API.md" target="_blank" rel="noopener">HTTP API 0.4.0</a>
+              <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/CLIENTS.md" target="_blank" rel="noopener">Документация клиентов <span aria-hidden="true">↗</span></a>
+              <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/API.md" target="_blank" rel="noopener">HTTP API 0.4.0</a>
             </div>
           </article>
         </div>
-        <p class="forks-note">В Android APK докачка аудио (HTTP, YouTube, торренты) встроена напрямую; на Linux используется внешний Go-фетчер <code>ponify-fetcher</code>. Предыдущий отдельный Android-клиент архивирован в <a href="https://github.com/r4r1ty-tech/ponify-player" target="_blank" rel="noopener">r4r1ty-tech/ponify-player</a>.</p>
+        <p class="forks-note">В Android APK докачка аудио (HTTP, YouTube, торренты) встроена напрямую; на Linux используется внешний Go-фетчер <code>ponify-fetcher</code>. Готовые RPM и APK публикуются в <a href="https://github.com/r4r1ty-tech/ponify-client/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">релизе v0.0.0-dev2</a>.</p>
       </div>
     </section>
 
@@ -394,7 +374,7 @@
             <article class="arch-node client-node">
               <div class="arch-node-top">
                 <span class="pill">Linux Desktop</span>
-                <span class="mono-dim">ponify-linux</span>
+                <span class="mono-dim">ponify-client</span>
               </div>
               <h3>Единый Ponify <span>на ПК</span></h3>
               <ul>
@@ -408,7 +388,7 @@
             <article class="arch-node client-node">
               <div class="arch-node-top">
                 <span class="pill pill-lv">Android</span>
-                <span class="mono-dim">ponify-linux (unified)</span>
+                <span class="mono-dim">ponify-client</span>
               </div>
               <h3>Единый Ponify <span>на телефоне</span></h3>
               <ul>
@@ -522,9 +502,9 @@
           </article>
         </div>
         <div class="doc-links">
-          <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/API.md" target="_blank" rel="noopener">Контракт HTTP API 0.4.0 <span aria-hidden="true">↗</span></a>
-          <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/protocol.md" target="_blank" rel="noopener">Спецификация протокола v2</a>
-          <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/ponify/blob/main/server/README.md" target="_blank" rel="noopener">README ponify-syncd</a>
+          <a class="btn btn-primary" href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/API.md" target="_blank" rel="noopener">Контракт HTTP API 0.4.0 <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-tonal" href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/protocol.md" target="_blank" rel="noopener">Спецификация протокола v2</a>
+          <a class="btn btn-ghost" href="https://github.com/r4r1ty-tech/ponify-server/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">Релиз сервера v0.0.0-dev2</a>
         </div>
       </div>
     </section>
@@ -546,8 +526,8 @@
               <button class="copy-btn" type="button" data-copy="#quickstart-code">Копировать</button>
             </div>
             <pre><code id="quickstart-code"><span class="c"># 1. клонировать, собрать и проверить</span>
-git clone https://github.com/r4r1ty-tech/ponify.git
-cd ponify/server
+git clone https://github.com/r4r1ty-tech/ponify-server.git
+cd ponify-server/server
 go test ./...
 SYNC=/tmp/ponify-syncd
 go build -o "$SYNC" ./cmd/ponify-syncd
@@ -569,7 +549,7 @@ curl -s http://127.0.0.1:8787/healthz</code></pre>
             <ol class="start-steps">
               <li>
                 <h3>Один бинарник сервера</h3>
-                <p>Внутри Sync API, Auth (Telegram/QR/Bearer), Ponify Connect, UnifiedPush-интеграция с <code>ntfy</code>, статистика и бэкап. Env-переменные <code>PONIFY_*</code>, готовые <a href="https://github.com/r4r1ty-tech/ponify/blob/main/server/Dockerfile" target="_blank" rel="noopener">Dockerfile</a> и <a href="https://github.com/r4r1ty-tech/ponify/tree/main/server/deploy" target="_blank" rel="noopener">systemd/Caddy-файлы</a>.</p>
+                <p>Внутри Sync API, Auth (Telegram/QR/Bearer), Ponify Connect, UnifiedPush-интеграция с <code>ntfy</code>, статистика и бэкап. Env-переменные <code>PONIFY_*</code>, готовые <a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/server/Dockerfile" target="_blank" rel="noopener">Dockerfile</a> и <a href="https://github.com/r4r1ty-tech/ponify-server/tree/main/server/deploy" target="_blank" rel="noopener">systemd/Caddy-файлы</a>.</p>
               </li>
               <li>
                 <h3>Self-hosted <code>ntfy</code> для Android</h3>
@@ -581,7 +561,7 @@ curl -s http://127.0.0.1:8787/healthz</code></pre>
               </li>
               <li>
                 <h3>Подключить единый клиент</h3>
-                <p>Установите Ponify на Linux и Android из <code>r4r1ty-tech/ponify-linux</code>, войдите через Telegram или QR-код — библиотека, темы и Ponify Connect готовы к работе.</p>
+                <p>Установите Ponify на Linux и Android из <a href="https://github.com/r4r1ty-tech/ponify-client/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">r4r1ty-tech/ponify-client</a>, войдите через Telegram или QR-код — библиотека, темы и Ponify Connect готовы к работе.</p>
               </li>
             </ol>
             <div class="sync-note">
@@ -597,9 +577,9 @@ curl -s http://127.0.0.1:8787/healthz</code></pre>
     <section class="section" id="status">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> архитектура 2026-12-30</p>
-          <h2>Статус компонентов экосистемы</h2>
-          <p>Проект переведён на единый кроссплатформенный клиент и сервер 0.4.0 с Connect и опциональной статистикой.</p>
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> релиз v0.0.0-dev2</p>
+          <h2>Компоненты экосистемы Ponify</h2>
+          <p>Сервер 0.4.0, единый кроссплатформенный клиент для Linux Desktop и Android и локальный загрузчик для Linux.</p>
         </div>
 
         <div class="status-grid">
@@ -611,7 +591,7 @@ curl -s http://127.0.0.1:8787/healthz</code></pre>
           </div>
           <div class="status-item">
             <span class="label">Единый клиент</span>
-            <h3><code>ponify-linux</code></h3>
+            <h3><code>ponify-client</code></h3>
             <span class="pill pill-lv">Linux + Android</span>
             <p>Общий Compose Multiplatform M3E UI, KMP-ядро синка, 6 тем + истинный <code>#000000</code> AMOLED + динамическая тема из обложки, Gem-Note, <code>synced_lyrics</code> и встроенная докачка в Android APK.</p>
           </div>
@@ -620,12 +600,6 @@ curl -s http://127.0.0.1:8787/healthz</code></pre>
             <h3><code>ponify-fetcher</code></h3>
             <span class="pill">HTTP · YT · Torrent</span>
             <p>Исполнитель рецептов манифеста с проверкой <code>ffprobe</code>/<code>flac -t</code>/<code>sha256</code> и записью тегов, обложек и LRC-текстов через <code>tagwriter</code>.</p>
-          </div>
-          <div class="status-item">
-            <span class="label">Архив</span>
-            <h3><code>ponify-player</code></h3>
-            <span class="pill">legacy archive</span>
-            <p>Предыдущий отдельный Android-клиент сохранён только как архив и для GPL-атрибуции. Вся разработка ведётся в едином <code>ponify-linux</code>.</p>
           </div>
         </div>
       </div>
@@ -650,37 +624,37 @@ curl -s http://127.0.0.1:8787/healthz</code></pre>
         <div class="footer-col">
           <h4>Репозитории</h4>
           <ul>
-            <li><a href="https://github.com/r4r1ty-tech/ponify" target="_blank" rel="noopener">ponify · сервер и фетчер</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify-linux" target="_blank" rel="noopener">ponify-linux · единый клиент (Linux + Android)</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify-player" target="_blank" rel="noopener">ponify-player · архив legacy Android</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/LICENSE" target="_blank" rel="noopener">Лицензия MIT (сервер)</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server" target="_blank" rel="noopener">ponify-server · сервер и фетчер</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-client" target="_blank" rel="noopener">ponify-client · Linux + Android</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-client/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">Релиз клиента v0.0.0-dev2</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/releases/tag/v0.0.0-dev2" target="_blank" rel="noopener">Релиз сервера v0.0.0-dev2</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h4>Клиент и дизайн</h4>
           <ul>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/CLIENTS.md" target="_blank" rel="noopener">Единый клиент (docs/CLIENTS.md)</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/M3E-DESIGN-PLAYBOOK.md" target="_blank" rel="noopener">M3E Design Playbook</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Архитектура (ARCHITECTURE.md)</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/CLIENTS.md" target="_blank" rel="noopener">Единый клиент (docs/CLIENTS.md)</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/M3E-DESIGN-PLAYBOOK.md" target="_blank" rel="noopener">M3E Design Playbook</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Архитектура (ARCHITECTURE.md)</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h4>Документация</h4>
           <ul>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/API.md" target="_blank" rel="noopener">HTTP API 0.4.0 (docs/API.md)</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/protocol.md" target="_blank" rel="noopener">Протокол v2</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/docs/spec/README.md" target="_blank" rel="noopener">Сборник ТЗ</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/server/README.md" target="_blank" rel="noopener">ponify-syncd README</a></li>
-            <li><a href="https://github.com/r4r1ty-tech/ponify/blob/main/fetcher/README.md" target="_blank" rel="noopener">ponify-fetcher README</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/API.md" target="_blank" rel="noopener">HTTP API 0.4.0 (docs/API.md)</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/docs/protocol.md" target="_blank" rel="noopener">Протокол v2</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/server/README.md" target="_blank" rel="noopener">ponify-syncd README</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/fetcher/README.md" target="_blank" rel="noopener">ponify-fetcher README</a></li>
+            <li><a href="https://github.com/r4r1ty-tech/ponify-server/blob/main/LICENSE" target="_blank" rel="noopener">Лицензия MIT (сервер)</a></li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
         <span>Ponify · 2026 · r4r1ty-tech</span>
-        <span class="licenses">Сервер, фетчер и инструменты — MIT. Единый клиент ponify-linux — GPL-3.0-only. Архив ponify-player — GPL-3.0-or-later. Все лицензии и NOTICE сохранены.</span>
+        <span class="licenses">Сервер, фетчер и инструменты — MIT. Единый клиент ponify-client — GPL-3.0-only. Все лицензии и NOTICE сохранены.</span>
       </div>
     </div>
   </footer>

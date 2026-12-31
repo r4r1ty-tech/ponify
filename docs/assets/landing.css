@@ -263,7 +263,7 @@ code {
 .section-head p:not(.eyebrow) { color: var(--muted); font-size: 17px; margin: 0; }
 
 /* ---------- REPO CARDS ---------- */
-.repo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.repo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .repo-card {
   display: flex; flex-direction: column;
   background: var(--s1); border: 1px solid var(--line);
@@ -503,7 +503,7 @@ code {
 .sync-note strong { display: block; color: var(--lv-bright); margin-bottom: 6px; }
 
 /* ---------- STATUS ---------- */
-.status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .status-item { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-md); padding: 24px; display: flex; flex-direction: column; align-items: flex-start; }
 .status-item .label { font-family: var(--font-mono); font-size: 11.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
 .status-item h3 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 10px 0 12px; line-height: 1.3; }
