@@ -25,6 +25,8 @@ services:
     environment:
       PONIFY_DB: /var/lib/ponify/manifest.db
       PONIFY_ADDR: 0.0.0.0:8787
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp
       # Bootstrap-токены обычно не нужны: выдавайте через `token add`
       # (`docker compose run --rm --no-deps -T ponify-syncd /opt/ponify/ponify-syncd token add ...`, см. README).
       # Если нужен файл /run/secrets/tokens — помните про права uid 10001.
@@ -47,7 +49,7 @@ services:
       - ponify-data:/var/lib/ponify
     read_only: true
     tmpfs:
-      - /tmp:size=16m,mode=1777
+      - /tmp:size=64m,mode=1777
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -56,9 +58,9 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: 160M
-          pids: 64
+          cpus: "1.0"
+          memory: 384M
+          pids: 128
     logging:
       driver: json-file
       options:

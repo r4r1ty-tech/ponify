@@ -13,7 +13,7 @@ RUN go build -trimpath -buildvcs=false -ldflags="-s -w" -o /out/ponify-syncd ./c
 # Минимальный runtime: alpine + ca-certificates + busybox (sh/rm/wget/id/touch).
 # HTTP-сервер работает за Caddy, TLS терминируется на хосте.
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates \
+RUN apk add --no-cache ca-certificates yt-dlp \
     && addgroup -g 10001 -S ponify \
     && adduser -u 10001 -S -D -H -G ponify -s /sbin/nologin ponify \
     && mkdir -p /var/lib/ponify/backups \
