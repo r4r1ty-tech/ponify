@@ -209,7 +209,8 @@ type tgUser struct {
 }
 
 type tgChat struct {
-	ID int64 `json:"id"`
+	ID   int64  `json:"id"`
+	Type string `json:"type"`
 }
 
 type tgMessage struct {
@@ -259,8 +260,10 @@ func (s *Server) handleTelegramWebhook(w http.ResponseWriter, r *http.Request, i
 }
 
 func (s *Server) handleTelegramMessage(ctx context.Context, msg *tgMessage) {
+	if msg.Chat.Type != "" && msg.Chat.Type != "private" {
+		return
+	}
 	if !s.isAllowedTgUser(msg.From.ID) {
-		_ = s.tgSendMessage(ctx, msg.Chat.ID, "Доступ запрещён. Ваш Telegram ID не в списке разрешённых.", nil)
 		return
 	}
 	fields := strings.Fields(strings.TrimSpace(msg.Text))
@@ -305,8 +308,10 @@ func (s *Server) handleTelegramMessage(ctx context.Context, msg *tgMessage) {
 }
 
 func (s *Server) handleTelegramCallback(ctx context.Context, cq *tgCallbackQuery) {
+	if cq.Message != nil && cq.Message.Chat.Type != "" && cq.Message.Chat.Type != "private" {
+		return
+	}
 	if !s.isAllowedTgUser(cq.From.ID) {
-		_ = s.tgAnswerCallback(ctx, cq.ID, "Доступ запрещён", true)
 		return
 	}
 	action, challengeID, ok := strings.Cut(cq.Data, ":")

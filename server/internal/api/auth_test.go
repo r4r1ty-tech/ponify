@@ -173,20 +173,20 @@ func TestTelegramAuthFlowAndAllowlist(t *testing.T) {
 		t.Fatalf("expected 401 for missing webhook secret, got %d", resp.StatusCode)
 	}
 
-	// 4. Disallowed Telegram user cannot start or approve.
-	resp, _ = e.postWebhook("webhook-secret-xyz", map[string]any{
+	// 4. Disallowed Telegram user cannot start or approve, and receives NO reply from the bot.
+	resp, body = e.postWebhook("webhook-secret-xyz", map[string]any{
 		"update_id": 2,
 		"message": map[string]any{
 			"message_id": 10,
 			"from":       map[string]any{"id": 9999, "first_name": "Evil"},
-			"chat":       map[string]any{"id": 9999},
+			"chat":       map[string]any{"id": 9999, "type": "private"},
 			"text":       "/start login_" + startResp.ChallengeID,
 		},
 	})
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("webhook status=%d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `"ok":true`) {
+		t.Fatalf("webhook status=%d body=%s", resp.StatusCode, body)
 	}
-	resp, _ = e.postWebhook("webhook-secret-xyz", map[string]any{
+	resp, body = e.postWebhook("webhook-secret-xyz", map[string]any{
 		"update_id": 3,
 		"callback_query": map[string]any{
 			"id":   "cb-unauth",
@@ -194,8 +194,30 @@ func TestTelegramAuthFlowAndAllowlist(t *testing.T) {
 			"data": "approve:" + startResp.ChallengeID,
 		},
 	})
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("webhook status=%d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `"ok":true`) {
+		t.Fatalf("webhook status=%d body=%s", resp.StatusCode, body)
+	}
+	if calls := mock.Calls(); len(calls) != 0 {
+		t.Fatalf("expected 0 Telegram API calls for disallowed user, got %+v", calls)
+	}
+
+	// 4b. Messages from group/supergroup chats are silently ignored even for allowed users.
+	for _, chatType := range []string{"group", "supergroup"} {
+		resp, body = e.postWebhook("webhook-secret-xyz", map[string]any{
+			"update_id": 30,
+			"message": map[string]any{
+				"message_id": 10,
+				"from":       map[string]any{"id": 1001, "first_name": "Alex"},
+				"chat":       map[string]any{"id": -100123456, "type": chatType},
+				"text":       "/start login_" + startResp.ChallengeID,
+			},
+		})
+		if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `"ok":true`) {
+			t.Fatalf("group webhook (%s) status=%d body=%s", chatType, resp.StatusCode, body)
+		}
+	}
+	if calls := mock.Calls(); len(calls) != 0 {
+		t.Fatalf("expected 0 Telegram API calls for group/supergroup messages, got %+v", calls)
 	}
 
 	// Still pending.
