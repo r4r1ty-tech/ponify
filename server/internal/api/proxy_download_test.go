@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -52,10 +53,13 @@ func TestProxyDownloadAuthAndValidation(t *testing.T) {
 		t.Fatalf("wrong token: got %d, want 401", resp.StatusCode)
 	}
 
-	// Method not allowed -> 405
+	// Method not allowed -> 405 with Allow: GET, HEAD
 	resp, _ = e.request(http.MethodPost, "/v1/proxy/download?track_id=trk_TEST00000001", e.token, nil)
 	if resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("POST method: got %d, want 405", resp.StatusCode)
+	}
+	if allow := resp.Header.Get("Allow"); allow != "GET, HEAD" {
+		t.Fatalf("POST Allow=%q, want %q", allow, "GET, HEAD")
 	}
 
 	// Missing track_id -> 400
@@ -72,7 +76,9 @@ func TestProxyDownloadAuthAndValidation(t *testing.T) {
 }
 
 func TestProxyDownloadNotFoundAndNoSource(t *testing.T) {
-	e := newEnv(t)
+	opts := DefaultOptions()
+	opts.ProxyYtSearchDisabled = true
+	e := newEnvWithConfigure(t, opts, nil)
 
 	// Unknown track_id -> 404
 	resp, body := e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_UNKNOWN00001", e.token, nil)
@@ -80,11 +86,11 @@ func TestProxyDownloadNotFoundAndNoSource(t *testing.T) {
 		t.Fatalf("unknown track: got %d %s", resp.StatusCode, body)
 	}
 
-	// Track with unsupported torrent source only -> 404
+	// Track with unsupported torrent source only and ProxyYtSearchDisabled -> 404
 	insertProxyTestTrack(t, e, "trk_TORRENT00001", `{"add":{"title":"T","artists":["A"],"source":{"type":"torrent","infohash":"abc"}}}`)
 	resp, body = e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_TORRENT00001", e.token, nil)
 	if resp.StatusCode != http.StatusNotFound || errorCode(t, body) != "source_not_found" {
-		t.Fatalf("torrent-only track: got %d %s", resp.StatusCode, body)
+		t.Fatalf("torrent-only track (ytsearch disabled): got %d %s", resp.StatusCode, body)
 	}
 
 	// Deleted track -> 404
@@ -93,6 +99,20 @@ func TestProxyDownloadNotFoundAndNoSource(t *testing.T) {
 	resp, body = e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_DELETED00001", e.token, nil)
 	if resp.StatusCode != http.StatusNotFound || errorCode(t, body) != "track_not_found" {
 		t.Fatalf("deleted track: got %d %s", resp.StatusCode, body)
+	}
+
+	// With ytsearch enabled: torrent-only + quality=lossless -> 404; torrent-only without metadata -> 404.
+	e2 := newEnv(t)
+	insertProxyTestTrack(t, e2, "trk_TORRENT00002", `{"add":{"title":"T","artists":["A"],"source":{"type":"torrent","infohash":"abc"}}}`)
+	resp, body = e2.request(http.MethodGet, "/v1/proxy/download?track_id=trk_TORRENT00002&quality=lossless", e2.token, nil)
+	if resp.StatusCode != http.StatusNotFound || errorCode(t, body) != "source_not_found" {
+		t.Fatalf("torrent-only track (lossless): got %d %s", resp.StatusCode, body)
+	}
+
+	insertProxyTestTrack(t, e2, "trk_TORRENT00003", `{"add":{"title":"   ","artists":[],"source":{"type":"torrent","infohash":"def"}}}`)
+	resp, body = e2.request(http.MethodGet, "/v1/proxy/download?track_id=trk_TORRENT00003&quality=best", e2.token, nil)
+	if resp.StatusCode != http.StatusNotFound || errorCode(t, body) != "source_not_found" {
+		t.Fatalf("torrent-only track (no metadata): got %d %s", resp.StatusCode, body)
 	}
 }
 
@@ -293,7 +313,9 @@ func TestProxyDownloadSSRFProtection(t *testing.T) {
 
 	// Ensure private upstream is blocked by default.
 	t.Setenv("PONIFY_PROXY_ALLOW_PRIVATE_UPSTREAM", "")
-	e := newEnv(t)
+	opts := DefaultOptions()
+	opts.ProxyYtSearchDisabled = true
+	e := newEnvWithConfigure(t, opts, nil)
 	insertProxyTestTrack(t, e, "trk_SSRF00000001", fmt.Sprintf(
 		`{"add":{"title":"S","artists":["A"],"source":{"type":"http","url":%q}}}`,
 		upstream.URL+"/secret.flac",
@@ -464,5 +486,387 @@ func TestProxyDownloadDisabledAndHealthz(t *testing.T) {
 	resp, body = e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_TEST00000001", e.token, nil)
 	if resp.StatusCode != http.StatusServiceUnavailable || errorCode(t, body) != "proxy_download_disabled" {
 		t.Fatalf("disabled proxy: got %d %s", resp.StatusCode, body)
+	}
+}
+
+func TestProxyDownloadMultiSourceHTTPFailover(t *testing.T) {
+	backupData := []byte("BACKUP-FLAC-STREAM")
+	var primaryHits atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/primary.flac":
+			primaryHits.Add(1)
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+		case "/backup.flac":
+			w.Header().Set("Content-Type", "audio/flac")
+			_, _ = w.Write(backupData)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstream.Close()
+
+	opts := DefaultOptions()
+	opts.ProxyAllowPrivateUpstream = true
+	opts.ProxyUpstreamRetries = 1
+	e := newEnvWithConfigure(t, opts, nil)
+
+	insertProxyTestTrack(t, e, "trk_FAILOVER0001", fmt.Sprintf(
+		`{"add":{"title":"FO","artists":["A"],"source":{"type":"http","url":%q,"quality":"flac"},"alt_sources":[{"type":"http","url":%q,"quality":"flac"}]}}`,
+		upstream.URL+"/primary.flac",
+		upstream.URL+"/backup.flac",
+	))
+
+	resp, got := e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_FAILOVER0001&quality=best", e.token, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("failover status=%d, body=%s", resp.StatusCode, got)
+	}
+	if !bytes.Equal(got, backupData) {
+		t.Fatalf("failover body=%q, want %q", got, backupData)
+	}
+	if resp.Header.Get("X-Ponify-Proxy-Source") != "http" {
+		t.Fatalf("X-Ponify-Proxy-Source=%q, want http", resp.Header.Get("X-Ponify-Proxy-Source"))
+	}
+	if resp.Header.Get("X-Ponify-Source-Index") != "1" {
+		t.Fatalf("X-Ponify-Source-Index=%q, want 1", resp.Header.Get("X-Ponify-Source-Index"))
+	}
+	if primaryHits.Load() != 1 {
+		t.Fatalf("primaryHits=%d, want 1", primaryHits.Load())
+	}
+}
+
+func TestProxyDownloadHTTPToYouTubeFallback(t *testing.T) {
+	opusData := []byte("YT-FALLBACK-OPUS")
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/missing.flac":
+			http.NotFound(w, r)
+		case "/yt.opus":
+			w.Header().Set("Content-Type", "audio/opus")
+			_, _ = w.Write(opusData)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstream.Close()
+
+	mockYtdlp := filepath.Join(t.TempDir(), "yt-dlp")
+	script := fmt.Sprintf("#!/bin/sh\necho %q\n", upstream.URL+"/yt.opus")
+	if err := os.WriteFile(mockYtdlp, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	opts := DefaultOptions()
+	opts.ProxyAllowPrivateUpstream = true
+	opts.ProxyYtdlpBin = mockYtdlp
+	opts.ProxyUpstreamRetries = 1
+	e := newEnvWithConfigure(t, opts, nil)
+
+	insertProxyTestTrack(t, e, "trk_YTFALLBK0001", fmt.Sprintf(
+		`{"add":{"title":"FB","artists":["A"],"source":{"type":"http","url":%q,"quality":"flac"},"alt_sources":[{"type":"youtube","video_id":"dQw4w9WgXcQ"}]}}`,
+		upstream.URL+"/missing.flac",
+	))
+
+	resp, got := e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_YTFALLBK0001&quality=best", e.token, nil)
+	if resp.StatusCode != http.StatusOK || !bytes.Equal(got, opusData) {
+		t.Fatalf("http->youtube fallback: status=%d body=%q", resp.StatusCode, got)
+	}
+	if resp.Header.Get("X-Ponify-Proxy-Source") != "youtube" {
+		t.Fatalf("X-Ponify-Proxy-Source=%q, want youtube", resp.Header.Get("X-Ponify-Proxy-Source"))
+	}
+	if resp.Header.Get("X-Ponify-Source-Index") != "1" {
+		t.Fatalf("X-Ponify-Source-Index=%q, want 1", resp.Header.Get("X-Ponify-Source-Index"))
+	}
+}
+
+func TestProxyDownloadTorrentOnlyYtSearch(t *testing.T) {
+	opusData := []byte("YTSEARCH-AUDIO-DATA")
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/webm")
+		_, _ = w.Write(opusData)
+	}))
+	defer upstream.Close()
+
+	argsFile := filepath.Join(t.TempDir(), "yt-args.txt")
+	mockYtdlp := filepath.Join(t.TempDir(), "yt-dlp")
+	script := fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' \"$@\" > %q\necho %q\n", argsFile, upstream.URL+"/found.webm")
+	if err := os.WriteFile(mockYtdlp, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	opts := DefaultOptions()
+	opts.ProxyAllowPrivateUpstream = true
+	opts.ProxyYtdlpBin = mockYtdlp
+	e := newEnvWithConfigure(t, opts, nil)
+
+	insertProxyTestTrack(t, e, "trk_YTSEARCH0001", `{"add":{"title":"My Song","artists":["Cool Artist"],"isrc":"USRC17607839","source":{"type":"torrent","infohash":"abc123"}}}`)
+
+	// lossless must NOT fall back to ytsearch1:.
+	resp, body := e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_YTSEARCH0001&quality=lossless", e.token, nil)
+	if resp.StatusCode != http.StatusNotFound || errorCode(t, body) != "source_not_found" {
+		t.Fatalf("lossless torrent-only: got %d %s", resp.StatusCode, body)
+	}
+
+	// best MUST fall back to ytsearch1:.
+	resp, got := e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_YTSEARCH0001&quality=best", e.token, nil)
+	if resp.StatusCode != http.StatusOK || !bytes.Equal(got, opusData) {
+		t.Fatalf("best torrent-only ytsearch: status=%d body=%q", resp.StatusCode, got)
+	}
+	if resp.Header.Get("X-Ponify-Proxy-Source") != "ytsearch" {
+		t.Fatalf("X-Ponify-Proxy-Source=%q, want ytsearch", resp.Header.Get("X-Ponify-Proxy-Source"))
+	}
+	rawArgs, err := os.ReadFile(argsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rawArgs), "ytsearch1:Cool Artist - My Song") {
+		t.Fatalf("expected ytsearch1 query in yt-dlp args, got %q", string(rawArgs))
+	}
+}
+
+func TestProxyDownloadYtDlpCacheAndInvalidation(t *testing.T) {
+	payload := []byte("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	var expiredV1 atomic.Bool
+	var badGatewayV2 atomic.Bool
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1.opus" && expiredV1.Load() {
+			http.Error(w, "expired", http.StatusForbidden)
+			return
+		}
+		if r.URL.Path == "/v2.opus" && badGatewayV2.Load() {
+			http.Error(w, "bad gateway", http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "audio/opus")
+		http.ServeContent(w, r, "audio.opus", time.Unix(1700000000, 0), bytes.NewReader(payload))
+	}))
+	defer upstream.Close()
+
+	countFile := filepath.Join(t.TempDir(), "count.txt")
+	mockYtdlp := filepath.Join(t.TempDir(), "yt-dlp")
+	script := fmt.Sprintf(`#!/bin/sh
+n=0
+if [ -f %q ]; then
+  n=$(cat %q)
+fi
+n=$((n + 1))
+echo "$n" > %q
+echo "%s/v${n}.opus"
+`, countFile, countFile, countFile, upstream.URL)
+	if err := os.WriteFile(mockYtdlp, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	opts := DefaultOptions()
+	opts.ProxyAllowPrivateUpstream = true
+	opts.ProxyYtdlpBin = mockYtdlp
+	opts.ProxyResolveCacheTTL = 5 * time.Minute
+	opts.ProxyUpstreamRetries = 1
+	opts.ProxyYtSearchDisabled = true
+	e := newEnvWithConfigure(t, opts, nil)
+
+	insertProxyTestTrack(t, e, "trk_YTCACHE00001", `{"add":{"title":"Cache","artists":["A"],"source":{"type":"youtube","video_id":"cache123"}}}`)
+
+	doRange := func(rng string) (*http.Response, []byte) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodGet, e.srv.URL+"/v1/proxy/download?track_id=trk_YTCACHE00001&quality=best", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+e.token)
+		req.Header.Set("Range", rng)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp, b
+	}
+
+	// 3 Range requests -> exactly 1 yt-dlp call.
+	for i, rng := range []string{"bytes=0-3", "bytes=4-7", "bytes=8-11"} {
+		resp, b := doRange(rng)
+		if resp.StatusCode != http.StatusPartialContent {
+			t.Fatalf("range %d status=%d, want 206, body=%s", i, resp.StatusCode, b)
+		}
+		want := payload[i*4 : (i+1)*4]
+		if !bytes.Equal(b, want) {
+			t.Fatalf("range %d body=%q, want %q", i, b, want)
+		}
+	}
+	rawCount, err := os.ReadFile(countFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(string(rawCount)) != "1" {
+		t.Fatalf("yt-dlp invocations=%q, want 1", strings.TrimSpace(string(rawCount)))
+	}
+
+	// Expire v1.opus (403) -> cache invalidated, yt-dlp invoked a 2nd time, returns v2.opus.
+	expiredV1.Store(true)
+	resp, b := doRange("bytes=0-3")
+	if resp.StatusCode != http.StatusPartialContent || !bytes.Equal(b, payload[:4]) {
+		t.Fatalf("post-403 range status=%d body=%q", resp.StatusCode, b)
+	}
+	rawCount, err = os.ReadFile(countFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(string(rawCount)) != "2" {
+		t.Fatalf("yt-dlp invocations after 403=%q, want 2", strings.TrimSpace(string(rawCount)))
+	}
+
+	// Make cached v2.opus return 502 -> sticky cache entry is evicted and re-resolved via yt-dlp (3rd call) to v3.opus.
+	badGatewayV2.Store(true)
+	resp, b = doRange("bytes=0-3")
+	if resp.StatusCode != http.StatusPartialContent || !bytes.Equal(b, payload[:4]) {
+		t.Fatalf("post-502 range status=%d body=%q", resp.StatusCode, b)
+	}
+	rawCount, err = os.ReadFile(countFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(string(rawCount)) != "3" {
+		t.Fatalf("yt-dlp invocations after 502=%q, want 3", strings.TrimSpace(string(rawCount)))
+	}
+	// Verify v3.opus is now cached (4th request does not invoke yt-dlp again).
+	resp, b = doRange("bytes=4-7")
+	if resp.StatusCode != http.StatusPartialContent || !bytes.Equal(b, payload[4:8]) {
+		t.Fatalf("cached v3.opus range status=%d body=%q", resp.StatusCode, b)
+	}
+	rawCount, err = os.ReadFile(countFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(string(rawCount)) != "3" {
+		t.Fatalf("yt-dlp invocations after cached v3.opus=%q, want 3", strings.TrimSpace(string(rawCount)))
+	}
+}
+
+func TestProxyDownloadUpstreamRetry(t *testing.T) {
+	want := []byte("RETRY-OK-DATA")
+	var hits atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hits.Add(1) == 1 {
+			http.Error(w, "temp error", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "audio/flac")
+		_, _ = w.Write(want)
+	}))
+	defer upstream.Close()
+
+	opts := DefaultOptions()
+	opts.ProxyAllowPrivateUpstream = true
+	opts.ProxyUpstreamRetries = 2
+	e := newEnvWithConfigure(t, opts, nil)
+
+	insertProxyTestTrack(t, e, "trk_RETRY0000001", fmt.Sprintf(
+		`{"add":{"title":"Retry","artists":["A"],"source":{"type":"http","url":%q,"quality":"flac"}}}`,
+		upstream.URL+"/retry.flac",
+	))
+
+	resp, got := e.request(http.MethodGet, "/v1/proxy/download?track_id=trk_RETRY0000001", e.token, nil)
+	if resp.StatusCode != http.StatusOK || !bytes.Equal(got, want) {
+		t.Fatalf("retry status=%d body=%q, want 200 %q", resp.StatusCode, got, want)
+	}
+	if hits.Load() != 2 {
+		t.Fatalf("upstream hits=%d, want 2", hits.Load())
+	}
+}
+
+func TestProxyDownloadSyntheticETagAndIfRange(t *testing.T) {
+	payload := []byte("SYNTHETIC-ETAG-PAYLOAD-0123456789")
+	var gotIfRange atomic.Value
+	gotIfRange.Store("")
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if v := r.Header.Get("If-Range"); v != "" {
+			gotIfRange.Store(v)
+		}
+		w.Header().Set("Content-Type", "audio/flac")
+		if r.Method == http.MethodHead {
+			w.Header().Set("Content-Length", fmt.Sprint(len(payload)))
+			w.Header().Set("Accept-Ranges", "bytes")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		if r.Header.Get("Range") == "bytes=0-8" {
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes 0-8/%d", len(payload)))
+			w.Header().Set("Content-Length", "9")
+			w.Header().Set("Accept-Ranges", "bytes")
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = w.Write(payload[:9])
+			return
+		}
+		w.Header().Set("Content-Length", fmt.Sprint(len(payload)))
+		w.Header().Set("Accept-Ranges", "bytes")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(payload)
+	}))
+	defer upstream.Close()
+
+	opts := DefaultOptions()
+	opts.ProxyAllowPrivateUpstream = true
+	e := newEnvWithConfigure(t, opts, nil)
+
+	insertProxyTestTrack(t, e, "trk_ETAG00000001", fmt.Sprintf(
+		`{"add":{"title":"E","artists":["A"],"source":{"type":"http","url":%q,"quality":"flac"}}}`,
+		upstream.URL+"/etag.flac",
+	))
+
+	// 1. HEAD returns synthetic ETag and empty body.
+	headResp, headBody := e.request(http.MethodHead, "/v1/proxy/download?track_id=trk_ETAG00000001", e.token, nil)
+	if headResp.StatusCode != http.StatusOK {
+		t.Fatalf("HEAD status=%d", headResp.StatusCode)
+	}
+	if len(headBody) != 0 {
+		t.Fatalf("HEAD body len=%d, want 0", len(headBody))
+	}
+	etag := headResp.Header.Get("ETag")
+	if !strings.HasPrefix(etag, `"ponify-`) || !strings.HasSuffix(etag, `"`) {
+		t.Fatalf("expected synthetic ETag, got %q", etag)
+	}
+
+	// 2. Matching synthetic If-Range + Range -> 206, and If-Range NOT forwarded to upstream.
+	doReq := func(rng, ifRange string) (*http.Response, []byte) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodGet, e.srv.URL+"/v1/proxy/download?track_id=trk_ETAG00000001", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+e.token)
+		if rng != "" {
+			req.Header.Set("Range", rng)
+		}
+		if ifRange != "" {
+			req.Header.Set("If-Range", ifRange)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp, b
+	}
+
+	r1, b1 := doReq("bytes=0-8", etag)
+	if r1.StatusCode != http.StatusPartialContent || !bytes.Equal(b1, payload[:9]) {
+		t.Fatalf("matching If-Range: status=%d body=%q", r1.StatusCode, b1)
+	}
+	if gotIfRange.Load().(string) != "" {
+		t.Fatalf("synthetic If-Range must not be forwarded to upstream, got %q", gotIfRange.Load().(string))
+	}
+
+	// 3. Mismatched synthetic If-Range + Range -> 200 OK with full payload.
+	r2, b2 := doReq("bytes=0-8", `"ponify-0000000000000000"`)
+	if r2.StatusCode != http.StatusOK || !bytes.Equal(b2, payload) {
+		t.Fatalf("mismatched If-Range: status=%d body=%q, want 200 full payload", r2.StatusCode, b2)
+	}
+	if gotIfRange.Load().(string) != "" {
+		t.Fatalf("synthetic If-Range must not be forwarded to upstream, got %q", gotIfRange.Load().(string))
 	}
 }

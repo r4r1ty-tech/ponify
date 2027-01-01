@@ -70,14 +70,18 @@ type Server struct {
 	pushIPAllowed   func(ip netip.Addr) bool
 	pushLookupIP    func(ctx context.Context, host string) ([]net.IP, error)
 
-	proxyEnabledFlag    bool
-	proxyYtdlpBin       string
-	proxyConnectTimeout time.Duration
-	proxyAllowPrivate   bool
-	proxyIPAllowed      func(ip netip.Addr) bool
-	proxyLookupIP       func(ctx context.Context, host string) ([]net.IP, error)
-	proxyLim            *proxyLimiter
-	proxyClient         *http.Client
+	proxyEnabledFlag     bool
+	proxyYtSearchEnabled bool
+	proxyYtdlpBin        string
+	proxyConnectTimeout  time.Duration
+	proxyUpstreamRetries int
+	proxyAllowPrivate    bool
+	proxyIPAllowed       func(ip netip.Addr) bool
+	proxyLookupIP        func(ctx context.Context, host string) ([]net.IP, error)
+	proxyLim             *proxyLimiter
+	proxyCache           *proxyResolveCache
+	proxyRateLimiter     *rateLimiter
+	proxyClient          *http.Client
 }
 
 func (s *Server) touchDevice(deviceID, now string) error {
@@ -125,36 +129,46 @@ func New(st *store.Store, logger *slog.Logger, version string, opts Options) *Se
 	if proxyTimeout <= 0 {
 		proxyTimeout = 15 * time.Second
 	}
+	proxyRetries := opts.ProxyUpstreamRetries
+	if proxyRetries <= 0 {
+		proxyRetries = 2
+	} else if proxyRetries > 5 {
+		proxyRetries = 5
+	}
 	allowPrivateEnv := strings.TrimSpace(os.Getenv("PONIFY_PROXY_ALLOW_PRIVATE_UPSTREAM"))
 	allowPrivate := opts.ProxyAllowPrivateUpstream || allowPrivateEnv == "1" || strings.EqualFold(allowPrivateEnv, "true")
 	srv := &Server{
-		store:               st,
-		logger:              logger,
-		version:             version,
-		trustedProxies:      opts.TrustedProxies,
-		ipLimiter:           newRateLimiter(opts.UnauthPerMin, opts.UnauthBurst),
-		deviceLimiter:       newRateLimiter(opts.DevicePerMin, opts.DeviceBurst),
-		authSecret:          opts.AuthSecret,
-		tgBotToken:          opts.TgBotToken,
-		tgBotUsername:       strings.TrimPrefix(opts.TgBotUsername, "@"),
-		tgWebhookSecret:     opts.TgWebhookSecret,
-		allowedTgIDs:        allowed,
-		tgAPIBaseURL:        tgBase,
-		httpClient:          &http.Client{Timeout: 10 * time.Second},
-		hub:                 connect.NewHub(),
-		sseHeartbeat:        heartbeat,
-		ntfyPublicURL:       strings.TrimRight(opts.NtfyPublicURL, "/"),
-		ntfyInternalURL:     strings.TrimRight(opts.NtfyInternalURL, "/"),
-		ntfyToken:           opts.NtfyToken,
-		pushIPAllowed:       opts.PushIPAllowed,
-		pushLookupIP:        opts.PushLookupIP,
-		proxyEnabledFlag:    !opts.ProxyDisabled,
-		proxyYtdlpBin:       ytdlpBin,
-		proxyConnectTimeout: proxyTimeout,
-		proxyAllowPrivate:   allowPrivate,
-		proxyIPAllowed:      opts.ProxyIPAllowed,
-		proxyLookupIP:       opts.ProxyLookupIP,
-		proxyLim:            newProxyLimiter(opts.ProxyMaxGlobal, opts.ProxyMaxPerUser),
+		store:                st,
+		logger:               logger,
+		version:              version,
+		trustedProxies:       opts.TrustedProxies,
+		ipLimiter:            newRateLimiter(opts.UnauthPerMin, opts.UnauthBurst),
+		deviceLimiter:        newRateLimiter(opts.DevicePerMin, opts.DeviceBurst),
+		authSecret:           opts.AuthSecret,
+		tgBotToken:           opts.TgBotToken,
+		tgBotUsername:        strings.TrimPrefix(opts.TgBotUsername, "@"),
+		tgWebhookSecret:      opts.TgWebhookSecret,
+		allowedTgIDs:         allowed,
+		tgAPIBaseURL:         tgBase,
+		httpClient:           &http.Client{Timeout: 10 * time.Second},
+		hub:                  connect.NewHub(),
+		sseHeartbeat:         heartbeat,
+		ntfyPublicURL:        strings.TrimRight(opts.NtfyPublicURL, "/"),
+		ntfyInternalURL:      strings.TrimRight(opts.NtfyInternalURL, "/"),
+		ntfyToken:            opts.NtfyToken,
+		pushIPAllowed:        opts.PushIPAllowed,
+		pushLookupIP:         opts.PushLookupIP,
+		proxyEnabledFlag:     !opts.ProxyDisabled,
+		proxyYtSearchEnabled: !opts.ProxyYtSearchDisabled,
+		proxyYtdlpBin:        ytdlpBin,
+		proxyConnectTimeout:  proxyTimeout,
+		proxyUpstreamRetries: proxyRetries,
+		proxyAllowPrivate:    allowPrivate,
+		proxyIPAllowed:       opts.ProxyIPAllowed,
+		proxyLookupIP:        opts.ProxyLookupIP,
+		proxyLim:             newProxyLimiter(opts.ProxyMaxGlobal, opts.ProxyMaxPerUser),
+		proxyCache:           newProxyResolveCache(proxyResolveCacheMaxEntries, opts.ProxyResolveCacheTTL),
+		proxyRateLimiter:     newRateLimiter(opts.ProxyPerMin, opts.ProxyBurst),
 	}
 	srv.proxyClient = srv.newProxyHTTPClient(proxyTimeout)
 	return srv
@@ -434,11 +448,11 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, info *reqInfo) {
 		}
 		s.handleStatsSummary(w, r, info)
 	case "/v1/proxy/download":
-		if r.Method != http.MethodGet {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if !s.allowIP(w, info) {
 				return
 			}
-			w.Header().Set("Allow", http.MethodGet)
+			w.Header().Set("Allow", "GET, HEAD")
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
 			return
 		}
@@ -536,6 +550,10 @@ func (s *Server) handleTime(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) authenticate(w http.ResponseWriter, r *http.Request, info *reqInfo) (string, bool) {
+	return s.authenticateWithLimiter(w, r, info, s.deviceLimiter, "device")
+}
+
+func (s *Server) authenticateWithLimiter(w http.ResponseWriter, r *http.Request, info *reqInfo, limiter *rateLimiter, scope string) (string, bool) {
 	deny := func(status int, code, msg string) (string, bool) {
 		if !s.allowIP(w, info) {
 			return "", false
@@ -570,8 +588,12 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request, info *reqI
 	}
 	info.deviceID = dev.DeviceID
 	info.userID = dev.UserID
-	if !s.allowDevice(w, info, dev.DeviceID) {
-		return "", false
+	if limiter != nil {
+		d := limiter.allow(dev.DeviceID, s.currentTime())
+		if !d.allowed {
+			s.writeRateLimited(w, info, scope, d)
+			return "", false
+		}
 	}
 	now := s.currentTime().UTC()
 	s.touchMu.Lock()

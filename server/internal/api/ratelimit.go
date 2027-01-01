@@ -41,10 +41,15 @@ type Options struct {
 	SSEHeartbeat  time.Duration
 
 	ProxyDisabled             bool
+	ProxyYtSearchDisabled     bool
 	ProxyYtdlpBin             string
 	ProxyMaxGlobal            int
 	ProxyMaxPerUser           int
 	ProxyConnectTimeout       time.Duration
+	ProxyResolveCacheTTL      time.Duration
+	ProxyUpstreamRetries      int
+	ProxyPerMin               int
+	ProxyBurst                int
 	ProxyAllowPrivateUpstream bool
 	ProxyIPAllowed            func(ip netip.Addr) bool
 	ProxyLookupIP             func(ctx context.Context, host string) ([]net.IP, error)
@@ -56,15 +61,19 @@ type Options struct {
 func DefaultOptions() Options {
 	prefixes, _ := ParseTrustedProxies("127.0.0.1/32,::1/128")
 	return Options{
-		UnauthPerMin:        60,
-		DevicePerMin:        300,
-		UnauthBurst:         20,
-		DeviceBurst:         60,
-		TrustedProxies:      prefixes,
-		ProxyYtdlpBin:       "yt-dlp",
-		ProxyMaxGlobal:      4,
-		ProxyMaxPerUser:     2,
-		ProxyConnectTimeout: 15 * time.Second,
+		UnauthPerMin:         60,
+		DevicePerMin:         300,
+		UnauthBurst:          20,
+		DeviceBurst:          60,
+		TrustedProxies:       prefixes,
+		ProxyYtdlpBin:        "yt-dlp",
+		ProxyMaxGlobal:       16,
+		ProxyMaxPerUser:      4,
+		ProxyConnectTimeout:  15 * time.Second,
+		ProxyResolveCacheTTL: 10 * time.Minute,
+		ProxyUpstreamRetries: 2,
+		ProxyPerMin:          1200,
+		ProxyBurst:           120,
 	}
 }
 

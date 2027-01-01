@@ -563,6 +563,32 @@ func serveOptions(flags map[string]string) (api.Options, error) {
 		}
 		opts.ProxyAllowPrivateUpstream = allow
 	}
+	if raw := strings.TrimSpace(os.Getenv("PONIFY_PROXY_YTSEARCH_ENABLED")); raw != "" {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return opts, fmt.Errorf("PONIFY_PROXY_YTSEARCH_ENABLED: %w", err)
+		}
+		opts.ProxyYtSearchDisabled = !enabled
+	}
+	if raw := strings.TrimSpace(os.Getenv("PONIFY_PROXY_RESOLVE_CACHE_TTL")); raw != "" {
+		d, err := time.ParseDuration(raw)
+		if err != nil || d <= 0 {
+			return opts, fmt.Errorf("invalid PONIFY_PROXY_RESOLVE_CACHE_TTL %q", raw)
+		}
+		opts.ProxyResolveCacheTTL = d
+	}
+	if raw := strings.TrimSpace(os.Getenv("PONIFY_PROXY_UPSTREAM_RETRIES")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil {
+			return opts, fmt.Errorf("invalid PONIFY_PROXY_UPSTREAM_RETRIES %q: %w", raw, err)
+		}
+		if n < 1 {
+			n = 1
+		} else if n > 5 {
+			n = 5
+		}
+		opts.ProxyUpstreamRetries = n
+	}
 	return opts, nil
 }
 
