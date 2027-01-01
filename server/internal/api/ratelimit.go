@@ -39,6 +39,15 @@ type Options struct {
 	PushIPAllowed func(ip netip.Addr) bool
 	PushLookupIP  func(ctx context.Context, host string) ([]net.IP, error)
 	SSEHeartbeat  time.Duration
+
+	ProxyDisabled             bool
+	ProxyYtdlpBin             string
+	ProxyMaxGlobal            int
+	ProxyMaxPerUser           int
+	ProxyConnectTimeout       time.Duration
+	ProxyAllowPrivateUpstream bool
+	ProxyIPAllowed            func(ip netip.Addr) bool
+	ProxyLookupIP             func(ctx context.Context, host string) ([]net.IP, error)
 }
 
 // DefaultOptions returns production defaults: 60/min (burst 20) per IP for
@@ -47,11 +56,15 @@ type Options struct {
 func DefaultOptions() Options {
 	prefixes, _ := ParseTrustedProxies("127.0.0.1/32,::1/128")
 	return Options{
-		UnauthPerMin:   60,
-		DevicePerMin:   300,
-		UnauthBurst:    20,
-		DeviceBurst:    60,
-		TrustedProxies: prefixes,
+		UnauthPerMin:        60,
+		DevicePerMin:        300,
+		UnauthBurst:         20,
+		DeviceBurst:         60,
+		TrustedProxies:      prefixes,
+		ProxyYtdlpBin:       "yt-dlp",
+		ProxyMaxGlobal:      4,
+		ProxyMaxPerUser:     2,
+		ProxyConnectTimeout: 15 * time.Second,
 	}
 }
 

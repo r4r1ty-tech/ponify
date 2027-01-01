@@ -532,6 +532,37 @@ func serveOptions(flags map[string]string) (api.Options, error) {
 	opts.NtfyPublicURL = strSetting(flags, "ntfy-public-url", "PONIFY_NTFY_PUBLIC_URL")
 	opts.NtfyInternalURL = strSetting(flags, "ntfy-internal-url", "PONIFY_NTFY_INTERNAL_URL")
 	opts.NtfyToken = strSetting(flags, "ntfy-token", "PONIFY_NTFY_TOKEN")
+
+	if raw := strings.TrimSpace(os.Getenv("PONIFY_PROXY_ENABLED")); raw != "" {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return opts, fmt.Errorf("PONIFY_PROXY_ENABLED: %w", err)
+		}
+		opts.ProxyDisabled = !enabled
+	}
+	if v := strings.TrimSpace(os.Getenv("PONIFY_PROXY_YTDLP_BIN")); v != "" {
+		opts.ProxyYtdlpBin = v
+	}
+	if opts.ProxyMaxGlobal, err = intSetting(flags, "proxy-max-global", "PONIFY_PROXY_MAX_GLOBAL", opts.ProxyMaxGlobal); err != nil {
+		return opts, err
+	}
+	if opts.ProxyMaxPerUser, err = intSetting(flags, "proxy-max-per-user", "PONIFY_PROXY_MAX_PER_USER", opts.ProxyMaxPerUser); err != nil {
+		return opts, err
+	}
+	if raw := strings.TrimSpace(os.Getenv("PONIFY_PROXY_CONNECT_TIMEOUT")); raw != "" {
+		d, err := time.ParseDuration(raw)
+		if err != nil || d <= 0 {
+			return opts, fmt.Errorf("invalid PONIFY_PROXY_CONNECT_TIMEOUT %q", raw)
+		}
+		opts.ProxyConnectTimeout = d
+	}
+	if raw := strings.TrimSpace(os.Getenv("PONIFY_PROXY_ALLOW_PRIVATE_UPSTREAM")); raw != "" {
+		allow, err := strconv.ParseBool(raw)
+		if err != nil {
+			return opts, fmt.Errorf("PONIFY_PROXY_ALLOW_PRIVATE_UPSTREAM: %w", err)
+		}
+		opts.ProxyAllowPrivateUpstream = allow
+	}
 	return opts, nil
 }
 
@@ -563,7 +594,8 @@ func serve(ctx context.Context, args []string) error {
 		"rate-limit-unauth-per-min", "rate-limit-device-per-min", "rate-limit-burst",
 		"rate-limit-unauth-burst", "rate-limit-device-burst", "trusted-proxies", "trust-proxy",
 		"auth-secret", "tg-bot-token", "tg-bot-username", "tg-webhook-secret", "tg-api-base-url", "allowed-tg-ids",
-		"ntfy-public-url", "ntfy-internal-url", "ntfy-token")
+		"ntfy-public-url", "ntfy-internal-url", "ntfy-token",
+		"proxy-max-global", "proxy-max-per-user")
 	if err != nil {
 		return err
 	}
@@ -659,6 +691,7 @@ func serve(ctx context.Context, args []string) error {
 		"trusted_proxies", len(opts.TrustedProxies),
 		"auth_telegram_enabled", opts.TgBotToken != "" && opts.TgBotUsername != "" && opts.TgWebhookSecret != "",
 		"allowed_tg_ids_count", len(opts.AllowedTgIDs),
+		"proxy_download_enabled", !opts.ProxyDisabled,
 	)
 	select {
 	case <-ctx.Done():

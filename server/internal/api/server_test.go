@@ -115,7 +115,7 @@ func TestHealthAndTimeWithoutAuth(t *testing.T) {
 		t.Fatalf("healthz protocol=%v, want 2: %s", h["protocol"], body)
 	}
 	features, ok := h["features"].([]any)
-	want := []string{"album_completion", "artwork", "lyrics", "synced_lyrics", "auth", "connect", "stats", "auth_pair"}
+	want := []string{"album_completion", "artwork", "lyrics", "synced_lyrics", "auth", "connect", "stats", "auth_pair", "proxy_download"}
 	if !ok || len(features) != len(want) {
 		t.Fatalf("healthz features=%v, want %v: %s", h["features"], want, body)
 	}

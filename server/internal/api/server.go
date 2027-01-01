@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"os"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -68,6 +69,15 @@ type Server struct {
 	ntfyToken       string
 	pushIPAllowed   func(ip netip.Addr) bool
 	pushLookupIP    func(ctx context.Context, host string) ([]net.IP, error)
+
+	proxyEnabledFlag    bool
+	proxyYtdlpBin       string
+	proxyConnectTimeout time.Duration
+	proxyAllowPrivate   bool
+	proxyIPAllowed      func(ip netip.Addr) bool
+	proxyLookupIP       func(ctx context.Context, host string) ([]net.IP, error)
+	proxyLim            *proxyLimiter
+	proxyClient         *http.Client
 }
 
 func (s *Server) touchDevice(deviceID, now string) error {
@@ -107,28 +117,47 @@ func New(st *store.Store, logger *slog.Logger, version string, opts Options) *Se
 	if heartbeat <= 0 {
 		heartbeat = defaultSSEHeartbeat
 	}
-	return &Server{
-		store:           st,
-		logger:          logger,
-		version:         version,
-		trustedProxies:  opts.TrustedProxies,
-		ipLimiter:       newRateLimiter(opts.UnauthPerMin, opts.UnauthBurst),
-		deviceLimiter:   newRateLimiter(opts.DevicePerMin, opts.DeviceBurst),
-		authSecret:      opts.AuthSecret,
-		tgBotToken:      opts.TgBotToken,
-		tgBotUsername:   strings.TrimPrefix(opts.TgBotUsername, "@"),
-		tgWebhookSecret: opts.TgWebhookSecret,
-		allowedTgIDs:    allowed,
-		tgAPIBaseURL:    tgBase,
-		httpClient:      &http.Client{Timeout: 10 * time.Second},
-		hub:             connect.NewHub(),
-		sseHeartbeat:    heartbeat,
-		ntfyPublicURL:   strings.TrimRight(opts.NtfyPublicURL, "/"),
-		ntfyInternalURL: strings.TrimRight(opts.NtfyInternalURL, "/"),
-		ntfyToken:       opts.NtfyToken,
-		pushIPAllowed:   opts.PushIPAllowed,
-		pushLookupIP:    opts.PushLookupIP,
+	ytdlpBin := strings.TrimSpace(opts.ProxyYtdlpBin)
+	if ytdlpBin == "" {
+		ytdlpBin = "yt-dlp"
 	}
+	proxyTimeout := opts.ProxyConnectTimeout
+	if proxyTimeout <= 0 {
+		proxyTimeout = 15 * time.Second
+	}
+	allowPrivateEnv := strings.TrimSpace(os.Getenv("PONIFY_PROXY_ALLOW_PRIVATE_UPSTREAM"))
+	allowPrivate := opts.ProxyAllowPrivateUpstream || allowPrivateEnv == "1" || strings.EqualFold(allowPrivateEnv, "true")
+	srv := &Server{
+		store:               st,
+		logger:              logger,
+		version:             version,
+		trustedProxies:      opts.TrustedProxies,
+		ipLimiter:           newRateLimiter(opts.UnauthPerMin, opts.UnauthBurst),
+		deviceLimiter:       newRateLimiter(opts.DevicePerMin, opts.DeviceBurst),
+		authSecret:          opts.AuthSecret,
+		tgBotToken:          opts.TgBotToken,
+		tgBotUsername:       strings.TrimPrefix(opts.TgBotUsername, "@"),
+		tgWebhookSecret:     opts.TgWebhookSecret,
+		allowedTgIDs:        allowed,
+		tgAPIBaseURL:        tgBase,
+		httpClient:          &http.Client{Timeout: 10 * time.Second},
+		hub:                 connect.NewHub(),
+		sseHeartbeat:        heartbeat,
+		ntfyPublicURL:       strings.TrimRight(opts.NtfyPublicURL, "/"),
+		ntfyInternalURL:     strings.TrimRight(opts.NtfyInternalURL, "/"),
+		ntfyToken:           opts.NtfyToken,
+		pushIPAllowed:       opts.PushIPAllowed,
+		pushLookupIP:        opts.PushLookupIP,
+		proxyEnabledFlag:    !opts.ProxyDisabled,
+		proxyYtdlpBin:       ytdlpBin,
+		proxyConnectTimeout: proxyTimeout,
+		proxyAllowPrivate:   allowPrivate,
+		proxyIPAllowed:      opts.ProxyIPAllowed,
+		proxyLookupIP:       opts.ProxyLookupIP,
+		proxyLim:            newProxyLimiter(opts.ProxyMaxGlobal, opts.ProxyMaxPerUser),
+	}
+	srv.proxyClient = srv.newProxyHTTPClient(proxyTimeout)
+	return srv
 }
 
 type infoKey struct{}
@@ -404,6 +433,16 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, info *reqInfo) {
 			return
 		}
 		s.handleStatsSummary(w, r, info)
+	case "/v1/proxy/download":
+		if r.Method != http.MethodGet {
+			if !s.allowIP(w, info) {
+				return
+			}
+			w.Header().Set("Allow", http.MethodGet)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+			return
+		}
+		s.handleProxyDownload(w, r, info)
 	default:
 		if strings.HasPrefix(r.URL.Path, "/v1/auth/devices/") && strings.HasSuffix(r.URL.Path, "/revoke") {
 			devID := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/auth/devices/"), "/revoke")
@@ -476,6 +515,9 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		features = append(features, "auth_telegram")
 	}
 	features = append(features, "auth_pair")
+	if s.proxyEnabled() {
+		features = append(features, "proxy_download")
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":   "ok",
 		"version":  s.version,
